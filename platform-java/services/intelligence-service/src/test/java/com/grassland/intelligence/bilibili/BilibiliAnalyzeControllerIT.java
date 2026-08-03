@@ -28,7 +28,7 @@ import org.springframework.test.context.DynamicPropertySource;
  * legacy 积分扣减 + analyze 回落同走一个 legacy WireMock（生产同在 backend:3000）。
  *
  * <p>归一细节（snake/camel 双态、人物/道具线索回填、video_script 数组→多行）由
- * {@code BilibiliAnalysisResultNormalizerTest} 单测覆盖；此处只断言端到端壳与路由分流。
+ * {@code VideoAnalysisResultNormalizerTest} 单测覆盖；此处只断言端到端壳与路由分流。
  */
 @DisplayName("Bilibili analyze POST /api/bilibili/analyze-video（草场 Slice 13 Stage 5）")
 class BilibiliAnalyzeControllerIT extends IntelligenceItSupport {
