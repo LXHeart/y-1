@@ -3,7 +3,7 @@
     <header class="panel-heading">
       <div>
         <h3 id="ai-provider-keys-title">个人模型密钥</h3>
-        <p>当前仅管理个人 BYOK；密钥加密保存，页面只显示掩码</p>
+        <p>个人密钥优先于组织密钥；组织密钥由管理员在工作台-组织管理区维护。密钥加密保存，页面只显示掩码</p>
       </div>
       <button type="button" class="primary-command" data-action="add-key" @click="openCreate">添加密钥</button>
     </header>
