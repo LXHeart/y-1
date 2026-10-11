@@ -37,7 +37,7 @@ npm run docs:links
 | `shot-92-c*.mjs` | 任务 #92 分卡截图 → `docs/任务书/evidence/92/` |
 | `seed-94-95.sh`、`shot-94-95.mjs` | 任务 #94/#95 本地造数及截图 → `test-artifacts/task-94/`、`task-95/` |
 | `shot-review-batch1.mjs`、`reshoot-consumer-currency.mjs` | 审查批次验收和补拍 → `test-artifacts/review-batch1/` |
-| `repro-accept.mjs`（本地文件） | 原根目录未跟踪的接受任务问题复现脚本，保留未跟踪状态 |
+| `repro-accept.mjs` | 接受任务问题复现：登录商家身份后调用任务申请接受接口，各步状态码输出到控制台 |
 
 例如从仓库根执行：
 
