@@ -53,6 +53,10 @@ while IFS=',' read -r name min_length required owner; do
   fi
 done < "$ROOT_DIR/deploy/security/production-secret-contract.csv"
 
+if ! node "$ROOT_DIR/scripts/validate-database-access.mjs"; then
+  fail "Database runtime and migration credentials must be separated"
+fi
+
 if [[ -n "${CRYPTO_KEK_BASE64:-}" ]]; then
   kek_bytes="$(printf '%s' "$CRYPTO_KEK_BASE64" | openssl base64 -d -A 2>/dev/null | wc -c | tr -d ' ')"
   [[ "$kek_bytes" == "32" ]] || fail "CRYPTO_KEK_BASE64 must decode to exactly 32 bytes"

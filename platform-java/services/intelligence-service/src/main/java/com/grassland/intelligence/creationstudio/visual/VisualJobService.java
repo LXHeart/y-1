@@ -3,7 +3,7 @@ package com.grassland.intelligence.creationstudio.visual;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.grassland.intelligence.ai.byok.ByokRoutingService;
 import com.grassland.intelligence.articleimage.ImageGenerationConfig;
-import com.grassland.intelligence.articleimage.ImageProtocolPolicy;
+import com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy;
 import com.grassland.intelligence.cardseries.CardSeriesOperationRepository;
 import com.grassland.intelligence.cardseries.CardSeriesOperationRepository.VisualJobRow;
 import com.grassland.intelligence.creationstudio.CreationStudioProperties;

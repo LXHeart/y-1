@@ -205,6 +205,56 @@ class ReleaseMigratorUpgradeIT {
 	}
 
 	@Test
+	void settingsOwnershipUpgradeReopensOnlyResidueAndRuntimeRejectsPendingMigration() throws Exception {
+		migrateAll(ReleaseMigratorApplication.BOOTSTRAP);
+		for (var service : ReleaseMigratorApplication.ORDER) {
+			if (!service.service().equals("intelligence-service"))
+				migrateAll(service);
+		}
+		var intelligence = new ServiceMigrations("intelligence-service", "intelligence_flyway_schema", false);
+		migrateToBaseline(intelligence, "95");
+		assertThatThrownBy(() -> FlywayBootstrap.runtimeFlyway(dataSource, intelligence.historyTable(),
+				"classpath:db/migratedb/intelligence-service", false, "validate")).isInstanceOf(RuntimeException.class);
+		assertThat(queryInt("SELECT count(*) FROM intelligence_flyway_schema WHERE version='96'")).isZero();
+		execute("""
+				INSERT INTO app_users(id,email,password_hash) VALUES
+				('10900000-0000-0000-0000-000000000001','erased@upgrade.test','x'),
+				('10900000-0000-0000-0000-000000000002','active@upgrade.test','x');
+				INSERT INTO user_settings(id,user_id,settings_type,settings_json) VALUES
+				(gen_random_uuid(),'10900000-0000-0000-0000-000000000001','analysis','{}'),
+				(gen_random_uuid(),'10900000-0000-0000-0000-000000000002','analysis','{}');
+				INSERT INTO personal_data_erasure_manifest(id,closure_request_id,account_id,state,verified_at) VALUES
+				('10900000-0000-0000-0000-000000000011','10900000-0000-0000-0000-000000000021',
+				 '10900000-0000-0000-0000-000000000001','completed',now()),
+				('10900000-0000-0000-0000-000000000013','10900000-0000-0000-0000-000000000023',
+				 '10900000-0000-0000-0000-000000000003','completed',now());
+				INSERT INTO intelligence_account_lifecycle(account_id,closure_request_id,state,erased_at) VALUES
+				('10900000-0000-0000-0000-000000000001','10900000-0000-0000-0000-000000000021','erased',now()),
+				('10900000-0000-0000-0000-000000000003','10900000-0000-0000-0000-000000000023','erased',now());
+				""");
+		migrateAll(intelligence);
+		assertThat(queryInt("SELECT count(*) FROM user_settings")).isEqualTo(2);
+		assertThat(queryInt(
+				"SELECT count(*) FROM personal_data_erasure_manifest WHERE state='db_cleaning' AND verified_at IS NULL"))
+				.isEqualTo(1);
+		assertThat(queryInt("SELECT count(*) FROM personal_data_erasure_manifest WHERE state='completed'"))
+				.isEqualTo(1);
+		assertThat(queryInt(
+				"SELECT count(*) FROM personal_data_erasure_step WHERE resource_kind='user_settings' AND state='pending'"))
+				.isEqualTo(1);
+		assertThat(queryInt(
+				"SELECT count(*) FROM intelligence_account_lifecycle WHERE state='erasing' AND erased_at IS NULL"))
+				.isEqualTo(1);
+		assertThatThrownBy(() -> execute(
+				"UPDATE user_settings SET settings_json='{}' WHERE user_id='10900000-0000-0000-0000-000000000001'"))
+				.isInstanceOf(SQLException.class).hasMessageContaining("account_closure_barrier");
+		execute("UPDATE user_settings SET settings_json='{}' WHERE user_id='10900000-0000-0000-0000-000000000002'");
+		assertThat(migrateAll(intelligence)).isZero();
+		FlywayBootstrap.runtimeFlyway(dataSource, intelligence.historyTable(),
+				"classpath:db/migratedb/intelligence-service", false, "validate");
+	}
+
+	@Test
 	@DisplayName("基线 V50/V64/V84 旧库升级：数据保留、历史 checksum 不变、新表不编造事实")
 	void upgradesPreTaskBookBaselinePreservingLegacyData() throws Exception {
 		migrateAll(ReleaseMigratorApplication.BOOTSTRAP);

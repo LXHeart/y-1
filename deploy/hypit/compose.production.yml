@@ -122,7 +122,7 @@ services:
       EDGE_ROUTE_HYPIT_VARIANTS_CREATE: "${EDGE_ROUTE_HYPIT_VARIANTS_CREATE:-false}"
       EDGE_ROUTE_HYPIT_VARIANTS_LIST: "${EDGE_ROUTE_HYPIT_VARIANTS_LIST:-false}"
   intelligence-service:
-    environment:
+    environment: &hypit-intelligence-environment
       HYPIT_ENABLED: "${HYPIT_ENABLED:-false}"
       # 容器内部固定地址；intelligence 只做 HTTP 客户端，不改端口语义。
       HYPIT_SIDECAR_BASE_URL: "${HYPIT_SIDECAR_BASE_URL:-http://hypit-backend:9240}"
@@ -136,6 +136,9 @@ services:
       # C107F2-19：会话票据签名（ticket|）与代理断言签名（assertion|），与 broker 共享后者。
       HYPIT_SESSION_TICKET_SECRET: "${HYPIT_SESSION_TICKET_SECRET:-}"
       HYPIT_SESSION_ASSERTION_SECRET: "${HYPIT_SESSION_ASSERTION_SECRET:-}"
+
+  intelligence-worker:
+    environment: *hypit-intelligence-environment
 
   hypit-backend:
     profiles: ["hypit"]

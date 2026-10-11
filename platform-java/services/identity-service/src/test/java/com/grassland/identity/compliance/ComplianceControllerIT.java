@@ -174,10 +174,14 @@ class ComplianceControllerIT extends IdentityItSupport {
 		assertThat(state).isNotNull();
 		assertThat(state.get("email"))
 				.isEqualTo("deleted+" + account.accountId().replace("-", "") + "@deleted.invalid");
-		for (String field : List.of("identities", "org_memberships", "store_memberships", "backend_roles", "settings",
+		for (String field : List.of("identities", "org_memberships", "store_memberships", "backend_roles",
 				"verification_codes", "audit_identifiers")) {
 			assertThat(((Number) state.get(field)).longValue()).as(field).isZero();
 		}
+		// #109: settings are owned and erased by Intelligence before its completion
+		// receipt.
+		// A local Identity purge must never write the other domain.
+		assertThat(((Number) state.get("settings")).longValue()).isEqualTo(1);
 		assertThat(state.get("verification_materials")).isEqualTo("{}");
 
 		Map<String, Object> invitation = db

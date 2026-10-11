@@ -64,9 +64,9 @@ public class ReleaseMigratorApplication {
 
 	/**
 	 * 可测性端口（任务书 #103 C103-23）：一次服务迁移步骤。生产实现是真实 Flyway；
-	 * 故障测试用它注入「中间某步失败」并断言后续服务不被执行——不为测顺序而 mock
-	 * Flyway 成功（真实迁移仍由 {@link ReleaseMigratorMigrationTest}/{@code ReleaseMigratorUpgradeIT}
-	 * 用真实 PG 覆盖）。
+	 * 故障测试用它注入「中间某步失败」并断言后续服务不被执行——不为测顺序而 mock Flyway 成功（真实迁移仍由
+	 * {@link ReleaseMigratorMigrationTest}/{@code ReleaseMigratorUpgradeIT} 用真实 PG
+	 * 覆盖）。
 	 */
 	@FunctionalInterface
 	interface MigrationStep {
@@ -79,6 +79,10 @@ public class ReleaseMigratorApplication {
 		return (ApplicationArguments ignored) -> {
 			waitForDatabase(dataSource, environment);
 			migrateInReleaseOrder(flywayStep(dataSource));
+			if (environment.getProperty("DATABASE_ACCESS_PROVISION", Boolean.class, false)) {
+				DatabaseAccessProvisioner.provision(dataSource, environment);
+				log.info("[release-migrator] Runtime database access policy applied");
+			}
 			log.info("[release-migrator] 全部服务迁移完成（顺序：bootstrap → {}）",
 					ORDER.stream().map(ServiceMigrations::service).toList());
 		};
@@ -105,19 +109,17 @@ public class ReleaseMigratorApplication {
 
 	/**
 	 * 与 database-bootstrap 同款等待循环：DB 未就绪时有限重试而非立刻失败。
-	 * 配置显式校验（TC103-23-01/03）：非法值给出带属性名的 IllegalArgumentException，
-	 * 不让 maxAttempts=0 走到「抛 null」的 NullPointerException 兜底。
+	 * 配置显式校验（TC103-23-01/03）：非法值给出带属性名的 IllegalArgumentException， 不让 maxAttempts=0
+	 * 走到「抛 null」的 NullPointerException 兜底。
 	 */
 	static void waitForDatabase(DataSource dataSource, Environment environment) throws SQLException {
 		int maxAttempts = environment.getProperty("migrator.max-attempts", Integer.class, 30);
 		long retryDelayMs = environment.getProperty("migrator.retry-delay-ms", Long.class, 2_000L);
 		if (maxAttempts < 1) {
-			throw new IllegalArgumentException(
-					"migrator.max-attempts must be >= 1 but was " + maxAttempts);
+			throw new IllegalArgumentException("migrator.max-attempts must be >= 1 but was " + maxAttempts);
 		}
 		if (retryDelayMs < 0) {
-			throw new IllegalArgumentException(
-					"migrator.retry-delay-ms must be >= 0 but was " + retryDelayMs);
+			throw new IllegalArgumentException("migrator.retry-delay-ms must be >= 0 but was " + retryDelayMs);
 		}
 		SQLException lastFailure = null;
 		for (int attempt = 1; attempt <= maxAttempts; attempt++) {

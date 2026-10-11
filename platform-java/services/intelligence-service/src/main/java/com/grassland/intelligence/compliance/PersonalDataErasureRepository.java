@@ -34,7 +34,9 @@ public class PersonalDataErasureRepository {
 			+ " WHERE ca.id = t.asset_id AND ca.owner_account_id = :a AND ca.library_type = 'personal')";
 
 	/** §7.4 表族清单（子先父后；mask 类只清个人载荷；作用域片段见 {@link PersonalDataErasureScope}）。 */
-	static final List<EraseKind> KINDS = List.of(
+	static final List<EraseKind> KINDS = List.of(kind("user_settings",
+			"DELETE FROM user_settings WHERE ctid IN (SELECT ctid FROM user_settings WHERE user_id::text = :a LIMIT :n)",
+			"SELECT count(*) FROM user_settings WHERE user_id::text = :a"),
 			// 任务书 #105B C105B-05：数字人域（子先父后：event/transcript/turn 先于 session；
 			// revision 先于 profile；invocation=经济事实脱敏保留不删行，残留口径=未决调用）。
 			// 数字人退役（runtime 已 410）后 dh_* 行删除与经济事实脱敏仍是销户口径的一部分；

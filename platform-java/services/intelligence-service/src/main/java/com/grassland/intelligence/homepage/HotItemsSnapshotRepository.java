@@ -44,8 +44,11 @@ public class HotItemsSnapshotRepository {
 
 	/** 该 provider 最近一次归档时间（归档节流用；无行=empty）。 */
 	public Mono<Instant> latestFetchedAt(String provider) {
-		return db.sql("SELECT max(fetched_at) AS latest FROM hot_items_snapshot WHERE provider = :provider")
-				.bind("provider", provider).map(row -> row.get("latest", OffsetDateTime.class)).one()
+		// 不用 max() 聚合：无命中行时聚合返回一行 NULL，one() 对 null 映射抛 NPE，
+		// 会被 archive() 的 onErrorResume 静默吞掉导致快照永不落库；LIMIT 1 无行即 empty。
+		return db.sql("SELECT fetched_at FROM hot_items_snapshot WHERE provider = :provider"
+				+ " ORDER BY fetched_at DESC LIMIT 1")
+				.bind("provider", provider).map(row -> row.get("fetched_at", OffsetDateTime.class)).one()
 				.mapNotNull(at -> at == null ? null : at.toInstant());
 	}
 

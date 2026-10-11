@@ -82,7 +82,7 @@ public class AiOrgProviderKeyController {
 										: error)
 						.then(Mono.fromCallable(() -> {
 							// 任务书 #101 C101-07：openai-image 只允许绑定 image_generation（组织 BYOK 同一口径）。
-							com.grassland.intelligence.articleimage.ImageProtocolPolicy
+							com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy
 									.requireImageOnlyCapability(body.capability(), body.provider());
 							return true;
 						})).then(validateForStorage(body.baseUrl())).then(Mono.defer(() -> {

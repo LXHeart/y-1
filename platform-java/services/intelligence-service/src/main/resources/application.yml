@@ -103,6 +103,10 @@ management:
 
 # DB 地基：从 DATABASE_URL 派生 JDBC(Flyway)+R2DBC；独立 Flyway 历史表 intelligence_flyway_schema。
 intelligence:
+  runtime:
+    role: ${INTELLIGENCE_RUNTIME_ROLE:combined}
+  worker:
+    url: ${INTELLIGENCE_WORKER_URL:}
   datasource:
     from-database-url: ${INTELLIGENCE_DATASOURCE_FROM_DATABASE_URL:false}
   outbox:

@@ -10,8 +10,8 @@ import org.postgresql.ds.PGSimpleDataSource;
  *
  * <p>
  * 纯 R2DBC 应用（无 spring-jdbc / Hikari）下 Spring Boot 的
- * {@code FlywayAutoConfiguration} 不触发，各服务以 {@code @Bean(initMethod="migrate")}
- * 手动跑迁移——本工厂承接原五份逐字相同的 DataSourceConfig 骨架（2026-08-20
+ * {@code FlywayAutoConfiguration} 不触发，各服务以 {@link #runtimeFlyway}
+ * 显式选择迁移或只校验——本工厂承接原五份逐字相同的 DataSourceConfig 骨架（2026-08-20
  * 下沉），服务侧只保留注解常量（条件属性名）与方言参数：
  * <ul>
  * <li>{@code historyTable}：五服务共库同 public schema，历史表互不相同 （identity 用 Flyway 默认名
@@ -56,5 +56,26 @@ public final class FlywayBootstrap {
 			configure.configuration(Map.of("flyway.postgresql.transactional.lock", "false"));
 		}
 		return configure.load();
+	}
+
+	/**
+	 * Runtime processes may validate a released schema without possessing migration
+	 * privileges.
+	 */
+	public static Flyway runtimeFlyway(DataSource dataSource, String historyTable, String locations,
+			boolean disablePostgresTransactionalLock, String mode) {
+		Flyway flyway = flyway(dataSource, historyTable, locations, disablePostgresTransactionalLock);
+		switch (mode) {
+			case "migrate" -> flyway.migrate();
+			case "validate" -> {
+				flyway.validate();
+				if (flyway.info().pending().length != 0) {
+					throw new IllegalStateException(
+							"Pending database migrations; run release-migrator before starting " + historyTable);
+				}
+			}
+			default -> throw new IllegalArgumentException("DATABASE_MIGRATION_MODE must be migrate or validate");
+		}
+		return flyway;
 	}
 }

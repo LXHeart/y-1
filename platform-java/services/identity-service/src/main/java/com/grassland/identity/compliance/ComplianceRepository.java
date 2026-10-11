@@ -421,8 +421,6 @@ public class ComplianceRepository {
 						.then())
 				.then(db.sql("DELETE FROM identity_session WHERE account_id = CAST(:id AS uuid)").bind("id", accountId)
 						.then())
-				.then(db.sql("DELETE FROM user_settings WHERE user_id = CAST(:id AS uuid)").bind("id", accountId)
-						.then())
 				.then(db.sql("DELETE FROM identity_profile WHERE account_id = CAST(:id AS uuid)").bind("id", accountId)
 						.then())
 				.then(db.sql("DELETE FROM recommender_profile WHERE account_id = CAST(:id AS uuid)")

@@ -3,7 +3,7 @@ package com.grassland.intelligence.videoproduction;
 import com.grassland.http.ManagedWebClientFactory;
 import com.grassland.intelligence.ai.byok.ByokRoutingService.ProviderResolution;
 import com.grassland.intelligence.ai.run.AiExecutionService;
-import com.grassland.intelligence.ai.run.AiRunRepository;
+import com.grassland.intelligence.ai.run.AiRunLookup;
 import com.grassland.intelligence.ai.run.ModelBudgetService;
 import com.grassland.intelligence.ai.run.PlatformConcurrencyLimiter;
 import com.grassland.intelligence.media.MediaPurpose;
@@ -48,7 +48,7 @@ public class TtsWorker {
 	private final VideoStoryboardRepository storyboards;
 	private final VideoGenerationProviderResolver resolver;
 	private final AiExecutionService executions;
-	private final AiRunRepository runs;
+	private final AiRunLookup runs;
 	private final PlatformConcurrencyLimiter concurrencyLimiter;
 	private final ObjectProvider<ObjectStorageAdapter> storageProvider;
 	private final MediaReferenceRepository mediaRefs;
@@ -61,7 +61,7 @@ public class TtsWorker {
 	private final WebClient client;
 
 	public TtsWorker(VideoShotAudioRepository audios, VideoShotRepository shots, VideoStoryboardRepository storyboards,
-			VideoGenerationProviderResolver resolver, AiExecutionService executions, AiRunRepository runs,
+			VideoGenerationProviderResolver resolver, AiExecutionService executions, AiRunLookup runs,
 			PlatformConcurrencyLimiter concurrencyLimiter, ObjectProvider<ObjectStorageAdapter> storageProvider,
 			MediaReferenceRepository mediaRefs, OutboxRepository outbox, TransactionalOperator transactions,
 			AudioDurationProbe durationProbe, VideoGenerationProperties properties, VideoTaskEventStream events,
@@ -273,7 +273,7 @@ public class TtsWorker {
 		if (audio.runId() == null || storyboard == null) {
 			return Mono.empty();
 		}
-		return runs.findById(audio.runId()).flatMap(run -> {
+		return runs.findExecution(audio.runId()).flatMap(run -> {
 			var resolution = ProviderResolution.platform(null, audio.provider(), null, audio.model(), 0, null);
 			var budget = ModelBudgetService.BudgetCheckResult.allowed(audio.budgetId(), audio.budgetReservationDate(),
 					0, audio.reservedCents() == null ? 0 : audio.reservedCents());

@@ -27,10 +27,14 @@ public class DataSourceConfig {
 		return FlywayBootstrap.dataSource(env.getProperty("DATABASE_URL"), "identity-service");
 	}
 
-	/** initMethod=migrate：bean 初始化即迁移；baseline 兼容非空 legacy 库。 */
-	@Bean(initMethod = "migrate")
+	/**
+	 * Development migrates; restricted production runtime only validates the
+	 * released schema.
+	 */
+	@Bean
 	Flyway flyway(DataSource dataSource, Environment env) {
-		return FlywayBootstrap.flyway(dataSource, "flyway_schema_history",
-				env.getProperty("identity.flyway.locations", "classpath:db/migration"), false);
+		return FlywayBootstrap.runtimeFlyway(dataSource, "flyway_schema_history",
+				env.getProperty("identity.flyway.locations", "classpath:db/migration"), false,
+				env.getProperty("DATABASE_MIGRATION_MODE", "migrate"));
 	}
 }

@@ -2,7 +2,7 @@ groups:
   - name: grassland-platform-services
     rules:
       - alert: GrasslandServiceDown
-        expr: up{job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service"} == 0
+        expr: up{job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service|intelligence-worker"} == 0
         for: 2m
         labels:
           severity: critical
@@ -13,9 +13,9 @@ groups:
 
       - alert: GrasslandHighHttp5xxRate
         expr: |
-          sum by (job) (rate(http_server_requests_seconds_count{job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service",status=~"5.."}[5m]))
+          sum by (job) (rate(http_server_requests_seconds_count{job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service|intelligence-worker",status=~"5.."}[5m]))
           /
-          clamp_min(sum by (job) (rate(http_server_requests_seconds_count{job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service"}[5m])), 0.01)
+          clamp_min(sum by (job) (rate(http_server_requests_seconds_count{job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service|intelligence-worker"}[5m])), 0.01)
           > 0.05
         for: 10m
         labels:
@@ -27,9 +27,9 @@ groups:
 
       - alert: GrasslandJvmHeapPressure
         expr: |
-          sum by (job) (jvm_memory_used_bytes{area="heap",job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service"})
+          sum by (job) (jvm_memory_used_bytes{area="heap",job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service|intelligence-worker"})
           /
-          clamp_min(sum by (job) (jvm_memory_max_bytes{area="heap",job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service"}), 1)
+          clamp_min(sum by (job) (jvm_memory_max_bytes{area="heap",job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service|intelligence-worker"}), 1)
           > 0.85
         for: 15m
         labels:
@@ -40,7 +40,7 @@ groups:
           description: "{{ $labels.job }} has sustained JVM heap usage above 85% for fifteen minutes."
 
       - alert: GrasslandProcessCpuPressure
-        expr: process_cpu_usage{job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service"} > 0.90
+        expr: process_cpu_usage{job=~"edge-bff|identity-service|marketplace-service|finance-service|trust-service|intelligence-service|intelligence-worker"} > 0.90
         for: 15m
         labels:
           severity: warning

@@ -18,6 +18,7 @@ dependencies {
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
     // HLD 7.4 内部身份断言：共享契约（signer/verifier）+ 直读 session 表（R2DBC）。
     implementation(project(":platform-identity-assertion"))
+    implementation(project(":platform-http"))
     testImplementation(testFixtures(project(":platform-identity-assertion")))
     implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
     implementation("io.r2dbc:r2dbc-pool")

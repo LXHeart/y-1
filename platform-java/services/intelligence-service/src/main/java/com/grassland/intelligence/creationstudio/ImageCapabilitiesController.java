@@ -2,7 +2,7 @@ package com.grassland.intelligence.creationstudio;
 
 import com.grassland.intelligence.ai.byok.ByokRoutingService;
 import com.grassland.intelligence.ai.byok.ByokRoutingService.ProviderResolution;
-import com.grassland.intelligence.articleimage.ImageProtocolPolicy;
+import com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy;
 import com.grassland.intelligence.security.IntelligenceCallerResolver;
 import java.util.LinkedHashMap;
 import java.util.List;

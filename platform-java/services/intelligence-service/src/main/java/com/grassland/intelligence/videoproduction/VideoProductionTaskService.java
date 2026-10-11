@@ -2,7 +2,7 @@ package com.grassland.intelligence.videoproduction;
 
 import com.grassland.intelligence.ai.byok.ByokRoutingService.ProviderResolution;
 import com.grassland.intelligence.ai.run.AiExecutionService;
-import com.grassland.intelligence.ai.run.AiRunRepository;
+import com.grassland.intelligence.ai.run.AiRunLookup;
 import com.grassland.intelligence.ai.run.ModelBudgetService;
 import com.grassland.intelligence.ai.run.PriceTableService;
 import com.grassland.intelligence.credits.CreditFeature;
@@ -43,7 +43,7 @@ public class VideoProductionTaskService {
 	private final VideoProductionTaskRepository tasks;
 	private final VideoGenerationProviderResolver resolver;
 	private final AiExecutionService executions;
-	private final AiRunRepository runs;
+	private final AiRunLookup runs;
 	private final PriceTableService priceTable;
 	private final VideoShotSourceRepository sourceRows;
 	private final com.grassland.intelligence.media.MediaReferenceRepository mediaRefs;
@@ -53,7 +53,7 @@ public class VideoProductionTaskService {
 
 	public VideoProductionTaskService(VideoStoryboardRepository storyboards, VideoShotRepository shots,
 			VideoShotTakeRepository takes, VideoShotAudioRepository audios, VideoProductionTaskRepository tasks,
-			VideoGenerationProviderResolver resolver, AiExecutionService executions, AiRunRepository runs,
+			VideoGenerationProviderResolver resolver, AiExecutionService executions, AiRunLookup runs,
 			PriceTableService priceTable, VideoShotSourceRepository sourceRows,
 			com.grassland.intelligence.media.MediaReferenceRepository mediaRefs,
 			VideoProductionPipelineProperties pipeline, VideoTaskEventStream events,
@@ -525,7 +525,7 @@ public class VideoProductionTaskService {
 		if (task.runId() == null) {
 			return Mono.empty();
 		}
-		return runs.findById(task.runId()).map(run -> {
+		return runs.findExecution(task.runId()).map(run -> {
 			ProviderResolution resolution = ProviderResolution.platform(null, task.provider(), null, task.model(),
 					task.platformModelVersion() == null ? 0 : task.platformModelVersion(), null);
 			ModelBudgetService.BudgetCheckResult budget = ModelBudgetService.BudgetCheckResult.allowed(task.budgetId(),

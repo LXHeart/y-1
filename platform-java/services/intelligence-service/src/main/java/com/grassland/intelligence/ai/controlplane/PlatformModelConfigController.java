@@ -257,7 +257,7 @@ public class PlatformModelConfigController {
 	private Mono<PlatformModelConfig> buildForCreate(CreatePlatformModelRequest body) {
 		return resolveDestination(body.credentialId(), body.provider(), body.baseUrl()).map(destination -> {
 			// 任务书 #101 C101-07：openai-image 只允许绑定 image_generation（实际 provider 以凭据解析为准）。
-			com.grassland.intelligence.articleimage.ImageProtocolPolicy.requireImageOnlyCapability(body.capability(),
+			com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy.requireImageOnlyCapability(body.capability(),
 					destination.provider());
 			return destination;
 		}).map(destination -> new PlatformModelConfig(null, body.capability(), body.modelRole(), destination.provider(),
@@ -268,7 +268,7 @@ public class PlatformModelConfigController {
 	private Mono<PlatformModelConfig> buildForUpdate(String capability, String modelRole,
 			UpdatePlatformModelRequest body) {
 		return resolveDestination(body.credentialId(), body.provider(), body.baseUrl()).map(destination -> {
-			com.grassland.intelligence.articleimage.ImageProtocolPolicy.requireImageOnlyCapability(capability,
+			com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy.requireImageOnlyCapability(capability,
 					destination.provider());
 			return destination;
 		}).map(destination -> new PlatformModelConfig(null, capability, modelRole, destination.provider(), body.model(),

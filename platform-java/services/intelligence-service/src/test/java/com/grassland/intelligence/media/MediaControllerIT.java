@@ -42,15 +42,20 @@ import reactor.core.publisher.Mono;
 class MediaControllerIT {
 
 	private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
-	private static final GenericContainer<?> MINIO = new GenericContainer<>("quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z")
-			.withCommand("server", "/data").withExposedPorts(9000).withEnv("MINIO_ROOT_USER", "minioadmin")
-			.withEnv("MINIO_ROOT_PASSWORD", "minioadmin").waitingFor(Wait.forHttp("/minio/health/live").forPort(9000));
+	private static final GenericContainer<?> MINIO = new GenericContainer<>(
+			"quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z").withCommand("server", "/data").withExposedPorts(9000)
+			.withEnv("MINIO_ROOT_USER", "minioadmin").withEnv("MINIO_ROOT_PASSWORD", "minioadmin")
+			.waitingFor(Wait.forHttp("/minio/health/live").forPort(9000));
 
 	private static final byte[] PNG = new byte[]{(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
 	private static final byte[] WAV = new byte[]{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E'};
 
 	static {
 		POSTGRES.start();
+		// Match production bootstrap before the complete Intelligence migration chain.
+		org.flywaydb.core.Flyway.configure()
+				.dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+				.table("database_bootstrap_flyway_schema").locations("classpath:db/bootstrap").load().migrate();
 		MINIO.start();
 	}
 

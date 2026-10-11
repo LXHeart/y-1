@@ -70,12 +70,14 @@ tasks.test {
 }
 
 tasks.processTestResources {
+    from(rootProject.file("services/database-bootstrap/src/main/resources/db/bootstrap")) { into("db/bootstrap") }
     from(rootProject.file("../contracts/intelligence-modules.v1.json")) { into("architecture") }
     from(rootProject.file("../contracts/canvas-plan-v1.examples.json")) { into("contracts") }
 }
 
 // Keep the server-authoritative snapshot rules identical to the frontend contract.
 tasks.processResources {
+    from(rootProject.file("../contracts/intelligence-execution-routes.v1.json")) { into("contracts") }
     from(rootProject.file("../contracts/platform-format-rules.json")) {
         into("contracts")
     }

@@ -32,8 +32,8 @@ CREDENTIAL_EVIDENCE=""
 CREDENTIAL_MAX_AGE_SECONDS="604800"
 COMMAND=""
 
-SERVICES=(frontend database-bootstrap edge-bff identity-service marketplace-service finance-service trust-service intelligence-service)
-HEALTH_SERVICES=(frontend edge-bff identity-service marketplace-service finance-service trust-service intelligence-service)
+SERVICES=(frontend database-bootstrap edge-bff identity-service marketplace-service finance-service trust-service intelligence-service intelligence-worker)
+HEALTH_SERVICES=(frontend edge-bff identity-service marketplace-service finance-service trust-service intelligence-service intelligence-worker)
 
 usage() {
   cat <<'EOF'
@@ -81,6 +81,7 @@ load_env() {
 
 service_var() {
   local service="$1"
+  [[ "$service" != intelligence-worker ]] || service=intelligence-service
   printf 'RELEASE_IMAGE_%s' "$(printf '%s' "$service" | tr '[:lower:]' '[:upper:]')" | tr '-' '_'
 }
 

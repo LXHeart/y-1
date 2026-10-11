@@ -44,9 +44,10 @@ class StoreMediaEndpointsIT {
 	static final WireMockServer QWEN = new WireMockServer(0);
 
 	private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
-	private static final GenericContainer<?> MINIO = new GenericContainer<>("quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z")
-			.withCommand("server", "/data").withExposedPorts(9000).withEnv("MINIO_ROOT_USER", "minioadmin")
-			.withEnv("MINIO_ROOT_PASSWORD", "minioadmin").waitingFor(Wait.forHttp("/minio/health/live").forPort(9000));
+	private static final GenericContainer<?> MINIO = new GenericContainer<>(
+			"quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z").withCommand("server", "/data").withExposedPorts(9000)
+			.withEnv("MINIO_ROOT_USER", "minioadmin").withEnv("MINIO_ROOT_PASSWORD", "minioadmin")
+			.waitingFor(Wait.forHttp("/minio/health/live").forPort(9000));
 
 	private static final byte[] PNG = new byte[]{(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
 	/** 8 字节任意内容：store_media 的 confirm 只校验 size + MIME 字符串，无 magic-byte 校验。 */
@@ -61,6 +62,10 @@ class StoreMediaEndpointsIT {
 	static {
 		QWEN.start();
 		POSTGRES.start();
+		// Match production bootstrap before the complete Intelligence migration chain.
+		org.flywaydb.core.Flyway.configure()
+				.dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+				.table("database_bootstrap_flyway_schema").locations("classpath:db/bootstrap").load().migrate();
 		MINIO.start();
 	}
 
@@ -82,8 +87,8 @@ class StoreMediaEndpointsIT {
 			// 任务书 #58：受信端点登记 + 带凭据 text 行（seeder/env 兜底已删，审核链依赖平台 text）
 			db.sql("INSERT INTO platform_trusted_origin(origin, label) "
 					+ "VALUES (:origin, 'IT WireMock 平台端点') ON CONFLICT (origin) DO NOTHING")
-					.bind("origin", QWEN.baseUrl()).then()
-					.then(trustedOrigins.refresh()).block(java.time.Duration.ofSeconds(10));
+					.bind("origin", QWEN.baseUrl()).then().then(trustedOrigins.refresh())
+					.block(java.time.Duration.ofSeconds(10));
 			String encrypted = encryptionProvider.getIfAvailable().encrypt("sk-store-media-text-key");
 			db.sql("""
 					WITH cred AS (
@@ -97,9 +102,8 @@ class StoreMediaEndpointsIT {
 					SELECT 'text','primary','qwen','qwen-plus',:baseUrl,'healthy',true,1,cred.id
 					FROM cred
 					WHERE NOT EXISTS (SELECT 1 FROM platform_model_config WHERE capability='text' AND enabled=true)
-					""")
-					.bind("baseUrl", QWEN.baseUrl()).bind("encrypted", encrypted)
-					.then().block(java.time.Duration.ofSeconds(10));
+					""").bind("baseUrl", QWEN.baseUrl()).bind("encrypted", encrypted).then()
+					.block(java.time.Duration.ofSeconds(10));
 		} catch (RuntimeException error) {
 			// 容器尚未就绪等瞬态：首个用例真正起跑时上下文已就位；静默与既有 best-effort 姿态一致
 		}
@@ -119,8 +123,7 @@ class StoreMediaEndpointsIT {
 		// 卡A1：Temporal 内存 test server（不依赖 temporal 容器）。
 		r.add("spring.temporal.test-server.enabled", () -> "true");
 		// 任务书 #58：ai.qwen.* 已删——审核用平台 text 行在 setup 里直插（带凭据密钥，KEK 见下）
-		r.add("crypto.kek.encoded",
-				() -> "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=");
+		r.add("crypto.kek.encoded", () -> "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=");
 		// WireMock 是 http://localhost → 放行环回明文（与 IntelligenceItSupport 同口径）
 		r.add("ai.platform-model.allow-insecure-loopback", () -> "true");
 		r.add("object-storage.enabled", () -> "true");
@@ -651,8 +654,8 @@ class StoreMediaEndpointsIT {
 						? List.of()
 						: List.of(Map.of("category", "pornographic", "severity", "high", "advice", "画面含违规内容")));
 		Map<String, Object> response = Map.of("id", "chatcmpl-moderation", "choices",
-				List.of(Map.of("message", Map.of("content", mapper.writeValueAsString(content)))),
-				"usage", Map.of("prompt_tokens", 10, "completion_tokens", 5));
+				List.of(Map.of("message", Map.of("content", mapper.writeValueAsString(content)))), "usage",
+				Map.of("prompt_tokens", 10, "completion_tokens", 5));
 		QWEN.stubFor(post(urlEqualTo("/chat/completions")).willReturn(aResponse().withStatus(200)
 				.withHeader("Content-Type", "application/json").withBody(mapper.writeValueAsString(response))));
 	}
@@ -660,8 +663,8 @@ class StoreMediaEndpointsIT {
 	/** 桩模型返回任意原始文本（不可解析 → review，人工复核队列入口态）。 */
 	private void stubQwenRawContent(String rawContent) throws Exception {
 		Map<String, Object> response = Map.of("id", "chatcmpl-moderation", "choices",
-				List.of(Map.of("message", Map.of("content", rawContent))),
-				"usage", Map.of("prompt_tokens", 10, "completion_tokens", 5));
+				List.of(Map.of("message", Map.of("content", rawContent))), "usage",
+				Map.of("prompt_tokens", 10, "completion_tokens", 5));
 		QWEN.stubFor(post(urlEqualTo("/chat/completions")).willReturn(aResponse().withStatus(200)
 				.withHeader("Content-Type", "application/json").withBody(mapper.writeValueAsString(response))));
 	}

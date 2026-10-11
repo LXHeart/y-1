@@ -18,7 +18,7 @@
     "typecheck": "vue-tsc --noEmit",
     "quality:lifecycle": "tsx scripts/quality/check-lifecycle-contracts.ts",
     "lint": "eslint src tests scripts && node scripts/check-file-size.mjs && npm run contracts:check",
-    "contracts:check": "node scripts/quality/check-task-contract.mjs",
+    "contracts:check": "node scripts/quality/check-task-contract.mjs && tsx scripts/quality/check-database-access.ts",
     "test": "vitest run --config vitest.config.ts",
     "test:coverage": "vitest run --config vitest.config.ts --coverage",
     "coverage:changed": "tsx scripts/quality/check-changed-coverage.ts",

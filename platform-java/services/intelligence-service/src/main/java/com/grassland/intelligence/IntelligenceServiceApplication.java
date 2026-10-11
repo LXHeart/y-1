@@ -13,14 +13,11 @@ import com.grassland.financial.CreditsCentsPolicyProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.scheduling.annotation.EnableScheduling;
 
-@EnableScheduling
 @EnableConfigurationProperties({OutboxProperties.class, DouyinHotItemsProperties.class,
 		BilibiliProxyTokenProperties.class, BilibiliFetchProperties.class, DouyinProxyTokenProperties.class,
 		DouyinFetchProperties.class, SpeechProviderProperties.class, EmbeddingProviderProperties.class,
-		com.grassland.intelligence.articleimage.ImageGenerationConfig.class,
-		CreditsCentsPolicyProperties.class})
+		com.grassland.intelligence.articleimage.ImageGenerationConfig.class, CreditsCentsPolicyProperties.class})
 @SpringBootApplication
 public class IntelligenceServiceApplication {
 	public static void main(String[] args) {

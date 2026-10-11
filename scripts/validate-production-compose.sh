@@ -46,7 +46,17 @@ for service in kafka temporal; do
   service_exists "$service" && fail "production compose must not include local service: $service"
 done
 
-for service in edge-bff identity-service marketplace-service finance-service trust-service intelligence-service; do
+[[ "$(env_value intelligence-service INTELLIGENCE_RUNTIME_ROLE)" == api ]] || fail "Intelligence API must use api runtime role"
+[[ "$(env_value intelligence-worker INTELLIGENCE_RUNTIME_ROLE)" == worker ]] || fail "Intelligence Worker must use worker runtime role"
+[[ "$(env_value intelligence-service INTELLIGENCE_WORKER_URL)" == http://intelligence-worker:8086 ]] || fail "Intelligence API must forward execution to the internal Worker"
+jq -e '.services["intelligence-worker"].image == .services["intelligence-service"].image
+    and ((.services["intelligence-worker"].ports // []) | length == 0)' >/dev/null <<< "$json" \
+    || fail "Intelligence Worker must reuse the API image without publishing host ports"
+for service in identity-service marketplace-service finance-service trust-service intelligence-service intelligence-worker; do
+  [[ "$(env_value "$service" DATABASE_MIGRATION_MODE)" == validate ]] || fail "$service must only validate released database migrations"
+done
+
+for service in edge-bff identity-service marketplace-service finance-service trust-service intelligence-service intelligence-worker; do
   service_exists "$service" || fail "production compose is missing application service: $service"
   [[ "$(healthcheck "$service")" == *'/actuator/health/readiness'* ]] \
     || fail "$service must retain /actuator/health/readiness healthcheck"
@@ -66,7 +76,7 @@ for service in edge-bff identity-service marketplace-service finance-service tru
     || fail "$service OTLP traces endpoint must not be local"
 done
 
-for service in frontend database-bootstrap edge-bff identity-service marketplace-service finance-service trust-service intelligence-service; do
+for service in frontend database-bootstrap edge-bff identity-service marketplace-service finance-service trust-service intelligence-service intelligence-worker; do
   for kind in limits reservations; do
     cpus="$(resource_value "$service" "$kind" cpus)"
     memory="$(resource_value "$service" "$kind" memory)"
@@ -80,7 +90,7 @@ done
 [[ "$(healthcheck frontend)" == *'http://127.0.0.1/health'* ]] \
   || fail "frontend must retain /health healthcheck"
 
-for service in identity-service marketplace-service finance-service trust-service intelligence-service; do
+for service in identity-service marketplace-service finance-service trust-service intelligence-service intelligence-worker; do
   [[ "$(env_value "$service" KAFKA_SECURITY_PROTOCOL)" == SASL_SSL ]] \
     || fail "$service must use Kafka SASL_SSL"
   [[ "$(env_value "$service" KAFKA_SASL_MECHANISM)" == SCRAM-SHA-512 ]] \
@@ -156,7 +166,7 @@ done
 [[ "$(env_value intelligence-service AI_CREDIT_USAGE_SETTLEMENT_ENABLED)" == true ]] \
   || fail "intelligence-service must enable AI credit usage settlement in production"
 
-for service in marketplace-service trust-service; do
+for service in marketplace-service trust-service intelligence-service intelligence-worker; do
   [[ "$(env_value "$service" TEMPORAL_ENABLE_HTTPS)" == true ]] \
     || fail "$service must enable Temporal HTTPS"
   [[ "$(env_value "$service" SPRING_TEMPORAL_CONNECTION_MTLS_INSECURE_TRUST_MANAGER)" == false ]] \
@@ -167,7 +177,7 @@ for service in marketplace-service trust-service; do
     || fail "$service must mount the Temporal client key"
 done
 
-for service in marketplace-service trust-service; do
+for service in marketplace-service trust-service intelligence-service intelligence-worker; do
   jq -e --arg service "$service" \
     '.services[$service].volumes[]? | select(.target == "/run/secrets/grassland/temporal-client.crt" and .read_only == true)' \
     >/dev/null <<< "$json" || fail "$service must read-only mount the Temporal client certificate"
@@ -176,10 +186,13 @@ for service in marketplace-service trust-service; do
     >/dev/null <<< "$json" || fail "$service must read-only mount the Temporal client key"
 done
 
-for service in identity-service marketplace-service finance-service trust-service intelligence-service; do
+for service in identity-service marketplace-service finance-service trust-service intelligence-service intelligence-worker; do
   jq -e --arg service "$service" \
-    '.services["edge-bff"].depends_on[$service].condition == "service_healthy"' \
-    >/dev/null <<< "$json" || fail "edge-bff must wait for $service service_healthy"
+    '.services["edge-bff"].depends_on[$service] == null' \
+    >/dev/null <<< "$json" || fail "edge-bff must start independently of business service $service"
 done
+
+jq -e '.services["edge-bff"].depends_on.redis.condition == "service_healthy"' >/dev/null <<< "$json" \
+  || fail "edge-bff must wait for its real Redis authentication dependency"
 
 echo "production compose contract is valid"

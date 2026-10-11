@@ -3,7 +3,7 @@ groups:
     rules:
       - alert: GrasslandOutboxBacklogOldestAge
         expr: >-
-          grassland_outbox_oldest_pending_age_seconds{job=~"identity-service|marketplace-service|finance-service|trust-service|intelligence-service"} > 60
+          grassland_outbox_oldest_pending_age_seconds{job=~"identity-service|marketplace-service|finance-service|trust-service|intelligence-service|intelligence-worker"} > 60
         for: 2m
         labels:
           severity: critical
@@ -14,9 +14,9 @@ groups:
 
       - alert: GrasslandOutboxMetricsMissing
         expr: >-
-          count by (job) (up{job=~"identity-service|marketplace-service|finance-service|trust-service|intelligence-service"} == 1)
+          count by (job) (up{job=~"identity-service|marketplace-service|finance-service|trust-service|intelligence-service|intelligence-worker"} == 1)
           unless
-          count by (job) (grassland_outbox_oldest_pending_age_seconds{job=~"identity-service|marketplace-service|finance-service|trust-service|intelligence-service"})
+          count by (job) (grassland_outbox_oldest_pending_age_seconds{job=~"identity-service|marketplace-service|finance-service|trust-service|intelligence-service|intelligence-worker"})
         for: 5m
         labels:
           severity: warning

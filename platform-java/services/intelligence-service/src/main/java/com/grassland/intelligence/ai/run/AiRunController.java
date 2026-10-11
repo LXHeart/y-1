@@ -64,9 +64,11 @@ public class AiRunController {
 		boolean allowFallback = Boolean.TRUE.equals(body.allowFallback());
 		int maxTokens = body.maxTokens() == null ? DEFAULT_MAX_TOKENS : body.maxTokens();
 		int estimatedInputTokens = body.prompt().getBytes(StandardCharsets.UTF_8).length;
-		return aiExecution
-				.prepareExecution(exchange, body.capability(), CreditFeature.AI_RUN_TEXT, estimatedInputTokens,
-						maxTokens, allowFallback, body.contextSnapshotId())
+		// jti 消费点在 controller（执行环 prepareExecution 只验签不消费，防同请求双消费判重放）。
+		return callers
+				.resolve(exchange.getRequest())
+				.then(aiExecution.prepareExecution(exchange, body.capability(), CreditFeature.AI_RUN_TEXT,
+						estimatedInputTokens, maxTokens, allowFallback, body.contextSnapshotId()))
 				.flatMap(result -> result.allowed()
 						? doExecute(result.context(), body.prompt(), maxTokens)
 						: Mono.error(deniedException(result.denialReason())));

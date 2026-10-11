@@ -53,6 +53,10 @@ tasks.named("processResources") {
     dependsOn(copyServiceMigrations)
 }
 
+tasks.processResources {
+    from(rootProject.file("../contracts/database-access.v1.csv"))
+}
+
 tasks.test {
     useJUnitPlatform()
     // 迁移测试要起 Docker Postgres（与 database-bootstrap 同款）

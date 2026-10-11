@@ -42,3 +42,8 @@ scrape_configs:
     static_configs:
       - targets:
           - intelligence-service:9082
+  - job_name: intelligence-worker
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - intelligence-worker:9082

@@ -26,9 +26,13 @@ public class TrustDataSourceConfig {
 		return FlywayBootstrap.dataSource(env.getProperty("DATABASE_URL"), "trust-service");
 	}
 
-	/** initMethod=migrate：bean 初始化即迁移；baseline 兼容非空 legacy 库。 */
-	@Bean(initMethod = "migrate")
+	/**
+	 * Development migrates; restricted production runtime only validates the
+	 * released schema.
+	 */
+	@Bean
 	Flyway flyway(DataSource dataSource, Environment env) {
-		return FlywayBootstrap.flyway(dataSource, "trust_flyway_schema", "classpath:db/migration", true);
+		return FlywayBootstrap.runtimeFlyway(dataSource, "trust_flyway_schema", "classpath:db/migration", true,
+				env.getProperty("DATABASE_MIGRATION_MODE", "migrate"));
 	}
 }

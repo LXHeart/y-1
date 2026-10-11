@@ -57,9 +57,20 @@ services:
 
   database-bootstrap:
     <<: *production-resources
+    environment:
+      DATABASE_URL: ${DATABASE_MIGRATION_URL:?dedicated migration database URL is required}
 
   release-migrator:
     <<: *production-resources
+    environment:
+      DATABASE_URL: ${DATABASE_MIGRATION_URL:?dedicated migration database URL is required}
+      DATABASE_ACCESS_PROVISION: "true"
+      EDGE_DATABASE_URL: ${EDGE_DATABASE_URL:?dedicated edge database URL is required}
+      IDENTITY_DATABASE_URL: ${IDENTITY_DATABASE_URL:?dedicated identity database URL is required}
+      MARKETPLACE_DATABASE_URL: ${MARKETPLACE_DATABASE_URL:?dedicated marketplace database URL is required}
+      FINANCE_DATABASE_URL: ${FINANCE_DATABASE_URL:?dedicated finance database URL is required}
+      TRUST_DATABASE_URL: ${TRUST_DATABASE_URL:?dedicated trust database URL is required}
+      INTELLIGENCE_DATABASE_URL: ${INTELLIGENCE_DATABASE_URL:?dedicated intelligence database URL is required}
     profiles: ["release"]
 
   kafka:
@@ -71,6 +82,7 @@ services:
   edge-bff:
     <<: *production-resources
     environment:
+      DATABASE_URL: ${EDGE_DATABASE_URL:?dedicated runtime database URL is required}
       <<: [*otel-production, *structured-logging]
       LOGGING_STRUCTURED_ECS_SERVICE_NAME: edge-bff
       # 任务书 #67:生产关闭 intelligence 冒烟路由(SmokeController 真实消耗平台上游积分,
@@ -83,6 +95,8 @@ services:
   identity-service:
     <<: *production-resources
     environment:
+      DATABASE_URL: ${IDENTITY_DATABASE_URL:?dedicated runtime database URL is required}
+      DATABASE_MIGRATION_MODE: validate
       <<: [*kafka-production, *otel-production, *structured-logging]
       LOGGING_STRUCTURED_ECS_SERVICE_NAME: identity-service
     volumes:
@@ -94,6 +108,8 @@ services:
   marketplace-service:
     <<: *production-resources
     environment:
+      DATABASE_URL: ${MARKETPLACE_DATABASE_URL:?dedicated runtime database URL is required}
+      DATABASE_MIGRATION_MODE: validate
       <<: [*kafka-production, *temporal-production, *otel-production, *structured-logging]
       LOGGING_STRUCTURED_ECS_SERVICE_NAME: marketplace-service
       # 业务审查 2026-09-07 C11：生产时限显式透传。此前这些变量只在部署 env 里被校验
@@ -122,6 +138,8 @@ services:
   finance-service:
     <<: *production-resources
     environment:
+      DATABASE_URL: ${FINANCE_DATABASE_URL:?dedicated runtime database URL is required}
+      DATABASE_MIGRATION_MODE: validate
       <<: [*kafka-production, *otel-production, *structured-logging]
       LOGGING_STRUCTURED_ECS_SERVICE_NAME: finance-service
       # Production must select an explicitly implemented external custodian/PSP
@@ -145,6 +163,8 @@ services:
   trust-service:
     <<: *production-resources
     environment:
+      DATABASE_URL: ${TRUST_DATABASE_URL:?dedicated runtime database URL is required}
+      DATABASE_MIGRATION_MODE: validate
       <<: [*kafka-production, *temporal-production, *otel-production, *structured-logging]
       LOGGING_STRUCTURED_ECS_SERVICE_NAME: trust-service
       # ADR-D15：每票积分默认 20；ADR-D18：每票现金佣金默认 0=关闭——生产启用现金须财务批准后显式注入。
@@ -164,9 +184,22 @@ services:
       database-bootstrap:
         condition: service_completed_successfully
 
-  intelligence-service:
+  intelligence-service: &production-intelligence
     <<: *production-resources
-    environment:
+    deploy:
+      resources:
+        limits:
+          cpus: ${INTELLIGENCE_API_CPU_LIMIT:-1.0}
+          memory: ${INTELLIGENCE_API_MEMORY_LIMIT:-1G}
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    environment: &production-intelligence-environment
+      INTELLIGENCE_RUNTIME_ROLE: api
+      INTELLIGENCE_WORKER_URL: http://intelligence-worker:8086
+      JAVA_TOOL_OPTIONS: ${INTELLIGENCE_API_JAVA_TOOL_OPTIONS:--Xmx512m}
+      DATABASE_URL: ${INTELLIGENCE_DATABASE_URL:?dedicated runtime database URL is required}
+      DATABASE_MIGRATION_MODE: validate
       <<: [*kafka-production, *temporal-production, *otel-production, *structured-logging]
       LOGGING_STRUCTURED_ECS_SERVICE_NAME: intelligence-service
       # 任务书 #58：模型端点/凭据/受信端点收口治理台控制面（/api/admin/ai/*），QWEN_*/AI_SPEECH_*/
@@ -204,3 +237,21 @@ services:
         condition: service_completed_successfully
       minio-init:
         condition: service_completed_successfully
+
+  intelligence-worker:
+    <<: *production-intelligence
+    profiles: !reset []
+    environment:
+      <<: *production-intelligence-environment
+      INTELLIGENCE_RUNTIME_ROLE: worker
+      INTELLIGENCE_WORKER_URL: ""
+      JAVA_TOOL_OPTIONS: ${INTELLIGENCE_WORKER_JAVA_TOOL_OPTIONS:--Xmx1g}
+      LOGGING_STRUCTURED_ECS_SERVICE_NAME: intelligence-worker
+    deploy:
+      resources:
+        limits:
+          cpus: ${INTELLIGENCE_WORKER_CPU_LIMIT:-2.0}
+          memory: ${INTELLIGENCE_WORKER_MEMORY_LIMIT:-2G}
+        reservations:
+          cpus: "0.5"
+          memory: 512M

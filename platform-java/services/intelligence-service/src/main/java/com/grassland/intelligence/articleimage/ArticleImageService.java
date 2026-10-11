@@ -1,5 +1,7 @@
 package com.grassland.intelligence.articleimage;
 
+import com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.grassland.intelligence.ai.ChatMessage;

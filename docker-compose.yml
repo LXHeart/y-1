@@ -33,6 +33,10 @@ services:
     depends_on:
       edge-bff:
         condition: service_started
+      # nginx 配置加载期就要解析 9002 反代上游 minio（proxy_pass 直写主机名，无变量），
+      # 冷启动 minio 未起时 frontend 会 emerg 退出；必须等 minio 健康后再起。
+      minio:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/health"]
       interval: 10s
@@ -48,7 +52,7 @@ services:
       context: ./platform-java
       dockerfile: services/database-bootstrap/Dockerfile
     environment:
-      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_URL: ${DATABASE_MIGRATION_URL:-${DATABASE_URL:-}}
       DATABASE_BOOTSTRAP_MAX_ATTEMPTS: ${DATABASE_BOOTSTRAP_MAX_ATTEMPTS:-30}
       DATABASE_BOOTSTRAP_RETRY_DELAY_MS: ${DATABASE_BOOTSTRAP_RETRY_DELAY_MS:-2000}
     # 107-4 C09：定向 up（如 hypit profile）也会经依赖链拉起本 one-shot 服务，
@@ -66,7 +70,14 @@ services:
       context: ./platform-java
       dockerfile: services/release-migrator/Dockerfile
     environment:
-      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_ACCESS_PROVISION: ${DATABASE_ACCESS_PROVISION:-false}
+      EDGE_DATABASE_URL: ${EDGE_DATABASE_URL:-}
+      IDENTITY_DATABASE_URL: ${IDENTITY_DATABASE_URL:-}
+      MARKETPLACE_DATABASE_URL: ${MARKETPLACE_DATABASE_URL:-}
+      FINANCE_DATABASE_URL: ${FINANCE_DATABASE_URL:-}
+      TRUST_DATABASE_URL: ${TRUST_DATABASE_URL:-}
+      INTELLIGENCE_DATABASE_URL: ${INTELLIGENCE_DATABASE_URL:-}
+      DATABASE_URL: ${DATABASE_MIGRATION_URL:-${DATABASE_URL:-}}
     profiles: ["release"]
     restart: "no"
 
@@ -85,7 +96,8 @@ services:
       SERVER_PORT: "8082"
       # e2e 小内存 runner 护栏（默认空=不注入；ci-e2e.sh 设 -Xmx 限堆防全家桶挤爆 7G 宿主 OOM-kill）
       JAVA_TOOL_OPTIONS: ${SERVICE_JAVA_TOOL_OPTIONS:-}
-      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_MIGRATION_MODE: ${DATABASE_MIGRATION_MODE:-migrate}
+      DATABASE_URL: ${IDENTITY_DATABASE_URL:-${DATABASE_URL:-}}
       SESSION_SECRET: ${SESSION_SECRET:-}
       # GL-P0-AUTH-001：Java Web 会话 cookie 策略的部署配置。
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-y1.sid}
@@ -508,7 +520,7 @@ services:
       EDGE_ACCESS_TOKEN_SECRET: ${IDENTITY_ACCESS_TOKEN_SECRET:-}
       EDGE_ACCESS_TOKEN_KID: ${IDENTITY_ACCESS_TOKEN_KID:-access-token-v1}
       EDGE_ACCESS_TOKEN_PREVIOUS_KEYS: ${EDGE_ACCESS_TOKEN_PREVIOUS_KEYS:-}
-      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_URL: ${EDGE_DATABASE_URL:-${DATABASE_URL:-}}
       SESSION_SECRET: ${SESSION_SECRET:-}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-y1.sid}
       CORS_ORIGIN: ${CORS_ORIGIN:-}
@@ -535,16 +547,11 @@ services:
     ports:
       # Vite 本地开发仍可访问 localhost:8081；公网只能经 frontend Nginx。
       - "127.0.0.1:${EDGE_BFF_PORT:-8081}:8080"
+    # Routing remains available when an optional business service is unavailable.
     depends_on:
-      identity-service:
-        condition: service_healthy
-      marketplace-service:
-        condition: service_healthy
-      finance-service:
-        condition: service_healthy
-      trust-service:
-        condition: service_healthy
-      intelligence-service:
+      database-bootstrap:
+        condition: service_completed_successfully
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9080/actuator/health/readiness"]
@@ -573,7 +580,8 @@ services:
       SERVER_PORT: "8083"
       # e2e 小内存 runner 护栏（默认空=不注入；ci-e2e.sh 设 -Xmx 限堆防全家桶挤爆 7G 宿主 OOM-kill）
       JAVA_TOOL_OPTIONS: ${SERVICE_JAVA_TOOL_OPTIONS:-}
-      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_MIGRATION_MODE: ${DATABASE_MIGRATION_MODE:-migrate}
+      DATABASE_URL: ${MARKETPLACE_DATABASE_URL:-${DATABASE_URL:-}}
       MARKETPLACE_DATASOURCE_FROM_DATABASE_URL: "true"
       MARKETPLACE_SYSTEM_ACTOR_ACCOUNT_ID: ${MARKETPLACE_SYSTEM_ACTOR_ACCOUNT_ID:-00000000-0000-0000-0000-000000000901}
       MARKETPLACE_COMMERCE_REDEEM_CODE_SECRET: ${MARKETPLACE_COMMERCE_REDEEM_CODE_SECRET:-local-commerce-redeem-secret-change-me}
@@ -677,7 +685,8 @@ services:
       SERVER_PORT: "8084"
       # e2e 小内存 runner 护栏（默认空=不注入；ci-e2e.sh 设 -Xmx 限堆防全家桶挤爆 7G 宿主 OOM-kill）
       JAVA_TOOL_OPTIONS: ${SERVICE_JAVA_TOOL_OPTIONS:-}
-      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_MIGRATION_MODE: ${DATABASE_MIGRATION_MODE:-migrate}
+      DATABASE_URL: ${FINANCE_DATABASE_URL:-${DATABASE_URL:-}}
       FINANCE_DATASOURCE_FROM_DATABASE_URL: "true"
       # GL-P0-ASSERT-001 keyring 模式：finance 验证 edge-bff 用户断言 + marketplace/trust 服务断言
       IDENTITY_ASSERTION_ENABLED: "true"
@@ -746,7 +755,8 @@ services:
       SERVER_PORT: "8085"
       # e2e 小内存 runner 护栏（默认空=不注入；ci-e2e.sh 设 -Xmx 限堆防全家桶挤爆 7G 宿主 OOM-kill）
       JAVA_TOOL_OPTIONS: ${SERVICE_JAVA_TOOL_OPTIONS:-}
-      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_MIGRATION_MODE: ${DATABASE_MIGRATION_MODE:-migrate}
+      DATABASE_URL: ${TRUST_DATABASE_URL:-${DATABASE_URL:-}}
       TRUST_DATASOURCE_FROM_DATABASE_URL: "true"
       # dev 窗口缩到 60s（生产为 24h/48h），使「窗口到期→自动 tally→decided→上诉窗口→终局」
       # 这条时间驱动主链路可在本地实跑验证。对齐 SETTLEMENT_WINDOW_SECONDS 约定。
@@ -807,13 +817,16 @@ services:
   # 独立 Flyway 历史（intelligence_flyway_schema）；平台 provider/model 由治理台控制面解析（任务书 #58，
   # 不走 env、不读 legacy per-user 设置）；
   # 积分默认直连 finance-service（不经 BFF，避免 intelligence↔BFF 循环）。
-  intelligence-service:
+  intelligence-service: &intelligence-service
+    image: ${INTELLIGENCE_IMAGE:-grassland/intelligence-service:local}
     build:
       context: ./platform-java
       dockerfile: services/intelligence-service/Dockerfile
     init: true
     # 不发布宿主端口（GL-P0-SEC-002）：仅 Docker 网络内可达，同 identity-service。
-    environment:
+    environment: &intelligence-environment
+      INTELLIGENCE_RUNTIME_ROLE: ${INTELLIGENCE_RUNTIME_ROLE:-combined}
+      INTELLIGENCE_WORKER_URL: ${INTELLIGENCE_WORKER_URL:-}
       # 本地 tracing 开关（默认关）：OTEL_TRACING_ENABLED=true + observability profile 起 Tempo
       # 即可在 Grafana 查链路；endpoint 默认指向本地 Tempo，生产 overlay 以 :? 强制外部 endpoint。
       OTEL_TRACING_ENABLED: ${OTEL_TRACING_ENABLED:-false}
@@ -823,7 +836,8 @@ services:
       SERVER_PORT: "8086"
       # e2e 小内存 runner 护栏（默认空=不注入；ci-e2e.sh 设 -Xmx 限堆防全家桶挤爆 7G 宿主 OOM-kill）
       JAVA_TOOL_OPTIONS: ${SERVICE_JAVA_TOOL_OPTIONS:-}
-      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_MIGRATION_MODE: ${DATABASE_MIGRATION_MODE:-migrate}
+      DATABASE_URL: ${INTELLIGENCE_DATABASE_URL:-${DATABASE_URL:-}}
       INTELLIGENCE_DATASOURCE_FROM_DATABASE_URL: "true"
       # GL-P0-ASSERT-001 keyring 模式：intelligence 验证 edge-bff 用户断言 + marketplace 服务断言
       IDENTITY_ASSERTION_ENABLED: "true"
@@ -956,6 +970,19 @@ services:
     restart: unless-stopped
 
   # Epic 3：事件基础设施
+  # Same reviewed image and database domain, separate execution process. Explicit opt-in locally.
+  intelligence-worker:
+    <<: *intelligence-service
+    build: !reset null
+    profiles: ["intelligence-worker"]
+    environment:
+      <<: *intelligence-environment
+      INTELLIGENCE_RUNTIME_ROLE: worker
+      SPRING_APPLICATION_NAME: intelligence-worker
+      INTELLIGENCE_WORKER_URL: ""
+      JAVA_TOOL_OPTIONS: ${INTELLIGENCE_WORKER_JAVA_TOOL_OPTIONS:--Xmx1g}
+
+
   kafka:
     image: apache/kafka:4.2.1
     ports:

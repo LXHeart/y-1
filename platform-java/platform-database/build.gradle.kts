@@ -14,6 +14,10 @@ dependencies {
     api("org.flywaydb:flyway-core")
 
     testImplementation(libs.spring.boot.test)
+    testImplementation(platform(libs.testcontainers.bom))
+    testImplementation(libs.testcontainers.postgresql)
+    testImplementation("org.testcontainers:junit-jupiter")
+    testImplementation("org.flywaydb:flyway-database-postgresql")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

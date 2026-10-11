@@ -25,6 +25,14 @@ import reactor.core.scheduler.Schedulers;
  */
 @org.springframework.stereotype.Component
 public class CreationImageProcessor {
+	private final com.grassland.intelligence.config.IntelligenceRuntimeRole runtimeRole;
+	public CreationImageProcessor() {
+		this.runtimeRole = com.grassland.intelligence.config.IntelligenceRuntimeRole.COMBINED;
+	}
+	@org.springframework.beans.factory.annotation.Autowired
+	public CreationImageProcessor(org.springframework.core.env.Environment environment) {
+		this.runtimeRole = com.grassland.intelligence.config.IntelligenceRuntimeRole.from(environment);
+	}
 
 	private static final int MAX_BYTES = 10 * 1024 * 1024;
 	private static final long MAX_PIXELS = 25_000_000L;
@@ -46,6 +54,7 @@ public class CreationImageProcessor {
 
 	/** 校验并解码：header/magic/尺寸上限先行，解码后核验真实格式与 magic 一致（伪装拒绝）。 */
 	public Mono<Decoded> validateAndDecode(byte[] bytes) {
+		runtimeRole.requireExecution();
 		if (bytes == null || bytes.length == 0) {
 			return Mono.error(new IntelligenceException(400, "STUDIO_UNSUPPORTED_FORMAT", "图片内容为空"));
 		}

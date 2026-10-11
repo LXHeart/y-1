@@ -1,6 +1,6 @@
 package com.grassland.intelligence.creationstudio.plan;
 
-import com.grassland.intelligence.articleimage.ImageProtocolPolicy;
+import com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy;
 import com.grassland.intelligence.creationassistant.CreationDraftService;
 import com.grassland.intelligence.creationassistant.CreationResultReferences;
 import com.grassland.intelligence.creationstudio.CreationStudioContextService;

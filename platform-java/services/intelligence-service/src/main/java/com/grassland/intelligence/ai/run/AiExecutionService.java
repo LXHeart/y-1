@@ -100,7 +100,10 @@ public class AiExecutionService {
 	public Mono<ExecutionResult> prepareExecution(ServerWebExchange exchange, String capability, CreditFeature feature,
 			int estimatedInputTokens, int estimatedOutputTokens, boolean allowFallback, UUID contextSnapshotId) {
 
-		return callers.resolve(exchange.getRequest())
+		// 执行环取调用者：完整验签（签名/绑定/时间窗）但不再消费 replay jti——到达这里的请求
+		// 已在 controller/预检闸 resolve 过一次（本服务的全部流均如此），jti 消费点在那一层。
+		// 此处若再 verifyReactive 会把同一请求判成重放 → 401「未登录」（redis replay 启用时）。
+		return callers.resolveForPreflight(exchange.getRequest())
 				.flatMap(caller -> prepareExecution(caller.accountId(), caller.organizationId(), capability, feature,
 						estimatedInputTokens, estimatedOutputTokens, 0, 0, allowFallback, contextSnapshotId));
 	}

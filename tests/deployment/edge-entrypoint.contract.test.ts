@@ -416,13 +416,7 @@ describe('Edge BFF deployment entrypoint contract', () => {
     expect(compose.services.frontend.environment?.API_UPSTREAM).toBe('edge-bff:8080')
     expect(compose.services.frontend.environment?.PUBLIC_FORWARDED_PROTO).toBe('https')
     expect(compose.services.frontend.environment?.TRUSTED_PROXY_CIDR).toBe('127.0.0.1/32')
-    expect(compose.services['edge-bff'].depends_on).toEqual(expect.objectContaining({
-      'identity-service': expect.anything(),
-      'marketplace-service': expect.anything(),
-      'finance-service': expect.anything(),
-      'trust-service': expect.anything(),
-      'intelligence-service': expect.anything(),
-    }))
+    expect(Object.keys(compose.services['edge-bff'].depends_on ?? {}).sort()).toEqual(['database-bootstrap', 'redis'])
     expect(compose.services['edge-bff'].depends_on).not.toHaveProperty('backend')
   })
 
@@ -467,7 +461,7 @@ describe('Edge BFF deployment entrypoint contract', () => {
 
   it('makes production deploy and rollback wait for every application readiness probe', () => {
     const release = readRepositoryFile('scripts/production-release.sh')
-    expect(release).toContain('HEALTH_SERVICES=(frontend edge-bff identity-service marketplace-service finance-service trust-service intelligence-service)')
+    expect(release).toContain('HEALTH_SERVICES=(frontend edge-bff identity-service marketplace-service finance-service trust-service intelligence-service intelligence-worker)')
     expect(release).toContain(".State.Health.Status")
     expect(release).toContain('wait_for_compose_health')
     expect(release).toContain('wait_for_health "${PUBLIC_HEALTH_URL:?PUBLIC_HEALTH_URL is required}"')

@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "routes": [
+    {
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "path": "/api/douyin/**"
+    },
+    {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "path": "/api/bilibili/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/ai/runs"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/article-generation/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/image-analysis/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/image-studio/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/moments-generation/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/comedy-generation/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/card-series/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/video-recreation/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/video-production/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/video-studio/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/speech/transcriptions"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/creation-assistant/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/creation-studio/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/verification/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/media/{id}/kyb-document-analysis"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/content-assets/batch-generate"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/admin/content-assets/batch-generate"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/internal/hypit/media-segments/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/internal/verification/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/guest-trial/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/content-safety/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/internal/content-safety/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/intelligence/smoke/chat"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/hypit/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/admin/bgm-tracks"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/creation-channels/wechat/draft-syncs/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/creation-drafts/{id}/exports"
+    },
+    {
+      "methods": [
+        "GET"
+      ],
+      "path": "/api/video-production/tasks/{id}/export/**"
+    },
+    {
+      "methods": [
+        "POST"
+      ],
+      "path": "/api/media/{id}/confirm"
+    },
+    {
+      "methods": [
+        "PATCH"
+      ],
+      "path": "/api/video-production/storyboards/{id}/sources"
+    }
+  ]
+}

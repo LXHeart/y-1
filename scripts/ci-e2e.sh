@@ -181,7 +181,7 @@ dc() {
 # redis 不可达 fail-closed（拒绝断言 → 全部认证 API 401「未登录」），而 Java 服务
 # 对它只是 URL 软依赖、compose depends_on 不含它——缺了它整条认证链静默断（V-09
 # 首跑实录：login 200 但所有带断言请求 401）。
-E2E_SERVICES=(frontend redis)
+E2E_SERVICES=(frontend redis identity-service marketplace-service finance-service trust-service intelligence-service)
 if [[ "$VOICE_E2E" == "1" ]]; then E2E_SERVICES+=(creation-voice-provider); fi
 if [[ "$CANVAS_E2E_TEXT_FIXTURE" == "1" ]]; then E2E_SERVICES+=(canvas-text-provider); fi
 # hypit-fix2 文本模型 fixture 同理：overlay 里的 sidecar 不在依赖图上，不显式点名

@@ -1,5 +1,7 @@
 package com.grassland.intelligence.articleimage;
 
+import com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.grassland.http.ManagedWebClientFactory;
@@ -66,7 +68,7 @@ public class ImageGenerationClient {
 				.equals(ImageProtocolPolicy.protocolOf(endpoint.provider(), baseUrl))) {
 			if (!safeReferences.isEmpty()) {
 				ReferenceImage reference = safeReferences.get(0);
-				ImageProtocolPolicy.requireAcceptableNativeReference(reference);
+				ImageProtocolPolicy.requireAcceptableNativeReference(reference.mimeType(), reference.bytes().length);
 				return generateNativeEdits(prompt, size, baseUrl, apiKey, model, reference);
 			}
 			return generateNative(prompt, size, baseUrl, apiKey, model);

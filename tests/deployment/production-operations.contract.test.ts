@@ -78,6 +78,8 @@ function productionComposeEnvironment(overrides: NodeJS.ProcessEnv = {}): NodeJS
   writeFileSync(temporalKey, 'test-private-key', { mode: 0o600 })
   return {
     ...process.env,
+    ...Object.fromEntries(['DATABASE_MIGRATION_URL', ...['EDGE', 'IDENTITY', 'MARKETPLACE', 'FINANCE', 'TRUST', 'INTELLIGENCE'].map(d => `${d}_DATABASE_URL`)]
+      .map((name, index) => [name, `postgresql://runtime${index}:test-db-password-${index}@db.test:5432/grassland`])),
     MINIO_ROOT_USER: 'test-minio-root',
     MINIO_ROOT_PASSWORD: 'test-minio-root-secret',
     MINIO_ACCESS_KEY: 'test-minio-app',
@@ -150,6 +152,7 @@ function productionSecretEnvironment(overrides: NodeJS.ProcessEnv = {}): NodeJS.
   const contract = readFileSync(resolve(REPOSITORY_ROOT, 'deploy/security/production-secret-contract.csv'), 'utf8')
   for (const line of contract.split('\n').slice(1).filter(Boolean)) {
     const [name, minimumLength] = line.split(',')
+    if (name.endsWith('_DATABASE_URL') || name === 'DATABASE_MIGRATION_URL') env[name] ??= `postgresql://${name.toLowerCase()}:test-db-password-${name}@db.test:5432/grassland`
     if (env[name] == null) env[name] = `contract-${name.toLowerCase()}-${'x'.repeat(Number(minimumLength))}`
   }
   const pairs = readFileSync(resolve(REPOSITORY_ROOT, 'deploy/security/identity-assertion-key-pairs.csv'), 'utf8')
@@ -570,6 +573,14 @@ describe('Production release and recovery contracts', () => {
     expect(calls).toHaveLength(16)
     expect(calls.filter((call) => call.startsWith('verify --key'))).toHaveLength(8)
     expect(calls.filter((call) => call.startsWith('verify-attestation --key'))).toHaveLength(8)
+
+    const state = join(root, 'previous-images.tsv')
+    const rows = Object.entries(env).filter(([name]) => name.startsWith('RELEASE_IMAGE_') && name !== 'RELEASE_IMAGE_RELEASE_MIGRATOR')
+      .map(([name, image]) => `${name.slice('RELEASE_IMAGE_'.length).toLowerCase().replace(/_/g, '-')}|${image}||${image}`)
+    writeFileSync(state, rows.join('\n') + '\n')
+    expect(spawnSync(PROVENANCE_SCRIPT, ['--state-file', state], { env, encoding: 'utf8' }).stderr).toContain('legacy snapshot')
+    writeFileSync(state, [...rows, `intelligence-worker|${env.RELEASE_IMAGE_INTELLIGENCE_SERVICE}||${env.RELEASE_IMAGE_INTELLIGENCE_SERVICE}`].join('\n') + '\n')
+    expect(spawnSync(PROVENANCE_SCRIPT, ['--state-file', state], { env, encoding: 'utf8' }).status).toBe(0)
   })
 
   it('fails closed when any image attestation verification fails', () => {

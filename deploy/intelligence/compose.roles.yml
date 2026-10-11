@@ -1,0 +1,19 @@
+# Local API/Worker split, within the existing single application stack.
+# Select intelligence-service and intelligence-worker explicitly with the local stack guard.
+services:
+  intelligence-service:
+    environment:
+      INTELLIGENCE_RUNTIME_ROLE: api
+      INTELLIGENCE_WORKER_URL: http://intelligence-worker:8086
+      JAVA_TOOL_OPTIONS: ${INTELLIGENCE_API_JAVA_TOOL_OPTIONS:--Xmx512m}
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+  intelligence-worker:
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G

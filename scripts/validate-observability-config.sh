@@ -36,6 +36,8 @@ require_text "$ROOT_DIR/docker-compose.yml" 'OTEL_TRACING_ENABLED: ${OTEL_TRACIN
 require_text "$ROOT_DIR/docker-compose.yml" 'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:-http://tempo:4317}' "base compose tracing endpoint must default to local Tempo"
 require_text "$ROOT_DIR/docker-compose.production.yml" 'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:?' "production must force an explicit external traces endpoint"
 
+require_text "$PROMETHEUS" "job_name: intelligence-worker" "Prometheus must scrape the separate Intelligence Worker"
+
 for service in edge-bff identity-service marketplace-service finance-service trust-service intelligence-service; do
   require_text "$PROMETHEUS" "job_name: $service" "Prometheus must scrape $service"
   build_file="$JAVA_SERVICES_DIR/$service/build.gradle.kts"

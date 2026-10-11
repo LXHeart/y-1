@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.grassland.intelligence.IntelligenceItSupport;
 import com.grassland.intelligence.articleimage.ImageGenerationClient;
-import com.grassland.intelligence.articleimage.ImageProtocolPolicy;
+import com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy;
 import com.grassland.intelligence.articleimage.ReferenceImage;
 import com.grassland.intelligence.security.IntelligenceException;
 import java.util.Base64;

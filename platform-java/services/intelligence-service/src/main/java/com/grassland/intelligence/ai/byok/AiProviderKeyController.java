@@ -76,7 +76,7 @@ public class AiProviderKeyController {
 			ServerWebExchange exchange) {
 		return callers.resolve(exchange.getRequest()).flatMap(caller -> Mono.fromCallable(() -> {
 			// 任务书 #101 C101-07：openai-image 只允许绑定 image_generation。
-			com.grassland.intelligence.articleimage.ImageProtocolPolicy.requireImageOnlyCapability(body.capability(),
+			com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy.requireImageOnlyCapability(body.capability(),
 					body.provider());
 			return true;
 		}).then(validateForStorage(body.baseUrl())).then(Mono.defer(() -> {

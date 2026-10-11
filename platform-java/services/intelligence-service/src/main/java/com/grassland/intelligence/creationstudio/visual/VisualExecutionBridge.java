@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.grassland.intelligence.ai.run.AiExecutionService;
 import com.grassland.intelligence.ai.run.AiRun;
-import com.grassland.intelligence.ai.run.AiRunRepository;
+import com.grassland.intelligence.ai.run.AiRunLookup;
 import com.grassland.intelligence.ai.run.ModelBudgetService;
 import com.grassland.intelligence.articleimage.ArticleImageService;
 import com.grassland.intelligence.articleimage.ImageExecutionObserver;
@@ -50,7 +50,7 @@ public class VisualExecutionBridge {
 	private final VisualItemRepository items;
 	private final IndependentImageGenerationService independent;
 	private final AiExecutionService executions;
-	private final AiRunRepository runs;
+	private final AiRunLookup runs;
 	private final VisualArtifactService artifacts;
 	private final VisualArtifactRepository artifactRows;
 	private final com.grassland.intelligence.creationstudio.CreationStudioContextService contexts;
@@ -62,7 +62,7 @@ public class VisualExecutionBridge {
 	private final org.springframework.beans.factory.ObjectProvider<com.grassland.storage.ObjectStorageAdapter> storage;
 
 	public VisualExecutionBridge(CardSeriesOperationRepository operations, VisualItemRepository items,
-			IndependentImageGenerationService independent, AiExecutionService executions, AiRunRepository runs,
+			IndependentImageGenerationService independent, AiExecutionService executions, AiRunLookup runs,
 			VisualArtifactService artifacts, VisualArtifactRepository artifactRows,
 			com.grassland.intelligence.creationstudio.CreationStudioContextService contexts,
 			com.grassland.intelligence.creationassistant.CreationDraftService drafts,
@@ -120,7 +120,7 @@ public class VisualExecutionBridge {
 							if (!VisualItemRepository.STATE_GENERATED_UNSETTLED.equals(item.state())) {
 								return Mono.just(toResult(item, item.state(), null));
 							}
-							return runs.findByOperationIdAndOwner(item.executionOperationId(), accountId)
+							return runs.findOwnedOperation(item.executionOperationId(), accountId)
 									.switchIfEmpty(
 											Mono.error(new IntelligenceException(404, "STUDIO_NOT_FOUND", "运行记录不存在")))
 									.flatMap(run -> finishReconcile(item, run));
@@ -169,7 +169,7 @@ public class VisualExecutionBridge {
 					String snapshotId = route.binding() == null ? null : route.binding().snapshot().id().toString();
 					if (!java.util.Objects.equals(snapshotId, frozen.get("contextSnapshotId")))
 						return Mono.error(new IntelligenceException(409, "STUDIO_OPERATION_CONFLICT", "任务冻结来源不一致"));
-					String protocol = com.grassland.intelligence.articleimage.ImageProtocolPolicy
+					String protocol = com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy
 							.protocolOf(route.provider().provider(), route.provider().baseUrl());
 					String size = VisualJobService.generationSize(protocol, documentItem.path("targetAspect").asText());
 					String prompt = assemblePrompt(snapshot, documentItem, item.position());
@@ -224,7 +224,7 @@ public class VisualExecutionBridge {
 			String organizationId, JsonNode documentItem, String protocol) {
 		if (documentItem.path("inputMediaRef").isObject()) {
 			if (item.anchorArtifactId() != null
-					|| !com.grassland.intelligence.articleimage.ImageProtocolPolicy.supportsImageReference(protocol))
+					|| !com.grassland.intelligence.ai.controlplane.ImageProtocolPolicy.supportsImageReference(protocol))
 				return Mono.error(new IntelligenceException(409, "STUDIO_REFERENCE_UNSUPPORTED", "当前引用组合超出模型的一张参考图上限"));
 			var adapter = storage.getIfAvailable();
 			if (adapter == null)

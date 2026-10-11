@@ -34,6 +34,29 @@ import reactor.core.publisher.Mono;
 class PersonalDataErasureIT extends IntelligenceItSupport {
 
 	@Test
+	void legacySettingsAreErasedByTheirOwnerAndCannotBeRecreatedAfterFreeze() {
+		String account = UUID.randomUUID().toString();
+		String other = UUID.randomUUID().toString();
+		for (String id : java.util.List.of(account, other)) {
+			db.sql("INSERT INTO app_users(id,email,password_hash) VALUES (CAST(:a AS uuid), :email, 'hash')")
+					.bind("a", id).bind("email", id + "@settings.test").then().block();
+			db.sql("INSERT INTO user_settings(id,user_id,settings_type,settings_json)"
+					+ " VALUES (gen_random_uuid(),CAST(:a AS uuid),'analysis','{}')").bind("a", id).then().block();
+		}
+		UUID request = UUID.randomUUID();
+		lifecycle.prepare(account, request).block();
+		assertThatThrownBy(() -> db.sql("UPDATE user_settings SET settings_json='{}' WHERE user_id=CAST(:a AS uuid)")
+				.bind("a", account).then().block()).hasMessageContaining("account_closure_barrier");
+		Map<String, Object> receipt = erase(account, request.toString());
+		assertThat(receipt.get("erased")).isEqualTo(true);
+		assertThat(db.sql("SELECT count(*) AS n FROM user_settings WHERE user_id=CAST(:a AS uuid)").bind("a", account)
+				.map(row -> row.get("n", Long.class)).one().block()).isZero();
+		assertThat(db.sql("SELECT count(*) AS n FROM user_settings WHERE user_id=CAST(:a AS uuid)").bind("a", other)
+				.map(row -> row.get("n", Long.class)).one().block()).isEqualTo(1);
+		assertThat(erase(account, request.toString()).get("erased")).isEqualTo(true);
+	}
+
+	@Test
 	void incompleteManifestInventoryCannotClaimAccountErased() {
 		String account = "incomplete-" + UUID.randomUUID();
 		UUID request = UUID.randomUUID();

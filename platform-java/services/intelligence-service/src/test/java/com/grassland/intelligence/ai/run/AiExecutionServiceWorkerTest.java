@@ -357,4 +357,29 @@ class AiExecutionServiceWorkerTest {
 		assertThat(result.denialReason()).isEqualTo("own_key_missing");
 		verifyNoInteractions(budgetService);
 	}
+
+	/**
+	 * 2026-10-06 回归（redis replay 启用时分镜 401）：exchange 版执行环入口只做完整验签
+	 * （resolveForPreflight，不消费 jti）——到达这里的请求已在 controller 层消费过断言，
+	 * 再次 verifyReactive 会把同一请求判成重放 → 401「未登录」。jti 消费点必须在 controller。
+	 */
+	@Test
+	void exchangeEntryVerifiesWithoutConsumingReplayJti() {
+		org.springframework.mock.http.server.reactive.MockServerHttpRequest request =
+				org.springframework.mock.http.server.reactive.MockServerHttpRequest.get("/api/video-production/storyboard").build();
+		org.springframework.mock.web.server.MockServerWebExchange exchange =
+				org.springframework.mock.web.server.MockServerWebExchange.from(request);
+		IntelligenceCallerResolver.Caller caller = new IntelligenceCallerResolver.Caller(
+				"acct-1", "merchant", "sid-1", "org-1", null, "user", null, "user");
+		when(callers.resolveForPreflight(request)).thenReturn(Mono.just(caller));
+		org.mockito.Mockito.lenient().when(callers.resolve(any()))
+				.thenReturn(Mono.error(new AssertionError("执行环不得二次消费断言 jti")));
+
+		// 下游预算/计费 mock 未 stub，链路以错误收场不影响本断言：只锁「验签入口不消费 jti」。
+		execution.prepareExecution(exchange, "text", CreditFeature.VIDEO_PRODUCTION_SCRIPT, 10, 100, true)
+				.onErrorResume(e -> Mono.empty()).block();
+
+		verify(callers).resolveForPreflight(request);
+		verify(callers, never()).resolve(any());
+	}
 }

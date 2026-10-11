@@ -43,6 +43,15 @@ image_for_service() {
   printf '%s\n' "${!var:-}"
 }
 
+# The Worker is a second process of the reviewed Intelligence image, not a new artifact.
+# A pre-split snapshot requires its matching topology; never silently start duplicate consumers.
+if [[ -n "$STATE_FILE" ]]; then
+  worker_image="$(image_for_service intelligence-worker)"
+  [[ -n "$worker_image" ]] || die "legacy snapshot has no intelligence-worker; restore its matching combined topology before rollback"
+  [[ "$worker_image" == "$(image_for_service intelligence-service)" ]] \
+    || die "Intelligence API and Worker rollback images must match"
+fi
+
 for service in "${SERVICES[@]}"; do
   image="$(image_for_service "$service")"
   [[ "$image" == *@sha256:* ]] || die "$service image must be pinned by digest for provenance verification"

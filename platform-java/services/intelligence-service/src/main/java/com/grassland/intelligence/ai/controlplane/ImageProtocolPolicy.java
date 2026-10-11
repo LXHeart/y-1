@@ -1,6 +1,5 @@
-package com.grassland.intelligence.articleimage;
+package com.grassland.intelligence.ai.controlplane;
 
-import com.grassland.intelligence.ai.controlplane.PlatformProviderNames;
 import com.grassland.intelligence.security.IntelligenceException;
 import java.util.List;
 import java.util.Locale;
@@ -90,12 +89,12 @@ public final class ImageProtocolPolicy {
 	/**
 	 * 原生编辑参考图合法性：PNG/JPEG 且 ≤5 MiB，超限/非法 MIME 直接 400——不静默丢弃参考图继续生成（§5.1）。
 	 */
-	public static void requireAcceptableNativeReference(ReferenceImage image) {
-		String mime = normalize(image.mimeType());
+	public static void requireAcceptableNativeReference(String mimeType, int byteLength) {
+		String mime = normalize(mimeType);
 		if (!REFERENCE_MIME.contains(mime)) {
 			throw new IntelligenceException(400, "STUDIO_UNSUPPORTED_FORMAT", "参考图只支持 PNG/JPEG");
 		}
-		if (image.bytes().length > OPENAI_IMAGE_MAX_REFERENCE_BYTES) {
+		if (byteLength > OPENAI_IMAGE_MAX_REFERENCE_BYTES) {
 			throw new IntelligenceException(400, "STUDIO_LIMIT_EXCEEDED", "参考图超过 5 MiB 上限，请先压缩后再试");
 		}
 	}
