@@ -30,7 +30,7 @@ Java GET 返回 `{session: {...}, allowedActions, replayComplete, replayFromSeq}
 
 ### R02 · 核心对话仍未接通，配置真实模型也不能直接解决
 
-**位置：** [DigitalHumanTurnService.java:66](../../platform-java/services/intelligence-service/src/main/java/com/grassland/intelligence/digitalhuman/DigitalHumanTurnService.java#L66)、[routes_internal.py:197](../../platform-realtime/digital-human/src/grassland_dh/routes_internal.py#L197)、[routes_audio.py:233](../../platform-realtime/digital-human/src/grassland_dh/routes_audio.py#L233)。
+**位置：** [DigitalHumanTurnService.java:66](../../platform-java/services/intelligence-service/src/main/java/com/grassland/intelligence/digitalhuman/DigitalHumanTurnService.java#L66)、routes_internal.py:197（历史路径 `platform-realtime/digital-human/src/grassland_dh/routes_internal.py#L197`，删除前版本 `165cc8a9`）、routes_audio.py:233（历史路径 `platform-realtime/digital-human/src/grassland_dh/routes_audio.py#L233`，删除前版本 `165cc8a9`）。
 
 文字接口完成数据库轮次分配后就返回，没有派发文字内容、调用生成链或发布对应完成事件。Python `startTurn` 也只是设置 `active_turn_id` 和 `responding`，没有调用已附着的 `RuntimeSession.start_turn()`。真实语音路径在 STT 后明确记录 `llm/tts stages not wired`，随后以 1011 关闭。当前唯一注册的渲染 provider 是 `StaticRenderProvider`，其画面是静态图与能量律动，不是真实口型渲染。
 
@@ -42,7 +42,7 @@ Java GET 返回 `{session: {...}, allowedActions, replayComplete, replayFromSeq}
 
 ### R03 · 正式镜像入口缺少 bridge 装配，音频与控制面还分属不同内存
 
-**位置：** [app.py:122](../../platform-realtime/digital-human/src/grassland_dh/app.py#L122)、[Dockerfile](../../platform-realtime/digital-human/Dockerfile)、[routes_audio.py:125](../../platform-realtime/digital-human/src/grassland_dh/routes_audio.py#L125)。
+**位置：** app.py:122（历史路径 `platform-realtime/digital-human/src/grassland_dh/app.py#L122`，删除前版本 `165cc8a9`）、Dockerfile（历史路径 `platform-realtime/digital-human/Dockerfile`，删除前版本 `165cc8a9`）、routes_audio.py:125（历史路径 `platform-realtime/digital-human/src/grassland_dh/routes_audio.py#L125`，删除前版本 `165cc8a9`）。
 
 `create_internal()` / `create_audio()` 都没有构造或注入 `ExecutionBridge`。Dockerfile 又分别启动两个 Python 进程；每个 app 独立初始化 `sessions={}`，音频面无法访问控制面创建的内存 RuntimeSession。现有成功的测试主动注入 bridge，并执行 `audio.state.sessions = internal.state.sessions`，正式入口没有对应装配。
 
@@ -52,7 +52,7 @@ Java GET 返回 `{session: {...}, allowedActions, replayComplete, replayFromSeq}
 
 ### R04 · 正常语音约两秒就触发“容量超限”
 
-**位置：** [routes_audio.py:90](../../platform-realtime/digital-human/src/grassland_dh/routes_audio.py#L90)。
+**位置：** routes_audio.py:90（历史路径 `platform-realtime/digital-human/src/grassland_dh/routes_audio.py#L90`，删除前版本 `165cc8a9`）。
 
 `pending` 每收一帧递增，消费进 collector 后没有递减。所谓两秒队列背压实际变成了整段录音累计上限；与 UI 承诺的最长 60 秒不符。AudioWorklet 输出小于 320 样本时，每帧仍至少加 1，可能更早触发。
 
