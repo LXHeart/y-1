@@ -1,0 +1,2704 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-app="client">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>草场 · AI 创作中心 原型</title>
+<style>
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('../../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 600; font-display: swap; src: url('../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2') format('woff2'); }
+/*
+ * AI 内容创作中心 原型（2026-10-10 · 优化版）
+ * 骨架对齐 DESIGN.md「AI 创作：应用导航 → 来源与项目 → 素材/参数 | 编辑/结果 → 运行状态与费用 → 导出/继续编辑」。
+ * 本轮相对上一版的调整：
+ *   1) 创作首页按「先看下一步」重排：未完成项目在最前，平台入口按内容形态分组，不再九卡平铺。
+ *   2) 创作页由 760px 单栏改为 主编辑区 + 320px 上下文栏（来源/目标/参数/素材/费用与运行）。
+ *   3) 输入控件由 .gl-field 更名为 .gl-input —— 生产 src/style.css 里 .gl-field 是容器作用域类
+ *      （写的是 `.gl-field input {...}`），继续把它当输入框用会在落地时对不上。
+ *   4) token 与 DESIGN.md 对齐：caption 13px、body-sm 行高 1.55，补齐 --type-button/--type-numeric、
+ *      --layout-wide/rail/reading、--shadow-card/--shadow-elevated 的亮暗成对定义。
+ *   5) 覆盖加载/空/错/生成中状态；原型条右下角可切换演示态，便于验收截图。
+ * - 交互：顶部导航切换区块；平台卡进入整页创作（隐藏工作台页签）；步骤条可点击回跳；
+ *   Ctrl+Enter 触发生成；右上角切换明暗主题（记忆到 localStorage）。
+ * - 小红书专属创作台（参考 xhs-ai-studio 设计稿，用草场 token 重绘）：
+ *   选题灵感 → AI 生成 → 预览校对 → 发布 四步；左创作配置 / 中工作区 / 右手机实时预览。
+ */
+:root {
+  /* 品牌与行动 */
+  --color-accent: #533afd;
+  --color-primary-active: #4434d4;
+  --color-on-accent: #ffffff;
+  --color-accent-2: #b9b9f9;
+  --color-surface-highlight: #24223e;
+  /* 表面 */
+  --color-bg: #0d0f18;
+  --color-surface: #141825;
+  --surface-muted: #1a1f30;
+  /* 文字 */
+  --color-text: #f0f2f8;
+  --color-text-secondary: #b4bdd0;
+  --color-text-muted: #9aa7be;
+  /* 边界 */
+  --color-border: #303a50;
+  --color-border-control: #697b96;
+  /* 语义色 */
+  --color-grass: #82c98f;
+  --color-success: #34d399; --surface-success: #152b25;
+  --color-warning: #f59e0b; --surface-warning: #302713;
+  --color-danger: #ef6b6b;  --surface-danger: #341e29;
+  --color-info: #60a5fa;    --surface-info: #19273e;
+  --color-overlay: rgba(7, 9, 16, 0.75);
+  --color-media-backdrop: #111111;
+  --color-media-ink: #ffffff;
+  /* 空间 */
+  --space-none: 0px; --space-micro: 2px; --space-xxs: 4px; --space-xs: 8px; --space-sm: 12px;
+  --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --space-xxl: 48px; --space-section: 64px;
+  /* 形状与布局 */
+  --radius-none: 0px; --radius-xs: 4px; --radius-sm: 6px; --radius-md: 8px;
+  --radius-lg: 12px; --radius-xl: 16px; --radius-pill: 9999px;
+  --layout-content: 1200px;
+  --layout-wide: 1440px;
+  --layout-rail: 320px;
+  --layout-reading: 720px;
+  --header-height: 64px;
+  --control-height: 40px;
+  --touch-target: 44px;
+  --icon-size: 20px;
+  --avatar-size: 36px;
+  --focus-width: 2px; --focus-offset: 2px;
+  --border-width: 1px;
+  --sticky-top: 0px;
+  /* 字体 */
+  --weight-body: 400; --weight-label: 500; --weight-heading: 600;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  --type-display-xl: 48px; --leading-display-xl: 1.2;
+  --type-display-lg: 32px; --leading-display-lg: 1.25;
+  --type-page-title: 28px; --leading-page-title: 1.35;
+  --type-section-title: 20px; --leading-section-title: 1.4;
+  --type-card-title: 16px; --leading-card-title: 1.5;
+  --type-body: 16px; --leading-body: 1.6;
+  --type-body-sm: 14px; --leading-body-sm: 1.55;
+  --type-label: 14px; --leading-label: 1.45;
+  --type-caption: 13px; --leading-caption: 1.5;
+  --type-button: 14px; --leading-button: 1.4;
+  --type-numeric: 24px; --leading-numeric: 1.3;
+  /* 动效与层级 */
+  --duration-fast: 120ms; --duration-normal: 220ms; --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow-card: none;
+  --shadow-elevated: 0 16px 48px rgba(0, 0, 0, 0.36);
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --color-accent-2: #4434d4;
+  --color-surface-highlight: #efedff;
+  --color-bg: #f6f9fc;
+  --color-surface: #ffffff;
+  --surface-muted: #eef2f8;
+  --color-text: #0d253d;
+  --color-text-secondary: #273951;
+  --color-text-muted: #5f6f84;
+  --color-border: #dde4ee;
+  --color-border-control: #748399;
+  --color-grass: #27754a;
+  --color-success: #17734b; --surface-success: #eaf6ef;
+  --color-warning: #8b5709; --surface-warning: #fff4de;
+  --color-danger: #b42332;  --surface-danger: #fceeee;
+  --color-info: #245cb3;    --surface-info: #edf3ff;
+  --color-overlay: rgba(13, 37, 61, 0.32);
+  --shadow-elevated: 0 8px 24px rgba(13, 37, 61, 0.12);
+  color-scheme: light;
+}
+
+/* ===== 基础 ===== */
+* { box-sizing: border-box; }
+/* 组件类普遍自带 display，会盖掉 UA 的 [hidden]，这里统一兜底 */
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); font-size: var(--type-body); line-height: var(--leading-body); }
+button { font: inherit; color: inherit; }
+h1, h2, h3, h4, p, dl, dd, dt { margin: 0; }
+ol, ul { margin: 0; padding: 0; list-style: none; }
+a { color: var(--color-accent-2); }
+:focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: var(--focus-offset); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; left: var(--space-md); top: -60px; z-index: 60; padding: var(--space-xs) var(--space-md); border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-on-accent); text-decoration: none; transition: top var(--duration-fast) var(--ease-out); }
+.skip-link:focus { top: var(--space-md); }
+
+/* ===== 原型说明条（可折叠，避免长期占用首屏） ===== */
+.proto-note { position: relative; display: grid; gap: var(--space-xs); padding: var(--space-xs) var(--space-lg); background: var(--surface-muted); border-bottom: 1px solid var(--color-border); font-size: var(--type-caption); color: var(--color-text-secondary); }
+.proto-note-bar { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.proto-note strong { color: var(--color-text); font-weight: var(--weight-heading); }
+.proto-note-toggle { margin-left: auto; min-height: 28px; padding: 0 var(--space-xs); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: transparent; cursor: pointer; font-size: var(--type-caption); }
+.proto-note-body { display: grid; gap: var(--space-xs); }
+.proto-note-body[hidden] { display: none; }
+.proto-demo { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; padding-top: var(--space-xxs); border-top: 1px dashed var(--color-border); }
+.proto-demo label { display: inline-flex; align-items: center; gap: var(--space-xxs); cursor: pointer; }
+
+/* ===== 壳层 ===== */
+.ai-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.app-header { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.header-row { max-width: var(--layout-content); margin: 0 auto; padding: var(--space-sm) var(--space-lg); display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: var(--space-sm); }
+.brand-logo { display: grid; place-items: center; width: var(--avatar-size); height: var(--avatar-size); border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-on-accent); font-family: var(--font-display); font-weight: var(--weight-heading); }
+.brand-title { font-family: var(--font-display); font-size: var(--type-card-title); line-height: var(--leading-card-title); font-weight: var(--weight-heading); }
+.brand-subtitle { font-size: var(--type-caption); color: var(--color-text-muted); }
+.header-actions { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.credits-badge { display: inline-flex; align-items: center; gap: var(--space-xxs); min-height: var(--control-height); padding: 0 var(--space-sm); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface-highlight); color: var(--color-accent-2); font-size: var(--type-button); font-weight: var(--weight-label); cursor: pointer; }
+.credits-badge .gl-num { font-weight: var(--weight-heading); }
+.user-menu { display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: var(--control-height); padding: 0 var(--space-sm); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--surface-muted); cursor: pointer; text-align: left; }
+.user-menu-label { font-size: var(--type-caption); color: var(--color-text-muted); line-height: 1.2; }
+.user-menu-name { font-size: var(--type-body-sm); font-weight: var(--weight-label); line-height: 1.3; }
+.ghost-btn { min-height: var(--control-height); padding: 0 var(--space-md); border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: transparent; cursor: pointer; font-size: var(--type-button); font-weight: var(--weight-label); }
+.ghost-btn:hover { background: var(--surface-muted); }
+.theme-toggle { width: var(--control-height); height: var(--control-height); display: grid; place-items: center; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: transparent; cursor: pointer; }
+
+/* ===== 一级导航 ===== */
+.workspace-nav { max-width: var(--layout-content); margin: 0 auto; padding: 0 var(--space-lg); display: flex; flex-wrap: wrap; gap: var(--space-xs); overflow-x: auto; scrollbar-width: none; }
+.workspace-nav::-webkit-scrollbar { display: none; }
+.workspace-nav a { display: inline-flex; align-items: center; min-height: var(--touch-target); padding: 0 var(--space-md); color: var(--color-text-secondary); text-decoration: none; border-bottom: 2px solid transparent; font-size: var(--type-label); font-weight: var(--weight-label); white-space: nowrap; }
+.workspace-nav a.is-current { color: var(--color-accent-2); border-bottom-color: var(--color-accent); }
+/* 创作页模式：隐藏工作台页签，整页只保留创作内容 */
+body.in-creation .workspace-nav { display: none; }
+
+.view-area { flex: 1; width: 100%; max-width: var(--layout-content); margin: 0 auto; padding: var(--space-lg); }
+.view { display: none; }
+.view.is-active { display: grid; gap: var(--space-lg); align-content: start; }
+.view-head { display: grid; gap: var(--space-xs); }
+.view-head-split { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; }
+.gl-hint { font-size: var(--type-body-sm); color: var(--color-text-muted); }
+
+/* ===== 通用组件（与生产全局层同名同义） ===== */
+.gl-zone { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-card); }
+/* 表单组：label + 控件 + 说明 */
+.gl-fieldgroup { display: grid; gap: var(--space-xs); }
+/* 输入控件：生产里 .gl-field 是容器作用域类，输入框单独命名，避免落地时语义打架 */
+.gl-input { width: 100%; min-height: var(--control-height); padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font-family: var(--font-body); font-size: var(--type-body-sm); line-height: var(--leading-body-sm); }
+textarea.gl-input { min-height: 96px; resize: vertical; }
+.gl-input::placeholder { color: var(--color-text-muted); }
+.gl-input:focus-visible { outline: var(--focus-width) solid var(--color-accent); outline-offset: 0; border-color: var(--color-accent); }
+.gl-btn-primary, .gl-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xxs); min-height: var(--control-height); padding: 0 var(--space-md); border-radius: var(--radius-md); border: 1px solid transparent; cursor: pointer; font-size: var(--type-button); font-weight: var(--weight-heading); line-height: var(--leading-button); white-space: nowrap; }
+.gl-btn-primary { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.gl-btn-primary:hover:not(:disabled) { background: var(--color-primary-active); border-color: var(--color-primary-active); }
+.gl-btn-secondary { color: var(--color-text-secondary); background: var(--color-surface); border-color: var(--color-border-control); }
+.gl-btn-secondary:hover:not(:disabled) { background: var(--surface-muted); }
+.gl-btn-primary:disabled, .gl-btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+.gl-label { display: block; font-size: var(--type-label); font-weight: var(--weight-label); color: var(--color-text-secondary); line-height: var(--leading-label); }
+.badge { display: inline-flex; align-items: center; gap: var(--space-xxs); max-width: 100%; padding: var(--space-xxs) var(--space-xs); border-radius: var(--radius-sm); font-size: var(--type-caption); font-weight: var(--weight-heading); line-height: var(--leading-caption); white-space: nowrap; }
+.badge-neutral { color: var(--color-text-secondary); background: var(--surface-muted); }
+.badge-accent { color: var(--color-accent-2); background: var(--color-surface-highlight); }
+.badge-success { color: var(--color-success); background: var(--surface-success); }
+.badge-warning { color: var(--color-warning); background: var(--surface-warning); }
+.badge-danger { color: var(--color-danger); background: var(--surface-danger); }
+.badge-info { color: var(--color-info); background: var(--surface-info); }
+.gl-alert { display: flex; align-items: flex-start; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); border: 1px solid; font-size: var(--type-body-sm); }
+.gl-alert-warning { color: var(--color-warning); background: var(--surface-warning); border-color: var(--color-warning); }
+.gl-alert-danger { color: var(--color-danger); background: var(--surface-danger); border-color: var(--color-danger); }
+.gl-alert-info { color: var(--color-info); background: var(--surface-info); border-color: var(--color-info); }
+.gl-num { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.field-note { font-size: var(--type-caption); color: var(--color-text-muted); line-height: var(--leading-caption); }
+/* 加载、空态与小工具 */
+.spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: var(--radius-pill); display: inline-block; animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty-state { display: grid; gap: var(--space-xs); justify-items: start; padding: var(--space-xl) var(--space-lg); text-align: left; }
+.empty-state h4 { font-family: var(--font-display); font-size: var(--type-card-title); font-weight: var(--weight-heading); }
+
+/* ===== 创作首页 ===== */
+.workspace-home.is-active { display: grid; gap: var(--space-xl); align-content: start; }
+.workspace-home > header h2 { font-family: var(--font-display); font-size: var(--type-page-title); line-height: var(--leading-page-title); font-weight: var(--weight-heading); }
+/* 继续创作：登录后首屏的「下一步」 */
+.resume-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--space-md); }
+.resume-card { display: grid; gap: var(--space-sm); padding: var(--space-lg); min-width: 0; }
+.resume-card-head { display: flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; }
+.resume-card h3 { font-family: var(--font-display); font-size: var(--type-card-title); line-height: var(--leading-card-title); font-weight: var(--weight-heading); }
+.resume-card-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; }
+/* 阶段线：真实生命周期摘要，不用装饰编号 */
+.stage-line { display: flex; align-items: center; gap: var(--space-xxs); flex-wrap: wrap; }
+.stage-line li { display: inline-flex; align-items: center; gap: var(--space-xxs); font-size: var(--type-caption); color: var(--color-text-muted); }
+.stage-line li + li::before { content: ''; width: 12px; height: 1px; background: var(--color-border); margin-right: var(--space-xxs); }
+.stage-line li.is-done { color: var(--color-text-secondary); }
+.stage-line li.is-current { color: var(--color-accent-2); font-weight: var(--weight-label); }
+/* 平台入口：按内容形态分组，避免九卡平铺 */
+.platform-group { display: grid; gap: var(--space-md); }
+.platform-group-head { display: flex; align-items: baseline; gap: var(--space-sm); flex-wrap: wrap; }
+.platform-group-head h3 { font-family: var(--font-display); font-size: var(--type-section-title); line-height: var(--leading-section-title); font-weight: var(--weight-heading); }
+.workspace-platform-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--space-md); }
+.workspace-entry { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); min-width: 0; padding: var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); text-align: start; cursor: pointer; }
+.workspace-entry h3 { font-family: var(--font-display); font-size: var(--type-card-title); line-height: var(--leading-card-title); font-weight: var(--weight-heading); }
+.workspace-entry p { color: var(--color-text-secondary); font-size: var(--type-body-sm); line-height: var(--leading-body-sm); }
+.workspace-entry:hover { background: var(--surface-muted); }
+.workspace-entry-action { margin-top: auto; padding-top: var(--space-sm); display: flex; align-items: center; gap: var(--space-xxs); color: var(--color-accent-2); font-weight: var(--weight-label); font-size: var(--type-label); }
+.workspace-platform-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: var(--space-xxs); border-radius: var(--radius-md); background: var(--color-surface-highlight); color: var(--color-accent-2); }
+.workspace-platform-icon svg { width: var(--space-lg); height: var(--space-lg); }
+/* 热点灵感 */
+.workspace-hot-topics { display: grid; gap: var(--space-md); padding: var(--space-lg); }
+.workspace-hot-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; }
+.workspace-hot-heading h3 { font-family: var(--font-display); font-size: var(--type-section-title); line-height: var(--leading-section-title); font-weight: var(--weight-heading); }
+.workspace-hot-tabs { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.workspace-hot-tabs button { min-height: var(--control-height); padding: 0 var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: transparent; color: var(--color-text-secondary); font-size: var(--type-button); cursor: pointer; }
+.workspace-hot-tabs button[aria-selected="true"] { color: var(--color-accent-2); background: var(--color-surface-highlight); border-color: var(--color-accent); font-weight: var(--weight-label); }
+.workspace-hot-list { display: grid; gap: var(--space-xs); }
+.workspace-hot-list li { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.workspace-hot-rank { font-weight: var(--weight-heading); color: var(--color-text-muted); min-width: 2ch; }
+.workspace-hot-content { flex: 1; min-width: 0; display: grid; gap: var(--space-micro); }
+.workspace-hot-content p { font-size: var(--type-body-sm); overflow-wrap: anywhere; }
+.workspace-hot-meta { font-size: var(--type-caption); color: var(--color-text-muted); }
+
+/* ===== 创作大页 ===== */
+.creation-topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; }
+.creation-context { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.steps-bar { display: flex; flex-wrap: wrap; gap: var(--space-xs); padding: var(--space-xs); }
+.steps-bar button { display: inline-flex; align-items: center; gap: var(--space-xxs); min-height: var(--control-height); padding: 0 var(--space-md); border: 1px solid transparent; border-radius: var(--radius-pill); background: var(--surface-muted); color: var(--color-text-muted); font-size: var(--type-button); line-height: var(--leading-button); cursor: pointer; }
+.steps-bar button[disabled] { cursor: default; }
+.steps-bar button.step-active { color: var(--color-on-accent); background: var(--color-accent); font-weight: var(--weight-heading); }
+.steps-bar button.step-done { color: var(--color-success); background: var(--surface-success); }
+.steps-bar button.step-done:hover:not(.step-active) { background: var(--surface-muted); }
+.creation-layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--layout-rail); gap: var(--space-lg); align-items: start; }
+.creation-main { min-width: 0; display: grid; gap: var(--space-lg); }
+.stage-card { padding: var(--space-lg); display: grid; gap: var(--space-md); }
+.stage-card[hidden] { display: none; }
+.card-head { display: grid; gap: var(--space-xs); }
+.eyebrow { font-size: var(--type-label); font-weight: var(--weight-label); letter-spacing: 0.08em; color: var(--color-accent-2); text-transform: uppercase; }
+.card-title { font-family: var(--font-display); font-size: var(--type-section-title); line-height: var(--leading-section-title); font-weight: var(--weight-heading); }
+.stage-actions { display: flex; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; }
+.stage-actions-right { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.option-list { display: grid; gap: var(--space-sm); }
+.option-item { display: grid; gap: var(--space-xxs); padding: var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); text-align: start; cursor: pointer; }
+.option-item:hover { background: var(--surface-muted); }
+.option-item[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-surface-highlight); }
+.option-item strong { font-size: var(--type-body-sm); font-weight: var(--weight-heading); line-height: var(--leading-body); }
+.option-item .field-note { color: var(--color-text-secondary); }
+.chip-row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.chip { min-height: var(--control-height); padding: 0 var(--space-md); display: inline-flex; align-items: center; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: transparent; color: var(--color-text-secondary); font-size: var(--type-button); cursor: pointer; }
+.chip:hover { background: var(--surface-muted); }
+.chip[aria-pressed="true"] { color: var(--color-accent-2); border-color: var(--color-accent); background: var(--color-surface-highlight); font-weight: var(--weight-label); }
+.outline-block { display: grid; gap: var(--space-xs); padding: var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.outline-block-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap; }
+.outline-block .gl-input { min-height: 44px; }
+.image-slot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-md); border: 1px dashed var(--color-border-control); border-radius: var(--radius-md); color: var(--color-text-secondary); font-size: var(--type-body-sm); flex-wrap: wrap; }
+/* 尺寸修饰：同组件的不同密度，避免每次使用都写内联宽高 */
+.upload-zone-lg { padding: var(--space-section) var(--space-lg); }
+.add-tile { min-height: 120px; align-items: center; justify-content: center; }
+.data-row-compact { padding: var(--space-sm) var(--space-md); }
+/* 演示快照进度：真实实现由运行进度驱动，这里给静态初始值 */
+.demo-progress-video { width: 62%; }
+.demo-progress-credits { width: 60%; }
+/* 上下文栏 */
+.creation-rail { position: sticky; top: calc(var(--sticky-top, 0px) + var(--space-lg)); min-width: 0; display: grid; gap: var(--space-sm); }
+.rail-card { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); overflow: hidden; }
+.rail-card > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); min-height: var(--touch-target); padding: var(--space-xs) var(--space-md); cursor: pointer; font-size: var(--type-label); font-weight: var(--weight-label); color: var(--color-text-secondary); list-style: none; }
+.rail-card > summary::-webkit-details-marker { display: none; }
+.rail-card > summary::after { content: '▾'; font-size: var(--type-caption); color: var(--color-text-muted); transition: transform var(--duration-fast) var(--ease-out); }
+.rail-card[open] > summary::after { transform: rotate(180deg); }
+.rail-card-body { padding: 0 var(--space-md) var(--space-md); display: grid; gap: var(--space-sm); }
+.rail-facts { display: grid; gap: var(--space-xs); }
+.rail-facts > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-sm); align-items: baseline; }
+.rail-facts dt { font-size: var(--type-caption); color: var(--color-text-muted); }
+.rail-facts dd { font-size: var(--type-body-sm); color: var(--color-text); min-width: 0; overflow-wrap: anywhere; }
+.rail-run { display: grid; gap: var(--space-xs); padding: var(--space-sm); border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--surface-muted); font-size: var(--type-caption); }
+.rail-run[data-state="running"] { color: var(--color-info); background: var(--surface-info); border-color: var(--color-info); }
+.rail-run[data-state="done"] { color: var(--color-success); background: var(--surface-success); border-color: var(--color-success); }
+.rail-run-title { display: flex; align-items: center; gap: var(--space-xxs); font-weight: var(--weight-label); }
+.rail-meter { height: 4px; border-radius: var(--radius-pill); background: var(--color-border); overflow: hidden; }
+.rail-meter span { display: block; height: 100%; width: 0; background: currentColor; transition: width var(--duration-normal) var(--ease-out); }
+
+/* ===== 上传 / 媒体 ===== */
+.upload-zone { display: grid; place-items: center; gap: var(--space-xs); padding: var(--space-xl) var(--space-lg); border: 1px dashed var(--color-border-control); border-radius: var(--radius-lg); color: var(--color-text-secondary); text-align: center; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-md); }
+.media-card { display: grid; gap: var(--space-xxs); padding: var(--space-sm); min-width: 0; }
+.media-thumb { aspect-ratio: 4 / 3; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--color-media-backdrop); color: var(--color-media-ink); font-size: var(--type-caption); text-align: center; padding: var(--space-xs); }
+.media-card p { font-size: var(--type-body-sm); overflow-wrap: anywhere; }
+
+/* ===== 列表 / 表格 ===== */
+.tab-row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.tab-row button { min-height: var(--control-height); padding: 0 var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: transparent; color: var(--color-text-secondary); font-size: var(--type-button); cursor: pointer; }
+.tab-row button[aria-selected="true"] { color: var(--color-accent-2); background: var(--color-surface-highlight); border-color: var(--color-accent); font-weight: var(--weight-label); }
+.row-list { display: grid; gap: var(--space-sm); }
+.data-row { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-md) var(--space-lg); flex-wrap: wrap; }
+.data-row .grow { flex: 1; min-width: 200px; display: grid; gap: var(--space-xxs); }
+.data-row h3 { font-size: var(--type-body-sm); font-weight: var(--weight-heading); line-height: var(--leading-label); }
+
+/* ===== 助手会话 ===== */
+.chat-panel { display: grid; gap: var(--space-md); padding: var(--space-lg); }
+.chat-scroll { display: grid; gap: var(--space-md); min-height: 260px; align-content: start; }
+.chat-msg { max-width: 78%; display: grid; gap: var(--space-xxs); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-lg); font-size: var(--type-body-sm); line-height: var(--leading-body-sm); }
+.chat-msg.user { justify-self: end; background: var(--color-accent); color: var(--color-on-accent); }
+.chat-msg.ai { justify-self: start; background: var(--surface-muted); }
+.chat-input-row { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.chat-input-row .gl-input { flex: 1; min-width: 220px; }
+.hold-talk { min-height: var(--control-height); padding: 0 var(--space-md); display: inline-flex; align-items: center; gap: var(--space-xxs); border: 1px solid var(--color-border-control); border-radius: var(--radius-pill); background: var(--color-surface); cursor: pointer; font-size: var(--type-button); }
+
+/* ===== 设置与用量 ===== */
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-md); }
+.settings-card { padding: var(--space-lg); display: grid; gap: var(--space-md); align-content: start; }
+.settings-card h3 { font-family: var(--font-display); font-size: var(--type-card-title); line-height: var(--leading-card-title); font-weight: var(--weight-heading); }
+.balance-row { display: flex; align-items: baseline; gap: var(--space-sm); }
+.balance-num { font-family: var(--font-display); font-size: var(--type-display-lg); line-height: var(--leading-display-lg); font-weight: var(--weight-heading); }
+.usage-bar { display: grid; gap: var(--space-xs); }
+.usage-bar-track { height: 6px; border-radius: var(--radius-pill); background: var(--surface-muted); overflow: hidden; }
+.usage-bar-track span { display: block; height: 100%; background: var(--color-accent); }
+
+/* ===== 小红书创作台：三栏工作台（左配置 / 中工作区 / 右手机预览） ===== */
+.studio-layout { display: grid; grid-template-columns: 288px minmax(0, 1fr) 300px; gap: var(--space-lg); align-items: start; }
+.studio-col { display: grid; gap: var(--space-md); min-width: 0; }
+.studio-side, .studio-preview { position: sticky; top: calc(var(--sticky-top, 0px) + var(--space-lg)); }
+.studio-card { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.studio-card-hd { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-sm) var(--space-md) 0; }
+.studio-card-hd h3 { font-family: var(--font-display); font-size: var(--type-body-sm); font-weight: var(--weight-heading); line-height: var(--leading-body-sm); }
+.studio-card-hint { margin-left: auto; font-size: var(--type-caption); color: var(--color-text-muted); }
+.studio-card-bd { padding: var(--space-xs) var(--space-md) var(--space-md); }
+.studio-stage { overflow: hidden; }
+/* 配置组与控件 */
+.sgrp { display: grid; gap: var(--space-xs); }
+.sgrp + .sgrp { margin-top: var(--space-md); }
+.sgrp-label { font-size: var(--type-caption); font-weight: var(--weight-label); color: var(--color-text-muted); }
+.sld-val-inline { color: var(--color-accent-2); font-weight: var(--weight-label); }
+.schip-row { display: flex; flex-wrap: wrap; gap: var(--space-xxs); }
+.schip { min-height: 30px; padding: 0 var(--space-sm); display: inline-flex; align-items: center; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: transparent; color: var(--color-text-secondary); font-size: var(--type-caption); cursor: pointer; }
+.schip:hover { background: var(--surface-muted); }
+.schip[aria-pressed="true"] { color: var(--color-accent-2); border-color: var(--color-accent); background: var(--color-surface-highlight); font-weight: var(--weight-label); }
+.seg { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.seg button { flex: 1; min-height: 28px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); font-size: var(--type-caption); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--color-surface-highlight); color: var(--color-accent-2); font-weight: var(--weight-label); }
+.sld-row { display: flex; align-items: center; gap: var(--space-sm); }
+.sld { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: var(--radius-pill); background: var(--surface-muted); outline: none; cursor: pointer; }
+.sld::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--color-accent); border: 2px solid var(--color-surface); box-shadow: 0 1px 4px var(--color-overlay); cursor: pointer; }
+.sld-val { min-width: 52px; text-align: right; font-size: var(--type-caption); color: var(--color-accent-2); font-variant-numeric: tabular-nums; }
+/* 关键词热度 */
+.trend-head { display: flex; align-items: baseline; gap: var(--space-xs); }
+.trend-num { font-family: var(--font-display); font-size: var(--type-numeric); font-weight: var(--weight-heading); line-height: 1; }
+.trend-up { color: var(--color-accent-2); font-weight: var(--weight-heading); }
+.trend { display: flex; align-items: flex-end; gap: var(--space-xs); height: 72px; margin-top: var(--space-xs); }
+.trend-col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.trend-col i { width: 42%; border-radius: var(--radius-xs) var(--radius-xs) 0 0; }
+.trend-col i.a { background: var(--color-accent); }
+.trend-col i.b { background: var(--color-border); }
+.trend-x { display: flex; gap: var(--space-xs); margin-top: var(--space-xxs); }
+.trend-x span { flex: 1; text-align: center; font-size: var(--type-caption); color: var(--color-text-muted); }
+.trend-x span.pk { color: var(--color-accent-2); font-weight: var(--weight-label); }
+.trend-legend { display: flex; gap: var(--space-md); margin-top: var(--space-sm); font-size: var(--type-caption); color: var(--color-text-muted); flex-wrap: wrap; }
+.trend-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 3px; margin-right: var(--space-xxs); vertical-align: -1px; }
+.trend-legend i.a { background: var(--color-accent); }
+.trend-legend i.b { background: var(--color-border); }
+/* 工作区工具条 */
+.stage-toolbar { display: flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; padding: var(--space-xs) var(--space-md); border-bottom: 1px solid var(--color-border); }
+.tool-btn { display: inline-flex; align-items: center; gap: var(--space-xxs); min-height: 32px; padding: 0 var(--space-sm); border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-secondary); font-size: var(--type-caption); cursor: pointer; }
+.tool-btn:hover { background: var(--surface-muted); color: var(--color-text); }
+.tool-btn.pri { color: var(--color-accent-2); border-color: var(--color-accent); background: var(--color-surface-highlight); font-weight: var(--weight-label); }
+.tb-div { width: 1px; height: 18px; background: var(--color-border); }
+.live-flag { display: inline-flex; align-items: center; gap: var(--space-xxs); font-size: var(--type-caption); color: var(--color-success); }
+.stage-toolbar .live-flag { margin-left: auto; }
+.live-flag i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-success); animation: livePulse 1.9s ease-in-out infinite; }
+@keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+/* 子视图与段落 */
+.sv { padding: var(--space-md); display: grid; gap: var(--space-md); }
+.sv[hidden] { display: none; }
+.sv-head { display: flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; }
+.sv-head h3 { font-family: var(--font-display); font-size: var(--type-card-title); line-height: var(--leading-card-title); font-weight: var(--weight-heading); }
+.sv-head .hint { margin-left: auto; font-size: var(--type-caption); color: var(--color-text-muted); }
+.gen-strip { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; margin: calc(-1 * var(--space-md)) calc(-1 * var(--space-md)) 0; padding: var(--space-xs) var(--space-md); background: var(--color-surface-highlight); border-bottom: 1px solid var(--color-border); font-size: var(--type-caption); color: var(--color-text-secondary); }
+.gen-strip p { flex: 1; min-width: 180px; }
+.gen-strip b { color: var(--color-text); }
+.gen-strip .badge { margin-left: auto; }
+/* 自定义选题 */
+.cyt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+.cyt-full { grid-column: 1 / -1; }
+.cyt-foot { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-xs); }
+.cyt-foot .gl-btn-primary { margin-left: auto; }
+/* 热榜选题 */
+.topic-list { display: grid; gap: var(--space-xs); }
+.topic-cand { display: flex; align-items: center; gap: var(--space-sm); width: 100%; padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; text-align: start; cursor: pointer; }
+.topic-cand:hover { background: var(--surface-muted); }
+.tp-bar { width: 3px; align-self: stretch; border-radius: var(--radius-pill); background: var(--color-border); flex: none; }
+.topic-cand.hot .tp-bar { background: var(--color-accent); }
+.tp-bx { flex: 1; min-width: 0; display: grid; gap: var(--space-xxs); }
+.tp-tx { font-size: var(--type-body-sm); font-weight: var(--weight-label); line-height: var(--leading-body-sm); }
+.tp-meta { display: flex; gap: var(--space-sm); flex-wrap: wrap; font-size: var(--type-caption); color: var(--color-text-muted); }
+.tp-fit { flex: none; padding: var(--space-xxs) var(--space-xs); border-radius: var(--radius-sm); background: var(--color-surface-highlight); color: var(--color-accent-2); font-weight: var(--weight-heading); font-size: var(--type-caption); }
+.tp-fit.mid { background: var(--surface-success); color: var(--color-success); }
+.tp-use { flex: none; display: inline-flex; align-items: center; gap: var(--space-xxs); color: var(--color-accent-2); font-size: var(--type-caption); font-weight: var(--weight-label); }
+/* 标题候选 */
+.tit-list { display: grid; gap: var(--space-xs); }
+.tit { display: flex; align-items: flex-start; gap: var(--space-sm); width: 100%; padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; text-align: start; cursor: pointer; }
+.tit:hover { background: var(--surface-muted); }
+.tit[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-surface-highlight); }
+.tit-pick { width: 16px; height: 16px; margin-top: 3px; flex: none; border-radius: 50%; border: 1.5px solid var(--color-border-control); display: grid; place-items: center; }
+.tit[aria-pressed="true"] .tit-pick { border-color: var(--color-accent); background: var(--color-accent); }
+.tit-pick::after { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--color-on-accent); opacity: 0; }
+.tit[aria-pressed="true"] .tit-pick::after { opacity: 1; }
+.tit-bx { flex: 1; min-width: 0; display: grid; gap: var(--space-xxs); }
+.tit-tx { font-size: var(--type-body-sm); font-weight: var(--weight-label); line-height: var(--leading-body-sm); }
+.tit[aria-pressed="true"] .tit-tx { font-weight: var(--weight-heading); }
+.tit-meta { display: flex; gap: var(--space-sm); flex-wrap: wrap; font-size: var(--type-caption); color: var(--color-text-muted); }
+.tit-score { color: var(--color-accent-2); font-weight: var(--weight-label); }
+/* 正文与标签 */
+.ed-meta { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; font-size: var(--type-caption); color: var(--color-text-muted); }
+.ed-ok { color: var(--color-success); font-weight: var(--weight-label); }
+.tag-row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.stag { display: inline-flex; align-items: center; gap: var(--space-xxs); padding: var(--space-xxs) var(--space-sm); border-radius: var(--radius-sm); background: var(--surface-muted); color: var(--color-text-secondary); font-size: var(--type-caption); }
+.stag button { display: grid; place-items: center; width: 14px; height: 14px; border: none; background: none; color: inherit; cursor: pointer; opacity: 0.55; font-size: 11px; line-height: 1; }
+.stag button:hover { opacity: 1; color: var(--color-danger); }
+.stag.add { border: 1px dashed var(--color-border-control); background: none; color: var(--color-text-muted); cursor: pointer; }
+.stag.add:hover { color: var(--color-accent-2); border-color: var(--color-accent); }
+/* 配图信息卡 */
+.info-bar { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
+.info-bar .fld { display: inline-flex; align-items: center; gap: var(--space-xxs); font-size: var(--type-caption); color: var(--color-text-muted); }
+.info-bar select { min-height: 30px; padding: 0 var(--space-xs); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); font-size: var(--type-caption); }
+.info-bar .gl-btn-primary { min-height: 32px; margin-left: auto; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--space-sm); }
+.icard { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); overflow: hidden; text-align: start; cursor: pointer; color: inherit; }
+/* 信息卡画面是「内容模拟」：模拟生成出的配图，固定浅色不随主题 */
+.icard-art { position: relative; aspect-ratio: 3 / 4; display: flex; flex-direction: column; gap: var(--space-xxs); padding: var(--space-sm); overflow: hidden; }
+.icard-no { position: absolute; top: 7px; right: 7px; padding: 1px 6px; border-radius: var(--radius-xs); background: rgba(255, 255, 255, 0.85); color: #71717a; font-size: 10px; font-weight: var(--weight-label); }
+.icard-k { font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
+.icard-t { font-size: 13px; font-weight: var(--weight-heading); line-height: 1.35; }
+.icard-l { margin-top: auto; display: flex; flex-wrap: wrap; gap: 3px; }
+.icard-l span { font-size: 9px; padding: 1px 6px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.8); color: #7c4a2d; font-weight: var(--weight-label); }
+.icard-bd { padding: var(--space-xs) var(--space-sm) var(--space-sm); border-top: 1px solid var(--color-border); display: grid; gap: var(--space-xxs); }
+.icard-tx { font-size: var(--type-caption); font-weight: var(--weight-label); }
+.icard-sub { font-size: var(--type-caption); color: var(--color-text-muted); }
+.icard-empty { display: grid; place-content: center; font-size: var(--type-caption); color: #a1a1aa; background: repeating-linear-gradient(45deg, #fafafa, #fafafa 8px, #f2f2f4 8px, #f2f2f4 16px); }
+/* 爆款指数 */
+.score-wrap { display: flex; gap: var(--space-lg); align-items: center; flex-wrap: wrap; }
+.ring { position: relative; width: 88px; height: 88px; flex: none; }
+.ring svg { display: block; transform: rotate(-90deg); }
+.ring-arc { transition: stroke-dashoffset 1s var(--ease-out); }
+.ring-in { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring-n { font-family: var(--font-display); font-size: var(--type-numeric); font-weight: var(--weight-heading); line-height: 1; }
+.ring-l { font-size: var(--type-caption); color: var(--color-text-muted); margin-top: var(--space-xxs); }
+.bench { flex: 1; min-width: 220px; display: grid; gap: var(--space-xs); }
+.brow { display: grid; grid-template-columns: 76px minmax(0, 1fr) 34px; gap: var(--space-sm); align-items: center; font-size: var(--type-caption); }
+.brow-l { color: var(--color-text-muted); }
+.btrack { height: 5px; border-radius: var(--radius-pill); background: var(--surface-muted); overflow: hidden; }
+.bfill { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--color-accent); width: 0; transition: width 0.8s var(--ease-out); }
+.bfill.g { background: var(--color-success); }
+.bval { text-align: right; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+/* 合规检测 */
+.cmp-list { display: grid; }
+.cmp-r { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) 0; font-size: var(--type-body-sm); border-bottom: 1px dashed var(--color-border); }
+.cmp-r:last-child { border-bottom: none; }
+.cmp-i { width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--surface-success); color: var(--color-success); font-size: 11px; font-weight: 700; }
+.cmp-i.w { background: var(--surface-warning); color: var(--color-warning); }
+.cmp-t { flex: 1; }
+.cmp-n { font-size: var(--type-caption); color: var(--color-text-muted); }
+/* 预览校对 */
+.proof-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-md); align-items: start; }
+.chk-row { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) 0; font-size: var(--type-body-sm); border-bottom: 1px dashed var(--color-border); }
+.chk-row:last-child { border-bottom: none; }
+.chk-i { width: 17px; height: 17px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--surface-success); color: var(--color-success); font-size: 10px; font-weight: 700; }
+.chk-i.w { background: var(--surface-warning); color: var(--color-warning); }
+.chk-t { flex: 1; }
+.chk-v { font-size: var(--type-caption); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.adv-list { display: grid; gap: var(--space-xs); }
+.adv-item { display: flex; gap: var(--space-xs); padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-md); background: var(--surface-muted); font-size: var(--type-caption); color: var(--color-text-secondary); line-height: var(--leading-caption); }
+.adv-item.adopted { background: var(--surface-success); color: var(--color-success); }
+.adv-i { width: 16px; height: 16px; flex: none; border-radius: var(--radius-xs); background: var(--color-surface-highlight); color: var(--color-accent-2); display: grid; place-items: center; font-weight: 700; font-size: 10px; margin-top: 2px; }
+.adv-item.adopted .adv-i { background: var(--color-surface); color: var(--color-success); }
+.proof-side { display: grid; gap: var(--space-md); }
+/* 发布 */
+.pub-block { display: grid; gap: var(--space-xs); }
+.acct-row { display: flex; align-items: center; gap: var(--space-sm); width: 100%; padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; text-align: start; cursor: pointer; }
+.acct-row:hover { background: var(--surface-muted); }
+.acct-row[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-surface-highlight); }
+.acct-radio { width: 15px; height: 15px; flex: none; border-radius: 50%; border: 1.5px solid var(--color-border-control); display: grid; place-items: center; }
+.acct-row[aria-pressed="true"] .acct-radio { border-color: var(--color-accent); }
+.acct-row[aria-pressed="true"] .acct-radio::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--color-accent); }
+.acct-av { width: 28px; height: 28px; flex: none; border-radius: 50%; background: linear-gradient(140deg, #ffd9c0, #ffb3a0); color: #7c3a20; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+.acct-bx { flex: 1; min-width: 0; display: grid; }
+.acct-nm { font-size: var(--type-body-sm); font-weight: var(--weight-label); }
+.acct-sub { font-size: var(--type-caption); color: var(--color-text-muted); }
+.slot-btn-row { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
+.slot-btn { flex: 1; min-width: 76px; padding: var(--space-xs) var(--space-xxs); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; text-align: center; cursor: pointer; }
+.slot-btn[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-surface-highlight); }
+.slot-btn .h { display: block; font-size: var(--type-caption); color: var(--color-text-muted); }
+.slot-btn[aria-pressed="true"] .h { color: var(--color-accent-2); }
+.slot-btn .v { display: block; font-size: var(--type-body-sm); font-weight: var(--weight-heading); margin-top: var(--space-micro); }
+.order-list { display: grid; gap: var(--space-xs); }
+.order-row { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); font-size: var(--type-caption); }
+.order-grip { color: var(--color-text-muted); cursor: grab; }
+.order-th { width: 34px; height: 34px; flex: none; border-radius: var(--radius-sm); background: linear-gradient(150deg, #eef6f2, #dceee5); }
+.order-tx { flex: 1; min-width: 0; }
+.order-tx small { display: block; color: var(--color-text-muted); margin-top: var(--space-micro); }
+.order-no { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.order-drop { border: 1px dashed var(--color-border-control); border-radius: var(--radius-md); padding: var(--space-sm); text-align: center; font-size: var(--type-caption); color: var(--color-text-muted); background: transparent; cursor: pointer; }
+.order-drop:hover { border-color: var(--color-accent); color: var(--color-accent-2); background: var(--color-surface-highlight); }
+.pubmark { padding: var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--surface-muted); display: grid; gap: var(--space-xs); }
+.pubmark-hd { display: flex; align-items: center; gap: var(--space-xs); }
+.pubmark-hd h3 { font-family: var(--font-display); font-size: var(--type-body-sm); font-weight: var(--weight-heading); }
+.pubmark-hd .hint { margin-left: auto; font-size: var(--type-caption); color: var(--color-text-muted); }
+.bind-ok { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--surface-success); border: 1px solid var(--color-success); font-size: var(--type-body-sm); color: var(--color-success); }
+.bind-tx { flex: 1; min-width: 0; display: grid; }
+.bind-tx a { color: var(--color-success); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-input.bad { border-color: var(--color-danger); background: var(--surface-danger); }
+.link-row { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.link-row .gl-btn-primary, .link-row .gl-btn-secondary { flex: 1; }
+/* 手机预览（内容模拟：模拟小红书 App 的呈现，固定浅色不随主题） */
+.phone { width: 100%; max-width: 272px; margin: 0 auto; border: 7px solid #18181b; border-radius: 30px; background: #ffffff; color: #26262b; overflow: hidden; box-shadow: var(--shadow-elevated); }
+.ph-status { display: flex; justify-content: space-between; padding: 7px 14px 4px; font-size: 11px; font-weight: 600; color: #18181b; }
+.ph-nav { display: flex; align-items: center; justify-content: space-between; padding: 3px 12px 8px; border-bottom: 0.5px solid rgba(0, 0, 0, 0.06); font-size: 12px; color: #333333; }
+.ph-nav-l { color: #71717a; }
+.ph-scroll { max-height: 470px; overflow-y: auto; scrollbar-width: none; }
+.ph-scroll::-webkit-scrollbar { display: none; }
+.ph-cover { position: relative; min-height: 235px; display: flex; align-items: flex-end; padding: var(--space-md); background: linear-gradient(150deg, #e8f4ec, #bfe3d0); }
+.ph-badge { position: absolute; top: 12px; left: 12px; padding: 2px 8px; border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.85); color: #27754a; font-size: 10px; font-weight: 500; }
+.ph-ct { font-size: 17px; font-weight: 700; line-height: 1.4; color: #1f3a2e; }
+.ph-body { padding: 12px 14px 4px; }
+.ph-au { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: 10px; }
+.ph-av { width: 30px; height: 30px; flex: none; border-radius: 50%; background: linear-gradient(140deg, #d9e6ff, #bcd2f7); color: #1e3a8a; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+.ph-au-tx { flex: 1; display: grid; }
+.ph-nm { font-size: 13px; font-weight: 600; color: #18181b; }
+.ph-fo { font-size: 10px; color: #a1a1aa; }
+.ph-follow { padding: 3px 12px; border-radius: var(--radius-pill); border: 1px solid #ff2e4d; color: #ff2e4d; font-size: 11px; font-weight: 600; }
+.ph-tx { font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; color: #26262b; }
+.ph-tagm { margin: 8px 0 0; font-size: 12px; color: #2f6bb5; line-height: 1.6; word-break: break-all; }
+.ph-time { margin: 8px 0 0; font-size: 10px; color: #a1a1aa; }
+.ph-meta { display: flex; justify-content: space-between; padding: 10px 14px 2px; font-size: 11px; color: #5b5b63; }
+.ph-meta-r { display: flex; gap: 12px; }
+.ph-act { display: flex; justify-content: space-between; align-items: center; padding: 6px 14px 14px; margin-top: 4px; border-top: 0.5px solid rgba(0, 0, 0, 0.06); font-size: 13px; color: #26262b; }
+.ph-act-l { display: flex; gap: 16px; }
+.ph-collect { display: inline-flex; align-items: center; gap: 4px; padding: 3px 12px; border-radius: var(--radius-pill); background: #ff2e4d; color: #ffffff; font-size: 11px; font-weight: 600; }
+.preview-actions { display: grid; gap: var(--space-xs); margin-top: var(--space-md); }
+/* 轻提示 */
+.studio-toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 12px); display: flex; align-items: center; gap: var(--space-xxs); padding: var(--space-xs) var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font-size: var(--type-body-sm); box-shadow: var(--shadow-elevated); opacity: 0; pointer-events: none; transition: opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out); z-index: 60; }
+.studio-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.studio-toast .ok-ic { color: var(--color-success); font-weight: 700; }
+/* 小红书创作台响应式 */
+@media (max-width: 1339px) {
+  .studio-layout { grid-template-columns: minmax(0, 1fr); }
+  .studio-side, .studio-preview { position: static; }
+  .studio-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+}
+@media (max-width: 1023px) {
+  .proof-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .cyt-grid { grid-template-columns: minmax(0, 1fr); }
+  .topic-cand { flex-wrap: wrap; }
+  .tp-use { display: none; }
+}
+
+/* ===== 响应式：移动 <768 / 平板 768-1023 / 桌面 >=1024 / 宽屏 >=1440 ===== */
+@media (max-width: 1023px) {
+  .creation-layout { grid-template-columns: minmax(0, 1fr); }
+  /* 平板/移动端上下文栏退到编辑区之后：主行动优先 */
+  .creation-rail { position: static; }
+  .rail-facts > div { grid-template-columns: 88px minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .header-row { padding: var(--space-sm) var(--space-md); }
+  .header-actions { gap: var(--space-xs); }
+  .header-actions .ghost-btn { display: none; }
+  .workspace-nav { padding: 0 var(--space-md); }
+  .view-area { padding: var(--space-md); }
+  .workspace-home.is-active { gap: var(--space-lg); }
+  .workspace-home > header h2 { font-size: var(--type-section-title); }
+  .resume-card, .stage-card, .workspace-hot-topics, .chat-panel { padding: var(--space-md); }
+  .settings-card { padding: var(--space-md); }
+  .data-row { padding: var(--space-md); }
+  .chat-msg { max-width: 100%; }
+  .stage-actions { gap: var(--space-sm); }
+  .stage-actions > .gl-btn-primary, .stage-actions > .gl-btn-secondary { flex: 1 1 auto; justify-content: center; }
+  /* 移动端输入保持 16px，避免聚焦时浏览器自动放大 */
+  .gl-input, textarea.gl-input { font-size: var(--type-body); }
+  .workspace-hot-list li { flex-wrap: wrap; }
+  .workspace-hot-list .gl-btn-secondary { width: 100%; justify-content: center; }
+}
+@media (min-width: 1440px) {
+  .view-area { max-width: var(--layout-wide); }
+  .header-row, .workspace-nav { max-width: var(--layout-wide); }
+  .creation-main { max-width: var(--layout-reading); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+<script>
+/* 提前恢复记忆的主题，避免新标签页先闪暗色再变亮 */
+try {
+  const t = localStorage.getItem('proto-theme');
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+} catch (e) { /* file:// 下 localStorage 可能不可用，保持默认亮色 */ }
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳到主要内容</a>
+
+<!-- 原型说明：改这个文件调整布局/文案，定稿后按此开发 -->
+<div class="proto-note">
+  <div class="proto-note-bar">
+    <strong>AI 内容创作中心 · 原型</strong>
+    <span>2026-10-10 · 骨架对齐 DESIGN.md「来源与项目 → 素材/参数 | 编辑/结果 → 费用与运行」</span>
+    <button class="proto-note-toggle" type="button" id="proto-note-toggle" aria-expanded="true" aria-controls="proto-note-body">收起说明</button>
+  </div>
+  <div class="proto-note-body" id="proto-note-body">
+    <span>创作首页先看「继续创作」，平台按内容形态分组；点平台卡进入整页创作页（隐藏顶部页签）。</span>
+    <span>小红书为专属创作台：选题灵感 → AI 生成 → 预览校对 → 发布，左配置 / 中工作区 / 右手机实时预览；其余平台沿用编辑 + 上下文栏布局。</span>
+    <span>右上角切换明暗主题；步骤条可点击回跳；Ctrl + Enter 触发生成。</span>
+    <div class="proto-demo">
+      <span>演示态：</span>
+      <label><input type="checkbox" id="demo-hot-error"> 热点加载失败</label>
+      <label><input type="checkbox" id="demo-hot-empty"> 热点为空</label>
+      <label><input type="checkbox" id="demo-projects-empty"> 我的项目为空</label>
+      <label><input type="checkbox" id="demo-low-credits"> 积分不足</label>
+    </div>
+  </div>
+</div>
+
+<div class="ai-shell">
+  <!-- ===== 壳层：页头 ===== -->
+  <header class="app-header">
+    <div class="header-row">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">✦</div>
+        <div class="brand-copy">
+          <h1 class="brand-title">草场 · AI 创作中心</h1>
+          <p class="brand-subtitle">文案、图片与视频，从素材到作品</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-toggle" type="button" id="theme-toggle" title="切换明暗主题" aria-label="切换明暗主题">◐</button>
+        <button class="credits-badge" type="button" title="积分与套餐">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.3"/><path d="M8 4.5v7M5.5 7.5h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span class="gl-num" data-credits>12</span> 次
+        </button>
+        <button class="user-menu" type="button">
+          <span class="user-menu-label">已登录</span>
+          <span class="user-menu-name">示例用户</span>
+        </button>
+        <button class="ghost-btn" type="button">打开草场</button>
+      </div>
+    </div>
+    <!-- 一级导航 -->
+    <nav class="workspace-nav" aria-label="AI 创作中心导航">
+      <a href="#home" data-nav="home" class="is-current" aria-current="page">创作首页</a>
+      <a href="#projects" data-nav="projects">我的项目</a>
+      <a href="#assets" data-nav="assets">素材库</a>
+      <a href="#assistant" data-nav="assistant">创作助手</a>
+      <a href="#tools" data-nav="tools">工具箱</a>
+      <a href="#settings" data-nav="settings">设置与用量</a>
+    </nav>
+  </header>
+
+  <main class="view-area" id="main-content">
+
+    <!-- ===== 创作首页 ===== -->
+    <section class="view is-active workspace-home" data-view="home" aria-labelledby="home-title">
+      <header>
+        <h2 id="home-title">继续上次没写完的，还是今天开一篇新的？</h2>
+        <p class="gl-hint">下面三篇停在中途，接着写更快；也可以直接选平台开一篇。</p>
+      </header>
+
+      <!-- 未完成的项目：登录后首屏的「下一步」 -->
+      <section aria-labelledby="resume-title">
+        <div class="platform-group-head">
+          <h3 id="resume-title">继续创作</h3>
+          <span class="field-note">3 篇草稿 · 1 篇生成中</span>
+        </div>
+        <div class="resume-grid" data-project-list>
+          <article class="gl-zone resume-card">
+            <div class="resume-card-head">
+              <span class="badge badge-accent">小红书</span>
+              <span class="badge badge-neutral">草稿</span>
+            </div>
+            <h3>周末城市漫步路线合集</h3>
+            <ol class="stage-line" aria-label="当前阶段">
+              <li class="is-done">选题</li><li class="is-current">生成</li><li>校对</li><li>发布</li>
+            </ol>
+            <div class="resume-card-foot">
+              <span class="field-note">正文已生成，待配图 · 更新于 2 小时前</span>
+              <button class="gl-btn-primary" type="button" data-resume="xhs" data-resume-stage="gen">继续创作</button>
+            </div>
+          </article>
+          <article class="gl-zone resume-card">
+            <div class="resume-card-head">
+              <span class="badge badge-accent">知乎</span>
+              <span class="badge badge-neutral">草稿</span>
+            </div>
+            <h3>一个人住如何把日子过得有秩序</h3>
+            <ol class="stage-line" aria-label="当前阶段">
+              <li class="is-done">主题</li><li class="is-done">标题</li>
+              <li class="is-current">大纲</li><li>正文与配图</li><li>检查</li>
+            </ol>
+            <div class="resume-card-foot">
+              <span class="field-note">大纲待确认 · 更新于 昨天</span>
+              <button class="gl-btn-primary" type="button" data-resume="article" data-resume-stage="outline">继续创作</button>
+            </div>
+          </article>
+          <article class="gl-zone resume-card">
+            <div class="resume-card-head">
+              <span class="badge badge-accent">快手</span>
+              <span class="badge badge-info">生成中</span>
+            </div>
+            <h3>本地路线系列 · 第 2 集</h3>
+            <ol class="stage-line" aria-label="当前阶段">
+              <li class="is-done">素材</li><li class="is-done">分镜</li>
+              <li class="is-current">生成片段</li><li>合成成片</li>
+            </ol>
+            <div class="resume-card-foot">
+              <span class="field-note">4 个镜头已完成 3 个 · 预计 3 分钟</span>
+              <button class="gl-btn-secondary" type="button" data-resume="video" data-resume-stage="generate">查看进度</button>
+            </div>
+          </article>
+        </div>
+        <div class="gl-zone empty-state" data-project-empty hidden>
+          <h4>还没有进行中的创作</h4>
+          <p class="field-note">选一个平台开始，写过的每一篇都会停在这里等你回来。</p>
+          <button class="gl-btn-secondary" type="button" data-scroll="platform-groups">看看能创作什么</button>
+        </div>
+      </section>
+
+      <!-- 平台入口：按内容形态分组 -->
+      <div class="platform-group" id="platform-groups">
+        <div class="platform-group-head">
+          <h3 id="new-title">开始新的创作</h3>
+          <span class="field-note">选定平台后进入对应创作页，不再多一次跳转</span>
+        </div>
+
+        <section aria-labelledby="group-note">
+          <div class="platform-group-head">
+            <h4 id="group-note" class="gl-label">图文笔记</h4>
+            <span class="field-note">长图文，标题与大纲先定，再写正文配图</span>
+          </div>
+          <nav class="workspace-platform-grid" aria-label="图文笔记平台">
+            <button type="button" class="workspace-entry" data-platform="xiaohongshu" data-target="xhs">
+              <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16v14H4zM8 5v14M4 9h16" stroke="currentColor" stroke-width="1.5"/></svg></span>
+              <h3>小红书</h3><p>种草图文 · 专属创作台</p>
+              <span class="workspace-entry-action">开始创作 →</span>
+            </button>
+            <button type="button" class="workspace-entry" data-platform="wechat-official" data-target="article">
+              <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M6 8h9M6 12h12M6 16h8" stroke="currentColor" stroke-width="1.5"/></svg></span>
+              <h3>公众号</h3><p>文章排版与配图</p>
+              <span class="workspace-entry-action">开始创作 →</span>
+            </button>
+            <button type="button" class="workspace-entry" data-platform="zhihu" data-target="article">
+              <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 6h14M5 12h9M5 18h6" stroke="currentColor" stroke-width="1.5"/><path d="M17.5 12.5c1.5 1.5 2 3.5 2 5.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
+              <h3>知乎</h3><p>专业回答与文章</p>
+              <span class="workspace-entry-action">开始创作 →</span>
+            </button>
+            <button type="button" class="workspace-entry" data-platform="douyin" data-target="article">
+              <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M16 9.5c1.5 2 4 2.5 5 2.5M16 14c1.5 2 4 2.5 5 2.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
+              <h3>抖音</h3><p>图文动态</p>
+              <span class="workspace-entry-action">开始创作 →</span>
+            </button>
+          </nav>
+        </section>
+
+        <section aria-labelledby="group-video">
+          <div class="platform-group-head">
+            <h4 id="group-video" class="gl-label">短视频</h4>
+            <span class="field-note">从素材或脚本开始，逐镜生成再合成</span>
+          </div>
+          <nav class="workspace-platform-grid" aria-label="短视频平台">
+            <button type="button" class="workspace-entry" data-platform="kuaishou" data-target="video">
+              <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M16 10l5-2v8l-5-2" stroke="currentColor" stroke-width="1.5"/></svg></span>
+              <h3>快手</h3><p>生活短视频与脚本</p>
+              <span class="workspace-entry-action">开始创作 →</span>
+            </button>
+            <button type="button" class="workspace-entry" data-platform="wechat-channels" data-target="video">
+              <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"/><path d="M10 9l5 3-5 3V9z" stroke="currentColor" stroke-width="1.5"/></svg></span>
+              <h3>视频号</h3><p>视频内容与口播脚本</p>
+              <span class="workspace-entry-action">开始创作 →</span>
+            </button>
+            <button type="button" class="workspace-entry" data-platform="bilibili" data-target="video">
+              <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="7" width="18" height="12" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M7 4l2.5 3M17 4l-2.5 3M10 12l4 2-4 2v-4z" stroke="currentColor" stroke-width="1.5"/></svg></span>
+              <h3>Bilibili</h3><p>视频选题与创作脚本</p>
+              <span class="workspace-entry-action">开始创作 →</span>
+            </button>
+          </nav>
+        </section>
+
+        <section aria-labelledby="group-image">
+          <div class="platform-group-head">
+            <h4 id="group-image" class="gl-label">图片与配文</h4>
+            <span class="field-note">先有图，AI 按画面写文案</span>
+          </div>
+          <nav class="workspace-platform-grid" aria-label="图片与配文平台">
+            <button type="button" class="workspace-entry" data-platform="dianping" data-target="image">
+              <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
+              <h3>大众点评</h3><p>探店评价与分享</p>
+              <span class="workspace-entry-action">开始创作 →</span>
+            </button>
+            <button type="button" class="workspace-entry" data-platform="moments" data-target="moments">
+              <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/></svg></span>
+              <h3>朋友圈</h3><p>日常分享与配文</p>
+              <span class="workspace-entry-action">开始创作 →</span>
+            </button>
+          </nav>
+        </section>
+      </div>
+
+      <!-- 热点灵感 -->
+      <section class="gl-zone workspace-hot-topics" aria-labelledby="hot-title" data-hot-root aria-busy="false">
+        <div class="workspace-hot-heading">
+          <div>
+            <h3 id="hot-title">热点灵感</h3>
+            <p class="gl-hint">看看大家正在关注什么，把感兴趣的话题变成下一篇作品。</p>
+          </div>
+          <button class="gl-btn-secondary" type="button" data-hot-refresh>刷新热点</button>
+        </div>
+        <p class="field-note" data-hot-updated>更新于 10 分钟前</p>
+        <div class="gl-alert gl-alert-danger" role="alert" data-hot-error hidden></div>
+        <p class="field-note" role="status" data-hot-loading hidden>正在加载热点…</p>
+        <div data-hot-content>
+          <div class="workspace-hot-tabs" role="tablist" aria-label="热点榜单" data-hot-tabs></div>
+          <ol class="workspace-hot-list" id="home-hot-list" data-hot-list></ol>
+          <div class="gl-zone empty-state" data-hot-empty hidden>
+            <h4>这个榜单暂无热点</h4>
+            <p class="field-note">可以切换榜单，或稍后刷新。</p>
+          </div>
+          <button class="gl-btn-secondary" type="button" data-hot-expand hidden></button>
+        </div>
+      </section>
+    </section>
+
+    <!-- ===== 小红书：专属创作台（选题灵感 → AI 生成 → 预览校对 → 发布，参考 xhs-ai-studio 设计稿） ===== -->
+    <section class="view" data-view="xhs" aria-labelledby="xhs-title">
+      <h2 id="xhs-title" class="sr-only">小红书创作台</h2>
+      <div class="creation-topbar">
+        <div class="creation-context">
+          <button class="gl-btn-secondary" type="button" data-goto="home">← 返回创作中心</button>
+          <span class="badge badge-accent" data-platform-badge>小红书</span>
+          <span class="field-note">种草图文 · 草稿自动保存</span>
+        </div>
+        <button class="gl-btn-secondary" type="button" data-xhs-save>保存草稿</button>
+      </div>
+      <div class="steps-bar gl-zone" role="group" aria-label="创作步骤" data-xsteps>
+        <button type="button" data-xstep="pick" class="step-active" aria-current="step">① 选题灵感</button>
+        <button type="button" data-xstep="gen">② AI 生成</button>
+        <button type="button" data-xstep="proof">③ 预览校对</button>
+        <button type="button" data-xstep="publish">④ 发布</button>
+      </div>
+
+      <div class="studio-layout">
+        <!-- 左：创作配置 + 关键词热度 -->
+        <div class="studio-col studio-side">
+          <section class="studio-card" aria-labelledby="xhs-cfg-title">
+            <div class="studio-card-hd">
+              <h3 id="xhs-cfg-title">创作配置</h3>
+              <span class="studio-card-hint">生成时生效</span>
+            </div>
+            <div class="studio-card-bd">
+              <div class="sgrp">
+                <span class="sgrp-label">内容赛道</span>
+                <div class="schip-row">
+                  <button class="schip" type="button" aria-pressed="true">城市漫步</button>
+                  <button class="schip" type="button" aria-pressed="false">生活方式</button>
+                  <button class="schip" type="button" aria-pressed="false">美食探店</button>
+                  <button class="schip" type="button" aria-pressed="false">旅行</button>
+                  <button class="schip" type="button" aria-pressed="false">穿搭</button>
+                  <button class="schip" type="button" aria-pressed="false">数码</button>
+                </div>
+              </div>
+              <div class="sgrp">
+                <span class="sgrp-label">笔记类型</span>
+                <div class="seg" role="group" aria-label="笔记类型">
+                  <button type="button" aria-pressed="true">图文</button>
+                  <button type="button" aria-pressed="false">视频</button>
+                  <button type="button" aria-pressed="false">长文</button>
+                </div>
+              </div>
+              <div class="sgrp">
+                <span class="sgrp-label">内容语气</span>
+                <div class="schip-row" data-single>
+                  <button class="schip" type="button" aria-pressed="true">闺蜜种草</button>
+                  <button class="schip" type="button" aria-pressed="false">专业测评</button>
+                  <button class="schip" type="button" aria-pressed="false">干货教程</button>
+                  <button class="schip" type="button" aria-pressed="false">故事叙述</button>
+                </div>
+              </div>
+              <div class="sgrp">
+                <span class="sgrp-label">目标人群</span>
+                <div class="seg" role="group" aria-label="目标人群">
+                  <button type="button" aria-pressed="false">学生党</button>
+                  <button type="button" aria-pressed="true">职场人</button>
+                  <button type="button" aria-pressed="false">宝妈</button>
+                </div>
+              </div>
+              <div class="sgrp">
+                <span class="sgrp-label">正文长度 <span class="sld-val-inline gl-num" id="xhs-len-val">380 字</span></span>
+                <div class="sld-row">
+                  <input type="range" class="sld" id="xhs-len" min="150" max="800" step="10" value="380" aria-label="正文长度">
+                  <span class="sld-val gl-num">150-800</span>
+                </div>
+              </div>
+              <div class="sgrp">
+                <span class="sgrp-label">表情密度</span>
+                <div class="sld-row">
+                  <input type="range" class="sld" id="xhs-emo" min="0" max="5" step="1" value="3" aria-label="表情密度">
+                  <span class="sld-val" id="xhs-emo-val">适中</span>
+                </div>
+              </div>
+              <div class="sgrp" style="margin-top: var(--space-md);">
+                <button class="gl-btn-primary" type="button" id="xhs-gen" style="width: 100%;">✦ AI 生成内容</button>
+                <p class="field-note">余额 <span class="gl-num" data-credits>12</span> 次 · 文本约 1 次/篇 · 配图 2 次/张</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="studio-card" aria-labelledby="xhs-trend-title">
+            <div class="studio-card-hd">
+              <h3 id="xhs-trend-title">关键词热度</h3>
+              <span class="studio-card-hint">近 7 天</span>
+            </div>
+            <div class="studio-card-bd">
+              <div class="trend-head">
+                <span class="trend-num gl-num">84</span>
+                <span class="field-note">周日峰值 · 环比 <b class="trend-up">+38%</b></span>
+              </div>
+              <div class="trend" id="xhs-trend" aria-hidden="true"></div>
+              <div class="trend-x" id="xhs-trend-x" aria-hidden="true"></div>
+              <div class="trend-legend">
+                <span><i class="a"></i>关键词搜索指数</span>
+                <span><i class="b"></i>同赛道均值</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 中：工作区 -->
+        <div class="studio-col">
+          <section class="studio-card studio-stage" aria-label="创作工作区">
+            <div class="stage-toolbar">
+              <button class="tool-btn pri" type="button" id="xhs-regen">⟳ 重新生成</button>
+              <button class="tool-btn" type="button" id="xhs-titles-more">↯ 换一批标题</button>
+              <span class="tb-div" aria-hidden="true"></span>
+              <button class="tool-btn" type="button" data-xhs-copy>⧉ 复制全文</button>
+              <button class="tool-btn" type="button" data-xhs-export>↓ 导出草稿</button>
+              <span class="live-flag"><i aria-hidden="true"></i>实时同步预览</span>
+            </div>
+
+            <!-- 步骤一：选题灵感 -->
+            <div class="sv" data-xview="pick">
+              <div class="gen-strip">
+                <strong aria-hidden="true">✦</strong>
+                <p>「城市漫步 · 周末」赛道实时热榜 · <b>每 30 分钟</b>刷新；也可以直接自己写。</p>
+              </div>
+              <div>
+                <div class="sv-head">
+                  <h3>自定义选题</h3>
+                  <span class="hint">不想用热榜？直接写</span>
+                </div>
+                <div class="cyt-grid">
+                  <div class="gl-fieldgroup">
+                    <label class="gl-label" for="xhs-c-title">题目</label>
+                    <input class="gl-input" id="xhs-c-title" type="text" maxlength="40" placeholder="例如：周末城市漫步路线合集">
+                  </div>
+                  <div class="gl-fieldgroup">
+                    <label class="gl-label" for="xhs-c-angle">切入角度</label>
+                    <input class="gl-input" id="xhs-c-angle" type="text" maxlength="20" placeholder="例如：踩坑复盘 / 免费遛娃">
+                  </div>
+                  <div class="gl-fieldgroup cyt-full">
+                    <label class="gl-label" for="xhs-c-brief">内容概要</label>
+                    <textarea class="gl-input" id="xhs-c-brief" rows="3" placeholder="写下你想讲的核心内容、必带的信息点、要避开的坑…AI 会围绕这段概要生成标题与正文。"></textarea>
+                    <div class="cyt-foot">
+                      <span class="field-note"><b class="gl-num" id="xhs-brief-n">0</b> 字 · 建议 30 字以上效果更稳</span>
+                      <button class="gl-btn-primary" type="button" id="xhs-c-use">✦ 用此选题生成</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="sv-head">
+                  <h3>热榜选题</h3>
+                  <span class="hint">按近 24 小时互动增速排序</span>
+                </div>
+                <div class="topic-list">
+                  <button class="topic-cand hot" type="button" data-topic="周末城市漫步路线合集">
+                    <span class="tp-bar" aria-hidden="true"></span>
+                    <span class="tp-bx">
+                      <span class="tp-tx">周末城市漫步路线合集，本地人带路版</span>
+                      <span class="tp-meta"><span>8.6 万赞</span><span>4.1 千评</span><span>6.2 千藏</span><span>3 小时前</span></span>
+                    </span>
+                    <span class="tp-fit">匹配度 96%</span>
+                    <span class="tp-use">用此选题 →</span>
+                  </button>
+                  <button class="topic-cand" type="button" data-topic="小众漫步路线避雷指南">
+                    <span class="tp-bar" aria-hidden="true"></span>
+                    <span class="tp-bx">
+                      <span class="tp-tx">不想去网红街？小众漫步路线避雷指南</span>
+                      <span class="tp-meta"><span>5.2 万赞</span><span>3.3 千评</span><span>7.8 千藏</span><span>6 小时前</span></span>
+                    </span>
+                    <span class="tp-fit">匹配度 93%</span>
+                    <span class="tp-use">用此选题 →</span>
+                  </button>
+                  <button class="topic-cand" type="button" data-topic="一个人压马路治愈指南">
+                    <span class="tp-bar" aria-hidden="true"></span>
+                    <span class="tp-bx">
+                      <span class="tp-tx">一个人压马路治愈指南：路线 + 装备清单</span>
+                      <span class="tp-meta"><span>3.4 万赞</span><span>2.8 千评</span><span>5.1 千藏</span><span>昨天</span></span>
+                    </span>
+                    <span class="tp-fit mid">匹配度 81%</span>
+                    <span class="tp-use">用此选题 →</span>
+                  </button>
+                  <button class="topic-cand" type="button" data-topic="遛娃也适用的平缓步行路线">
+                    <span class="tp-bar" aria-hidden="true"></span>
+                    <span class="tp-bx">
+                      <span class="tp-tx">遛娃也适用！平缓无车的步行路线</span>
+                      <span class="tp-meta"><span>2.9 万赞</span><span>2.2 千评</span><span>4.4 千藏</span><span>2 天前</span></span>
+                    </span>
+                    <span class="tp-fit mid">匹配度 74%</span>
+                    <span class="tp-use">用此选题 →</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 步骤二：AI 生成 -->
+            <div class="sv" data-xview="gen" hidden>
+              <div class="gen-strip">
+                <strong aria-hidden="true">✦</strong>
+                <p>已基于 <b>384 篇</b>同赛道爆款笔记的结构特征生成 · 模型 <b>GLM 文本</b></p>
+                <span class="badge badge-success">合规通过</span>
+              </div>
+              <div>
+                <div class="sv-head"><h3>标题候选</h3><span class="hint">点击选用 · 爆款分越高越稳</span></div>
+                <div class="tit-list" role="group" aria-label="候选标题">
+                  <button class="tit" type="button" aria-pressed="true" data-score="94">
+                    <span class="tit-pick" aria-hidden="true"></span>
+                    <span class="tit-bx">
+                      <span class="tit-tx">周末不知道去哪？这 5 条漫步路线人少还免费</span>
+                      <span class="tit-meta"><span class="tit-score">94 爆款分</span><span>数字型 · 场景钩子</span><span class="gl-num">19 字</span></span>
+                    </span>
+                  </button>
+                  <button class="tit" type="button" aria-pressed="false" data-score="89">
+                    <span class="tit-pick" aria-hidden="true"></span>
+                    <span class="tit-bx">
+                      <span class="tit-tx">不想去网红街？本地人私藏的漫步路线都在这</span>
+                      <span class="tit-meta"><span class="tit-score">89 爆款分</span><span>反差提问 · 利他感</span><span class="gl-num">20 字</span></span>
+                    </span>
+                  </button>
+                  <button class="tit" type="button" aria-pressed="false" data-score="86">
+                    <span class="tit-pick" aria-hidden="true"></span>
+                    <span class="tit-bx">
+                      <span class="tit-tx">压马路治愈指南｜一个人也能走一下午</span>
+                      <span class="tit-meta"><span class="tit-score">86 爆款分</span><span>情绪价值 · 轻叙事</span><span class="gl-num">17 字</span></span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <div class="sv-head"><h3>正文</h3><span class="hint">可直接编辑，右侧预览同步更新</span></div>
+                <textarea class="gl-input" id="xhs-body" rows="10" spellcheck="false">周末不知道去哪？这 5 条城市漫步路线人少、免费还出片——
+
+▫️ 路线一｜老城区骑楼线：约 2 小时。下午四点的斜阳打在砖墙上，随手一拍就是电影感，沿途还有三家老字号小吃。
+▫️ 路线二｜江边日落线：约 1.5 小时。全程平路，推婴儿车也无压力，记得提前半小时到江堤占位。
+▫️ 路线三｜文艺街区线：书店加咖啡馆密集，走累了随时歇脚，适合慢慢逛。
+
+最惊喜的是全程免费，交通都在地铁沿线，说走就走。
+
+舒服的鞋、水和充电宝就够了；下雨天也有室内备选方案，这篇先收藏～</textarea>
+                <div class="ed-meta">
+                  <span>约 <b class="gl-num" id="xhs-cnt">0</b> 字</span>
+                  <span>段落 <b class="gl-num" id="xhs-para">5</b> 段</span>
+                  <span class="ed-ok">✓ 长度适中</span>
+                </div>
+              </div>
+              <div>
+                <div class="sv-head"><h3>话题标签</h3><span class="hint">建议 5-8 个，混合大中小词</span></div>
+                <div class="tag-row" id="xhs-tags">
+                  <span class="stag">#城市漫步<button type="button" data-tag-x aria-label="删除标签 #城市漫步">×</button></span>
+                  <span class="stag">#citywalk<button type="button" data-tag-x aria-label="删除标签 #citywalk">×</button></span>
+                  <span class="stag">#周末去哪儿<button type="button" data-tag-x aria-label="删除标签 #周末去哪儿">×</button></span>
+                  <span class="stag">#本地人路线<button type="button" data-tag-x aria-label="删除标签 #本地人路线">×</button></span>
+                  <span class="stag">#拍照点位<button type="button" data-tag-x aria-label="删除标签 #拍照点位">×</button></span>
+                  <span class="stag">#遛娃好去处<button type="button" data-tag-x aria-label="删除标签 #遛娃好去处">×</button></span>
+                  <button class="stag add" type="button">+ 添加标签</button>
+                </div>
+              </div>
+              <div>
+                <div class="sv-head"><h3>配图生成</h3><span class="hint">信息卡片系列 · 3:4 竖版</span></div>
+                <div class="info-bar">
+                  <span class="fld">风格
+                    <select id="xhs-img-style" aria-label="配图风格">
+                      <option value="fresh" selected>fresh 清新自然</option>
+                      <option value="warm">warm 温暖治愈</option>
+                      <option value="cute">cute 甜美可爱</option>
+                      <option value="minimal">minimal 高级极简</option>
+                      <option value="retro">retro 复古怀旧</option>
+                    </select>
+                  </span>
+                  <span class="fld">张数
+                    <select id="xhs-img-count" aria-label="配图张数">
+                      <option>3</option><option selected>6</option><option>9</option>
+                    </select>
+                  </span>
+                  <button class="gl-btn-primary" type="button" id="xhs-img-gen">✦ 生成配图</button>
+                </div>
+                <div class="info-grid" id="xhs-imgs"></div>
+                <p class="field-note">封面用 sparse 抢视觉，内容用 balanced 承载信息，结尾回 sparse 收束；首图为系列锚点，后续图以它为参照保持风格统一。</p>
+              </div>
+              <div>
+                <div class="sv-head"><h3>爆款指数预测</h3><span class="hint">基于同赛道 Top 1% 基线</span></div>
+                <div class="score-wrap">
+                  <div class="ring" role="img" aria-label="爆款指数 94 分">
+                    <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
+                      <circle cx="44" cy="44" r="37" fill="none" stroke="var(--color-border)" stroke-width="8"/>
+                      <circle class="ring-arc" id="xhs-ring-arc" cx="44" cy="44" r="37" fill="none" stroke="var(--color-accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="232.5" stroke-dashoffset="232.5"/>
+                    </svg>
+                    <div class="ring-in"><span class="ring-n gl-num" id="xhs-ring-n">0</span><span class="ring-l">爆款指数</span></div>
+                  </div>
+                  <div class="bench">
+                    <div class="brow"><span class="brow-l">标题吸引力</span><span class="btrack"><span class="bfill" data-w="95"></span></span><span class="bval gl-num">95</span></div>
+                    <div class="brow"><span class="brow-l">开头钩子</span><span class="btrack"><span class="bfill" data-w="91"></span></span><span class="bval gl-num">91</span></div>
+                    <div class="brow"><span class="brow-l">内容信息量</span><span class="btrack"><span class="bfill" data-w="86"></span></span><span class="bval gl-num">86</span></div>
+                    <div class="brow"><span class="brow-l">关键词覆盖</span><span class="btrack"><span class="bfill" data-w="93"></span></span><span class="bval gl-num">93</span></div>
+                    <div class="brow"><span class="brow-l">互动潜力</span><span class="btrack"><span class="bfill g" data-w="88"></span></span><span class="bval gl-num">88</span></div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="sv-head"><h3>平台合规检测</h3><span class="badge badge-success">无风险</span></div>
+                <div class="cmp-list">
+                  <div class="cmp-r"><span class="cmp-i">✓</span><span class="cmp-t">互动引导话术</span><span class="cmp-n">未检测到「评论 / 点赞 / 关注」引导</span></div>
+                  <div class="cmp-r"><span class="cmp-i">✓</span><span class="cmp-t">站外引流</span><span class="cmp-n">无微信 / 二维码 / 外链</span></div>
+                  <div class="cmp-r"><span class="cmp-i">✓</span><span class="cmp-t">违禁词库</span><span class="cmp-n">比对 12,400 条规则 · 0 命中</span></div>
+                  <div class="cmp-r"><span class="cmp-i">✓</span><span class="cmp-t">重复度</span><span class="cmp-n">与历史笔记重复 6.2%</span></div>
+                </div>
+                <div class="gl-alert gl-alert-warning">
+                  <span aria-hidden="true">⚠</span>
+                  <span>已自动规避「评论区扣 1」「点赞收藏关注」等引流话术——这类内容会被平台判定为重复垃圾并触发限流。</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 步骤三：预览校对 -->
+            <div class="sv" data-xview="proof" hidden>
+              <div class="gen-strip">
+                <strong aria-hidden="true">✦</strong>
+                <p>校对 <b>6 项</b>通过 · <b>1 项</b>建议关注 · <b>3 条</b>优化建议可采纳（最终效果见右侧手机预览）</p>
+              </div>
+              <div class="proof-grid">
+                <div>
+                  <div class="sv-head"><h3>发布前检查</h3><span class="hint">逐项对照小红书笔记规范</span></div>
+                  <div>
+                    <div class="chk-row"><span class="chk-i">✓</span><span class="chk-t">标题长度</span><span class="chk-v gl-num">19 / 20 字</span></div>
+                    <div class="chk-row"><span class="chk-i">✓</span><span class="chk-t">正文字数</span><span class="chk-v gl-num" id="xhs-proof-cnt">— 字</span></div>
+                    <div class="chk-row"><span class="chk-i">✓</span><span class="chk-t">话题标签</span><span class="chk-v gl-num">6 个</span></div>
+                    <div class="chk-row"><span class="chk-i">✓</span><span class="chk-t">配图数量</span><span class="chk-v gl-num">6 张</span></div>
+                    <div class="chk-row"><span class="chk-i">✓</span><span class="chk-t">配图规格</span><span class="chk-v">1080×1440</span></div>
+                    <div class="chk-row"><span class="chk-i">✓</span><span class="chk-t">封面比例</span><span class="chk-v">3:4</span></div>
+                    <div class="chk-row"><span class="chk-i w">!</span><span class="chk-t">段落长度</span><span class="chk-v">首段 28 字，建议 ≤40</span></div>
+                  </div>
+                </div>
+                <div class="proof-side">
+                  <div>
+                    <div class="sv-head"><h3>优化建议</h3></div>
+                    <div class="adv-list">
+                      <div class="adv-item"><span class="adv-i">1</span><span>首段可再加一个具体场景细节（哪条街、几点），点击率通常提升 8-12%。</span></div>
+                      <div class="adv-item"><span class="adv-i">2</span><span>标签可再加 1 个大词（#旅行）拉曝光面。</span></div>
+                      <div class="adv-item"><span class="adv-i">3</span><span>第 3 条路线信息略薄，补一个歇脚点位，收藏率更好。</span></div>
+                    </div>
+                  </div>
+                  <button class="gl-btn-primary" type="button" id="xhs-adopt">✓ 一键采纳全部建议</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 步骤四：发布 -->
+            <div class="sv" data-xview="publish" hidden>
+              <div class="gl-alert gl-alert-warning" role="note">
+                <span aria-hidden="true">⚠</span>
+                <span><strong>不做站外自动发布：</strong>小红书未开放内容发布 API。草场负责「生成 + 校对 + 导出」，最终发布请在小红书 App 内完成，发布后回填笔记链接用于数据追踪。</span>
+              </div>
+              <div class="pub-block">
+                <span class="sgrp-label">发布账号</span>
+                <div class="topic-list">
+                  <button class="acct-row" type="button" aria-pressed="true">
+                    <span class="acct-radio" aria-hidden="true"></span>
+                    <span class="acct-av">示</span>
+                    <span class="acct-bx"><span class="acct-nm">示例用户</span><span class="acct-sub">1.2 万粉 · 简介已设置</span></span>
+                    <span class="badge badge-success">已授权</span>
+                  </button>
+                  <button class="acct-row" type="button" aria-pressed="false">
+                    <span class="acct-radio" aria-hidden="true"></span>
+                    <span class="acct-av" style="background: linear-gradient(140deg, #d9e6ff, #bcd2f7); color: #1e3a8a;">示</span>
+                    <span class="acct-bx"><span class="acct-nm">示例用户 · 测评小号</span><span class="acct-sub">3 千粉 · 简介已设置</span></span>
+                    <span class="badge badge-success">已授权</span>
+                  </button>
+                </div>
+              </div>
+              <div class="pub-block">
+                <span class="sgrp-label">发布时间</span>
+                <div class="slot-btn-row">
+                  <button class="slot-btn" type="button" aria-pressed="true"><span class="h">现在</span><span class="v">立即</span></button>
+                  <button class="slot-btn" type="button" aria-pressed="false"><span class="h">AI 推荐</span><span class="v">19:30</span></button>
+                  <button class="slot-btn" type="button" aria-pressed="false"><span class="h">晚间高峰</span><span class="v">20:00</span></button>
+                  <button class="slot-btn" type="button" aria-pressed="false"><span class="h">午间</span><span class="v">12:15</span></button>
+                  <button class="slot-btn" type="button" aria-pressed="false"><span class="h">早通勤</span><span class="v">07:40</span></button>
+                </div>
+                <p class="field-note">AI 推荐 <b style="color: var(--color-accent-2);">19:30</b>：该账号近 30 篇笔记中，19:00-20:30 发布的平均曝光高出 43%。</p>
+              </div>
+              <div class="pub-block">
+                <span class="sgrp-label">配图顺序 · 拖拽调整</span>
+                <div class="order-list">
+                  <div class="order-row"><span class="order-grip" aria-hidden="true">⋮⋮</span><span class="order-th" aria-hidden="true"></span><span class="order-tx">封面 · 周末漫步路线合集<small>sparse · 首图决定 80% 点击</small></span><span class="order-no gl-num">01</span></div>
+                  <div class="order-row"><span class="order-grip" aria-hidden="true">⋮⋮</span><span class="order-th" aria-hidden="true"></span><span class="order-tx">三条路线要点卡<small>balanced · 3:4 · 1080×1440</small></span><span class="order-no gl-num">02</span></div>
+                  <div class="order-row"><span class="order-grip" aria-hidden="true">⋮⋮</span><span class="order-th" aria-hidden="true"></span><span class="order-tx">装备清单与雨天备选<small>dense · 收藏率高</small></span><span class="order-no gl-num">03</span></div>
+                  <button class="order-drop" type="button">+ 添加图片（支持 JPG / PNG，最多 9 张）</button>
+                </div>
+              </div>
+              <div class="pub-block">
+                <span class="sgrp-label">参与话题</span>
+                <div class="tag-row">
+                  <span class="stag">#城市漫步</span>
+                  <span class="stag">#citywalk</span>
+                  <span class="stag">#周末去哪儿</span>
+                  <span class="stag">#本地人路线</span>
+                  <span class="stag">#拍照点位</span>
+                  <span class="stag">#遛娃好去处</span>
+                </div>
+              </div>
+              <div class="gl-alert gl-alert-info">
+                <span aria-hidden="true">ℹ</span>
+                <span>导出后请在小红书 App 内以所选账号发布；发布成功后回到本页标记已发布，系统会定期回收曝光数据并回写选题库。</span>
+              </div>
+              <button class="gl-btn-primary" type="button" data-xhs-export style="width: 100%;">↓ 导出到小红书 App 发布</button>
+              <div class="pubmark">
+                <div class="pubmark-hd"><h3>标记已发布</h3><span class="hint">发布后回填</span></div>
+                <p class="field-note">在小红书 App 发布成功后，粘贴笔记链接以关联该篇笔记，用于后续曝光数据追踪与爆款复盘。</p>
+                <label class="gl-label" for="xhs-note-link">笔记链接</label>
+                <input class="gl-input" id="xhs-note-link" type="url" placeholder="https://www.xiaohongshu.com/explore/..." spellcheck="false">
+                <div class="link-row">
+                  <button class="gl-btn-secondary" type="button" id="xhs-paste">从剪贴板粘贴</button>
+                  <button class="gl-btn-primary" type="button" id="xhs-pub">已发布，绑定链接</button>
+                </div>
+                <div class="bind-ok" id="xhs-bound" hidden>
+                  <span aria-hidden="true">✓</span>
+                  <span class="bind-tx">已绑定笔记 · 数据追踪中<a id="xhs-bound-link" href="#" target="_blank" rel="noopener"></a></span>
+                  <span class="badge badge-success">今日 20:14</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 右：手机实时预览 -->
+        <div class="studio-col studio-preview">
+          <section class="studio-card" aria-labelledby="xhs-preview-title">
+            <div class="studio-card-hd">
+              <h3 id="xhs-preview-title">笔记预览</h3>
+              <span class="live-flag"><i aria-hidden="true"></i>同步中</span>
+            </div>
+            <div class="studio-card-bd">
+              <div class="phone" aria-label="小红书笔记实时预览">
+                <div class="ph-status" aria-hidden="true"><span>9:41</span><span>▂▄▆ ᯤ</span></div>
+                <div class="ph-nav" aria-hidden="true"><span>‹</span><span class="ph-nav-l">笔记</span><span>＋ ⋯</span></div>
+                <div class="ph-scroll">
+                  <div class="ph-cover">
+                    <span class="ph-badge">方案 A</span>
+                    <p class="ph-ct" id="xhs-ph-title">周末不知道去哪？这 5 条漫步路线人少还免费</p>
+                  </div>
+                  <div class="ph-body">
+                    <div class="ph-au">
+                      <span class="ph-av">示</span>
+                      <span class="ph-au-tx"><span class="ph-nm">示例用户</span><span class="ph-fo">刚刚</span></span>
+                      <span class="ph-follow">关注</span>
+                    </div>
+                    <p class="ph-tx" id="xhs-ph-body"></p>
+                    <p class="ph-tagm" id="xhs-ph-tags"></p>
+                    <p class="ph-time">编辑于 10 月 10 日 · 广东</p>
+                  </div>
+                </div>
+                <div class="ph-meta" aria-hidden="true">
+                  <span>刚刚</span>
+                  <span class="ph-meta-r"><span>♥ 2.4 万</span><span>💬 860</span><span>⭐ 1.1 万</span></span>
+                </div>
+                <div class="ph-act" aria-hidden="true">
+                  <span class="ph-act-l"><span>♡</span><span>💬</span><span>⇪</span></span>
+                  <span class="ph-collect">☆ 收藏</span>
+                </div>
+              </div>
+              <div class="preview-actions">
+                <button class="gl-btn-secondary" type="button" data-xhs-copy>⧉ 复制文案</button>
+                <button class="gl-btn-secondary" type="button" data-xhs-save>存为草稿</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 图文创作大页（抖音/公众号/知乎 共用，平台锁定；小红书走上方专属创作台） ===== -->
+    <section class="view" data-view="article" aria-labelledby="article-title">
+      <div class="creation-topbar">
+        <div class="creation-context">
+          <button class="gl-btn-secondary" type="button" data-goto="home">← 返回创作中心</button>
+          <span class="badge badge-accent" data-platform-badge>小红书</span>
+          <span class="field-note">自由创作 · 草稿未保存</span>
+        </div>
+        <button class="gl-btn-secondary" type="button">保存草稿</button>
+      </div>
+      <div class="steps-bar gl-zone" role="group" aria-label="创作步骤" data-steps>
+        <button type="button" data-step="topic">① 确定主题</button>
+        <button type="button" data-step="titles">② 选择标题</button>
+        <button type="button" data-step="outline">③ 编辑大纲</button>
+        <button type="button" data-step="content">④ 正文与配图</button>
+        <button type="button" data-step="check">⑤ 内容检查</button>
+      </div>
+
+      <div class="creation-layout">
+        <!-- 左：编辑/结果 -->
+        <div class="creation-main">
+          <div class="stage-card gl-zone" data-stage="topic">
+            <header class="card-head">
+              <p class="eyebrow">第一步</p>
+              <h2 class="card-title" id="article-title">确定创作主题</h2>
+              <p class="field-note" data-platform-note>主题确认后，将按小红书的表达方式生成标题与正文。</p>
+            </header>
+            <div class="gl-fieldgroup">
+              <label class="gl-label" for="article-topic">创作主题</label>
+              <textarea id="article-topic" class="gl-input" rows="5" placeholder="输入你想创作的主题或关键词，例如：职场沟通技巧、自媒体运营心得、餐饮创业复盘..."></textarea>
+              <p class="field-note">Ctrl + Enter 可直接生成标题</p>
+            </div>
+            <div class="gl-fieldgroup">
+              <span class="gl-label">文风（可选）</span>
+              <div class="chip-row" data-sync="tone">
+                <button class="chip" type="button" aria-pressed="true">种草测评</button>
+                <button class="chip" type="button" aria-pressed="false">干货教程</button>
+                <button class="chip" type="button" aria-pressed="false">避雷指南</button>
+                <button class="chip" type="button" aria-pressed="false">日常分享</button>
+              </div>
+            </div>
+            <div class="stage-actions">
+              <span></span>
+              <button class="gl-btn-primary" type="button" data-generate="titles" data-cost="1">生成候选标题</button>
+            </div>
+          </div>
+
+          <div class="stage-card gl-zone" data-stage="titles" hidden>
+            <header class="card-head">
+              <p class="eyebrow">第二步</p>
+              <h2 class="card-title">从候选标题里选一个方向</h2>
+              <p class="field-note">选定后按这个方向生成大纲；不合适可以重新生成。</p>
+            </header>
+            <div class="option-list" role="group" aria-label="候选标题">
+              <button class="option-item" type="button" aria-pressed="false"><strong>周末城市漫步｜这 5 条路线人少出片还免费</strong><span class="field-note">数字盘点 · 场景词前置</span></button>
+              <button class="option-item" type="button" aria-pressed="true"><strong>不想去网红街？本地人私藏的漫步路线都在这</strong><span class="field-note">反差提问 · 利他感</span></button>
+              <button class="option-item" type="button" aria-pressed="false"><strong>压马路治愈指南：一个人也能走一下午</strong><span class="field-note">情绪价值 · 轻叙事</span></button>
+              <button class="option-item" type="button" aria-pressed="false"><strong>城市漫步路线合集｜拍照点位全标注</strong><span class="field-note">工具收藏向</span></button>
+            </div>
+            <div class="stage-actions">
+              <button class="gl-btn-secondary" type="button" data-prev-stage>← 换个主题</button>
+              <div class="stage-actions-right">
+                <button class="gl-btn-secondary" type="button" data-generate="titles" data-cost="1">重新生成</button>
+                <button class="gl-btn-primary" type="button" data-generate="outline" data-cost="1">生成大纲</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-card gl-zone" data-stage="outline" hidden>
+            <header class="card-head">
+              <p class="eyebrow">第三步</p>
+              <h2 class="card-title">编辑大纲后再生成正文</h2>
+              <p class="field-note">可调整章节顺序、改写小节要点，或删掉不需要的部分。</p>
+            </header>
+            <div class="option-list">
+              <div class="outline-block">
+                <div class="outline-block-head">
+                  <input class="gl-input" value="开头｜为什么推荐城市漫步" aria-label="章节标题">
+                  <span class="field-note">第 1 节</span>
+                </div>
+                <textarea class="gl-input" rows="2" aria-label="章节要点">一句话点出「人少、免费、出片」三个关键词，抛出合集价值。</textarea>
+              </div>
+              <div class="outline-block">
+                <div class="outline-block-head">
+                  <input class="gl-input" value="路线一｜老城区骑楼线（约 2 小时）" aria-label="章节标题">
+                  <span class="field-note">第 2 节</span>
+                </div>
+                <textarea class="gl-input" rows="3" aria-label="章节要点">起点与交通；途经点位列表；最佳拍照时间；适合人群。</textarea>
+              </div>
+              <div class="outline-block">
+                <div class="outline-block-head">
+                  <input class="gl-input" value="路线二｜江边日落线（约 1.5 小时）" aria-label="章节标题">
+                  <span class="field-note">第 3 节</span>
+                </div>
+                <textarea class="gl-input" rows="3" aria-label="章节要点">日落时间建议；沿线休息点；带娃/遛狗友好度。</textarea>
+              </div>
+              <div class="outline-block">
+                <div class="outline-block-head">
+                  <input class="gl-input" value="结尾｜装备清单与注意事项" aria-label="章节标题">
+                  <span class="field-note">第 4 节</span>
+                </div>
+                <textarea class="gl-input" rows="2" aria-label="章节要点">舒服的鞋、水、充电宝；雨天备选方案。</textarea>
+              </div>
+            </div>
+            <div class="stage-actions">
+              <button class="gl-btn-secondary" type="button" data-prev-stage>← 重选标题</button>
+              <button class="gl-btn-primary" type="button" data-generate="content" data-cost="2">生成正文</button>
+            </div>
+          </div>
+
+          <div class="stage-card gl-zone" data-stage="content" hidden>
+            <header class="card-head">
+              <p class="eyebrow">第四步</p>
+              <h2 class="card-title">正文与配图</h2>
+              <p class="field-note">正文可直接编辑；配图按卡位生成或从素材库选择。</p>
+            </header>
+            <div class="gl-fieldgroup">
+              <span class="gl-label">正文</span>
+              <textarea class="gl-input" rows="14" aria-label="正文" data-body-length>周末不知道去哪？这 5 条城市漫步路线人少、免费还出片——
+
+一、老城区骑楼线（约 2 小时）
+从地铁 A 口出来往右走，第一段骑楼最有味道。下午四点左右的斜阳打在砖墙上，随手一拍就是电影感。沿途有三家老字号小吃，走累了直接解决晚饭。
+
+二、江边日落线（约 1.5 小时）
+建议出发前查好当天日落时间，提前半小时到江堤。这条线全程平路，推婴儿车也毫无压力。</textarea>
+              <p class="field-note">当前 <span class="gl-num" data-body-count>486</span> 字 · <span data-body-limit>小红书建议不超过 1000 字</span></p>
+            </div>
+            <div class="image-slot">
+              <span>封面图卡位 · 建议竖版 3:4</span>
+              <button class="gl-btn-secondary" type="button">生成配图</button>
+            </div>
+            <div class="image-slot">
+              <span>正文插图卡位 × 2 · 路线实拍风格</span>
+              <button class="gl-btn-secondary" type="button">生成配图</button>
+            </div>
+            <div class="stage-actions">
+              <button class="gl-btn-secondary" type="button" data-prev-stage>← 回大纲</button>
+              <button class="gl-btn-primary" type="button" data-generate="check" data-cost="1">内容检查</button>
+            </div>
+          </div>
+
+          <div class="stage-card gl-zone" data-stage="check" hidden>
+            <header class="card-head">
+              <p class="eyebrow">第五步</p>
+              <h2 class="card-title">内容检查</h2>
+              <p class="field-note">发布前自动检查敏感词、重复度与平台规范。</p>
+            </header>
+            <div class="row-list">
+              <div class="gl-zone data-row">
+                <span class="badge badge-success">通过</span>
+                <div class="grow"><h3>敏感词检查</h3><p class="field-note">7 类词库 + 平台规则，未命中</p></div>
+              </div>
+              <div class="gl-zone data-row">
+                <span class="badge badge-success">通过</span>
+                <div class="grow"><h3>原创度检查</h3><p class="field-note">相似度低于阈值</p></div>
+              </div>
+              <div class="gl-zone data-row">
+                <span class="badge badge-warning">提示</span>
+                <div class="grow"><h3>平台规范建议</h3><p class="field-note">小红书笔记建议正文不超过 1000 字，当前 486 字</p></div>
+              </div>
+            </div>
+            <div class="stage-actions">
+              <button class="gl-btn-secondary" type="button" data-prev-stage>← 回正文</button>
+              <button class="gl-btn-primary" type="button" data-goto="home">完成创作</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：来源 / 目标 / 参数 / 素材 / 费用与运行 -->
+        <aside class="creation-rail" aria-label="创作上下文与参数">
+          <details class="rail-card" open>
+            <summary>来源与项目</summary>
+            <div class="rail-card-body">
+              <dl class="rail-facts">
+                <div><dt>来源</dt><dd data-rail-source>自由创作</dd></div>
+                <div><dt>项目</dt><dd data-rail-project>未命名草稿</dd></div>
+              </dl>
+              <p class="field-note">自由创作不带门店与任务约束；从门店任务进入时这里显示任务与锁定条件。</p>
+            </div>
+          </details>
+          <details class="rail-card" open>
+            <summary>输出目标</summary>
+            <div class="rail-card-body">
+              <dl class="rail-facts">
+                <div><dt>平台</dt><dd data-rail-platform>小红书</dd></div>
+                <div><dt>形式</dt><dd data-rail-form>种草图文</dd></div>
+                <div><dt>规格</dt><dd data-rail-spec>正文 ≤ 1000 字 · 封面 3:4</dd></div>
+              </dl>
+            </div>
+          </details>
+          <details class="rail-card" open>
+            <summary>参数</summary>
+            <div class="rail-card-body">
+              <div class="gl-fieldgroup">
+                <label class="gl-label" for="rail-tone">文风</label>
+                <select id="rail-tone" class="gl-input" data-rail-tone>
+                  <option>种草测评</option><option>干货教程</option><option>避雷指南</option><option>日常分享</option>
+                </select>
+              </div>
+              <div class="gl-fieldgroup">
+                <label class="gl-label" for="rail-length">篇幅</label>
+                <select id="rail-length" class="gl-input" data-rail-length>
+                  <option>短（300 字左右）</option><option selected>中（500-800 字）</option><option>长（1200 字以上）</option>
+                </select>
+              </div>
+              <div class="gl-fieldgroup">
+                <label class="gl-label" for="rail-images">配图数量</label>
+                <select id="rail-images" class="gl-input">
+                  <option selected>封面 1 张 + 插图 2 张</option><option>仅封面 1 张</option><option>暂不生成配图</option>
+                </select>
+              </div>
+            </div>
+          </details>
+          <details class="rail-card">
+            <summary>素材</summary>
+            <div class="rail-card-body">
+              <ul class="row-list">
+                <li class="field-note">骑楼线实拍.jpg · 2.1MB</li>
+                <li class="field-note">江边日落.jpg · 1.8MB</li>
+              </ul>
+              <button class="gl-btn-secondary" type="button">添加素材</button>
+              <p class="field-note">素材同时参与标题与正文生成，可随时增删。</p>
+            </div>
+          </details>
+          <details class="rail-card" open>
+            <summary>费用与运行</summary>
+            <div class="rail-card-body">
+              <dl class="rail-facts">
+                <div><dt>余额</dt><dd><span class="gl-num" data-credits>12</span> 次</dd></div>
+                <div><dt>本次预计</dt><dd data-rail-cost>1 次（生成标题）</dd></div>
+              </dl>
+              <div class="rail-run" data-rail-run data-state="idle">
+                <p class="rail-run-title"><span data-run-label>等待开始</span></p>
+                <div class="rail-meter" hidden><span data-run-meter></span></div>
+                <p class="field-note" data-run-note>生成成功后扣费；失败不扣。</p>
+              </div>
+              <div class="gl-alert gl-alert-danger" role="alert" data-run-error hidden></div>
+            </div>
+          </details>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== 大众点评：探店评价 ===== -->
+    <section class="view" data-view="image" aria-labelledby="image-title">
+      <div class="creation-topbar">
+        <button class="gl-btn-secondary" type="button" data-goto="home">← 返回创作中心</button>
+        <span class="badge badge-accent">大众点评</span>
+      </div>
+      <div class="view-head">
+        <p class="eyebrow">图片与配文</p>
+        <h2 id="image-title" class="card-title">探店评价与分享</h2>
+        <p class="gl-hint">上传门店或菜品照片，AI 按图片生成探店评价，可再编辑后发布。</p>
+      </div>
+      <div class="creation-layout">
+        <div class="creation-main">
+          <div class="upload-zone gl-zone">
+            <p>拖拽或点击上传门店 / 菜品图片</p>
+            <p class="field-note">支持 JPG / PNG / WebP，单张不超过 10MB，最多 9 张</p>
+            <button class="gl-btn-primary" type="button">选择图片</button>
+          </div>
+          <div class="media-grid">
+            <div class="gl-zone media-card"><div class="media-thumb">招牌菜</div><p>招牌菜.jpg</p><span class="field-note">2.1MB</span></div>
+            <div class="gl-zone media-card"><div class="media-thumb">门店门头</div><p>门头.jpg</p><span class="field-note">1.8MB</span></div>
+            <div class="gl-zone media-card"><div class="media-thumb">店内环境</div><p>环境.jpg</p><span class="field-note">2.4MB</span></div>
+          </div>
+          <div class="stage-card gl-zone">
+            <header class="card-head">
+              <p class="eyebrow">评价草稿</p>
+              <h3 class="card-title">口味 4.5 · 环境 4.0 · 服务 4.5</h3>
+            </header>
+            <textarea class="gl-input" rows="8" aria-label="评价正文">工作日中午来不用排队。招牌菜分量实在，酱汁偏甜但不腻，配米饭刚刚好。店内位置不挤，靠窗那排采光很好，适合两个人慢慢吃。服务员会主动续水，上菜速度大概十分钟。人均 68，这个地段算性价比很高了，会回购。</textarea>
+            <div class="stage-actions">
+              <button class="gl-btn-secondary" type="button">重新生成</button>
+              <button class="gl-btn-primary" type="button" data-goto="home">完成</button>
+            </div>
+          </div>
+        </div>
+        <aside class="creation-rail" aria-label="探店素材与费用">
+          <details class="rail-card" open>
+            <summary>来源与项目</summary>
+            <div class="rail-card-body">
+              <dl class="rail-facts">
+                <div><dt>来源</dt><dd>自由创作</dd></div>
+                <div><dt>门店</dt><dd>待关联</dd></div>
+              </dl>
+              <p class="field-note">关联门店后，评价会带上地址与招牌菜信息。</p>
+            </div>
+          </details>
+          <details class="rail-card" open>
+            <summary>素材</summary>
+            <div class="rail-card-body">
+              <ul class="row-list">
+                <li class="field-note">招牌菜.jpg · 2.1MB</li>
+                <li class="field-note">门头.jpg · 1.8MB</li>
+                <li class="field-note">环境.jpg · 2.4MB</li>
+              </ul>
+              <p class="field-note">3 / 9 张</p>
+            </div>
+          </details>
+          <details class="rail-card" open>
+            <summary>费用与运行</summary>
+            <div class="rail-card-body">
+              <dl class="rail-facts">
+                <div><dt>余额</dt><dd><span class="gl-num" data-credits>12</span> 次</dd></div>
+                <div><dt>本次预计</dt><dd>2 次（按图生成评价）</dd></div>
+              </dl>
+              <p class="field-note">重新生成同样扣费；满意后再点完成。</p>
+            </div>
+          </details>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== 朋友圈创作 ===== -->
+    <section class="view" data-view="moments" aria-labelledby="moments-title">
+      <div class="creation-topbar">
+        <button class="gl-btn-secondary" type="button" data-goto="home">← 返回创作中心</button>
+        <span class="badge badge-accent">朋友圈</span>
+      </div>
+      <div class="view-head">
+        <p class="eyebrow">图片与配文</p>
+        <h2 id="moments-title" class="card-title">日常分享与配文</h2>
+        <p class="gl-hint">选择图片，生成贴合画面的配文；也可以只写文字。</p>
+      </div>
+      <div class="creation-layout">
+        <div class="creation-main">
+          <div class="media-grid">
+            <div class="gl-zone media-card"><div class="media-thumb">晚霞</div><p>晚霞.jpg</p><span class="badge badge-accent">已选</span></div>
+            <div class="gl-zone media-card"><div class="media-thumb">路边花</div><p>路边花.jpg</p><span class="badge badge-accent">已选</span></div>
+            <button class="workspace-entry add-tile" type="button">
+              <span class="workspace-entry-action">＋ 添加图片</span>
+            </button>
+          </div>
+          <div class="stage-card gl-zone">
+            <div class="gl-fieldgroup">
+              <label class="gl-label" for="moments-text">配文</label>
+              <textarea id="moments-text" class="gl-input" rows="5">下班路上随手拍的两张。
+晚霞十分钟就没了，还好赶上了。🌼</textarea>
+            </div>
+            <div class="stage-actions">
+              <button class="gl-btn-secondary" type="button">重新生成配文</button>
+              <button class="gl-btn-primary" type="button" data-goto="home">完成</button>
+            </div>
+          </div>
+        </div>
+        <aside class="creation-rail" aria-label="配文素材与费用">
+          <details class="rail-card" open>
+            <summary>素材</summary>
+            <div class="rail-card-body">
+              <ul class="row-list"><li class="field-note">晚霞.jpg</li><li class="field-note">路边花.jpg</li></ul>
+              <p class="field-note">2 张已选 · 最多 9 张</p>
+            </div>
+          </details>
+          <details class="rail-card" open>
+            <summary>费用与运行</summary>
+            <div class="rail-card-body">
+              <dl class="rail-facts">
+                <div><dt>余额</dt><dd><span class="gl-num" data-credits>12</span> 次</dd></div>
+                <div><dt>本次预计</dt><dd>1 次（生成配文）</dd></div>
+              </dl>
+            </div>
+          </details>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== 视频制作（快手/视频号/B站 直达） ===== -->
+    <section class="view" data-view="video" aria-labelledby="video-title">
+      <div class="creation-topbar">
+        <button class="gl-btn-secondary" type="button" data-goto="home">← 返回创作中心</button>
+        <span class="badge badge-accent" data-platform-badge>快手</span>
+      </div>
+      <div class="steps-bar gl-zone" role="group" aria-label="制作步骤" data-steps>
+        <button type="button" data-step="upload">① 上传素材</button>
+        <button type="button" data-step="storyboard">② 分镜脚本</button>
+        <button type="button" data-step="generate">③ 生成与挑选</button>
+        <button type="button" data-step="compose">④ 合成成片</button>
+      </div>
+      <div class="creation-layout">
+        <div class="creation-main">
+          <div class="stage-card gl-zone" data-stage="upload">
+            <header class="card-head">
+              <p class="eyebrow">第一步</p>
+              <h2 class="card-title" id="video-title">上传素材</h2>
+              <p class="field-note">从图片、实拍视频或脚本开始；也可以只写一个主题。</p>
+            </header>
+            <div class="upload-zone">
+              <p>拖拽图片 / 视频到这里，或粘贴脚本文字</p>
+              <button class="gl-btn-primary" type="button">选择素材</button>
+            </div>
+            <p class="field-note">竖版 9:16 · 建议 30-60 秒</p>
+            <div class="stage-actions">
+              <span></span>
+              <button class="gl-btn-primary" type="button" data-generate="storyboard" data-cost="2">生成分镜</button>
+            </div>
+          </div>
+          <div class="stage-card gl-zone" data-stage="storyboard" hidden>
+            <header class="card-head">
+              <p class="eyebrow">第二步</p>
+              <h2 class="card-title">分镜脚本</h2>
+              <p class="field-note">逐镜调整画面与旁白；旁白按秒计费。</p>
+            </header>
+            <div class="option-list">
+              <div class="outline-block">
+                <div class="outline-block-head">
+                  <input class="gl-input" value="镜头 1｜开场钩子（0-3s）" aria-label="镜头标题">
+                  <span class="field-note">已完成</span>
+                </div>
+                <textarea class="gl-input" rows="2" aria-label="旁白">三秒钟告诉你周末去哪——</textarea>
+              </div>
+              <div class="outline-block">
+                <div class="outline-block-head">
+                  <input class="gl-input" value="镜头 2｜路线一快剪（3-18s）" aria-label="镜头标题">
+                  <span class="field-note">已完成</span>
+                </div>
+                <textarea class="gl-input" rows="2" aria-label="旁白">第一条：老城区骑楼线，两小时走完，人少还免费。</textarea>
+              </div>
+              <div class="outline-block">
+                <div class="outline-block-head">
+                  <input class="gl-input" value="镜头 3｜路线二快剪（18-33s）" aria-label="镜头标题">
+                  <span class="badge badge-info">排队</span>
+                </div>
+                <textarea class="gl-input" rows="2" aria-label="旁白">第二条：江边日落线，记得提前半小时到。</textarea>
+              </div>
+              <div class="outline-block">
+                <div class="outline-block-head">
+                  <input class="gl-input" value="镜头 4｜结尾引导（33-40s）" aria-label="镜头标题">
+                  <span class="field-note">待生成</span>
+                </div>
+                <textarea class="gl-input" rows="2" aria-label="旁白">收藏这条，周末直接出发。关注我看更多本地路线。</textarea>
+              </div>
+            </div>
+            <div class="stage-actions">
+              <button class="gl-btn-secondary" type="button" data-prev-stage>← 回素材</button>
+              <button class="gl-btn-primary" type="button" data-generate="generate" data-cost="3">生成片段</button>
+            </div>
+          </div>
+          <div class="stage-card gl-zone" data-stage="generate" hidden>
+            <header class="card-head">
+              <p class="eyebrow">第三步</p>
+              <h2 class="card-title">生成与挑选</h2>
+              <p class="field-note">每个镜头生成多个候选片段，挑选满意的进入成片。</p>
+            </header>
+            <div class="media-grid">
+              <div class="gl-zone media-card"><div class="media-thumb">镜头1 · 候选 A</div><p>竖版 3s</p><span class="badge badge-accent">已选</span></div>
+              <div class="gl-zone media-card"><div class="media-thumb">镜头1 · 候选 B</div><p>竖版 3s</p><span class="field-note">备选</span></div>
+              <div class="gl-zone media-card"><div class="media-thumb">镜头2 · 候选 A</div><p>竖版 15s</p><span class="badge badge-accent">已选</span></div>
+              <div class="gl-zone media-card"><div class="media-thumb">镜头3 · 生成中…</div><p>预计 40s</p><span class="badge badge-neutral">排队</span></div>
+            </div>
+            <div class="stage-actions">
+              <button class="gl-btn-secondary" type="button" data-prev-stage>← 回分镜</button>
+              <button class="gl-btn-primary" type="button" data-generate="compose" data-cost="1">合成成片</button>
+            </div>
+          </div>
+          <div class="stage-card gl-zone" data-stage="compose" hidden>
+            <header class="card-head">
+              <p class="eyebrow">第四步</p>
+              <h2 class="card-title">合成成片</h2>
+              <p class="field-note">预览成片；可调整字幕样式、封面与背景音乐。</p>
+            </header>
+            <div class="upload-zone upload-zone-lg">▶ 成片预览（40s · 9:16）</div>
+            <div class="chip-row">
+              <button class="chip" type="button" aria-pressed="true">字幕：简洁白</button>
+              <button class="chip" type="button" aria-pressed="false">BGM：轻快散步</button>
+              <button class="chip" type="button" aria-pressed="false">封面：镜头 1 首帧</button>
+            </div>
+            <div class="stage-actions">
+              <button class="gl-btn-secondary" type="button" data-prev-stage>← 重挑片段</button>
+              <button class="gl-btn-primary" type="button" data-goto="home">导出成片</button>
+            </div>
+          </div>
+        </div>
+        <aside class="creation-rail" aria-label="视频素材与运行">
+          <details class="rail-card" open>
+            <summary>来源与项目</summary>
+            <div class="rail-card-body">
+              <dl class="rail-facts">
+                <div><dt>来源</dt><dd>自由创作</dd></div>
+                <div><dt>项目</dt><dd data-rail-project>本地路线系列 · 第 2 集</dd></div>
+              </dl>
+            </div>
+          </details>
+          <details class="rail-card" open>
+            <summary>输出目标</summary>
+            <div class="rail-card-body">
+              <dl class="rail-facts">
+                <div><dt>平台</dt><dd data-rail-platform>快手</dd></div>
+                <div><dt>规格</dt><dd>9:16 · 30-60 秒</dd></div>
+              </dl>
+            </div>
+          </details>
+          <details class="rail-card" open>
+            <summary>运行进度</summary>
+            <div class="rail-card-body">
+              <div class="rail-run" data-rail-run data-state="running">
+                <p class="rail-run-title"><span class="spinner" aria-hidden="true"></span><span data-run-label>镜头 3 生成中</span></p>
+                <div class="rail-meter"><span class="demo-progress-video" data-run-meter></span></div>
+                <p class="field-note" data-run-note>4 个镜头已完成 3 个 · 预计还需 40 秒</p>
+              </div>
+              <button class="gl-btn-secondary" type="button">取消生成</button>
+            </div>
+          </details>
+          <details class="rail-card" open>
+            <summary>费用</summary>
+            <div class="rail-card-body">
+              <dl class="rail-facts">
+                <div><dt>余额</dt><dd><span class="gl-num" data-credits>12</span> 次</dd></div>
+                <div><dt>已消耗</dt><dd>5 次（分镜 2 + 片段 3）</dd></div>
+                <div><dt>待扣</dt><dd>合成成片后再扣 1 次</dd></div>
+              </dl>
+              <p class="field-note">切换页面不会中断生成，回来可继续。</p>
+            </div>
+          </details>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===== 我的项目 ===== -->
+    <section class="view" data-view="projects" aria-labelledby="projects-title">
+      <div class="view-head view-head-split">
+        <div>
+          <h2 id="projects-title" class="card-title">我的项目</h2>
+          <p class="gl-hint">继续未完成的创作，或回顾生成记录。</p>
+        </div>
+        <button class="gl-btn-primary" type="button" data-goto="home">新建创作</button>
+      </div>
+      <div class="tab-row" role="tablist" aria-label="项目类型">
+        <button type="button" role="tab" aria-selected="true">创作项目</button>
+        <button type="button" role="tab" aria-selected="false">参考视频项目</button>
+        <button type="button" role="tab" aria-selected="false">生成记录</button>
+      </div>
+      <div class="row-list" data-project-list>
+        <div class="gl-zone data-row">
+          <span class="badge badge-accent">小红书</span>
+          <div class="grow"><h3>周末城市漫步路线合集</h3><p class="field-note">草稿 · 待配图 · 更新于 2 小时前</p></div>
+          <button class="gl-btn-primary" type="button" data-resume="xhs" data-resume-stage="gen">继续创作</button>
+        </div>
+        <div class="gl-zone data-row">
+          <span class="badge badge-accent">知乎</span>
+          <div class="grow"><h3>一个人住如何把日子过得有秩序</h3><p class="field-note">草稿 · 大纲待确认 · 更新于 昨天</p></div>
+          <button class="gl-btn-primary" type="button" data-resume="article" data-resume-stage="outline">继续创作</button>
+        </div>
+        <div class="gl-zone data-row">
+          <span class="badge badge-accent">快手</span>
+          <div class="grow"><h3>本地路线系列 · 第 2 集</h3><p class="field-note">生成中 · 片段 3/4 · 预计 3 分钟</p></div>
+          <button class="gl-btn-secondary" type="button" data-resume="video" data-resume-stage="generate">查看进度</button>
+        </div>
+        <div class="gl-zone data-row">
+          <span class="badge badge-success">公众号</span>
+          <div class="grow"><h3>餐饮创业半年复盘</h3><p class="field-note">已完成 · 2026-09-28</p></div>
+          <button class="gl-btn-secondary" type="button">查看</button>
+        </div>
+      </div>
+      <div class="gl-zone empty-state" data-project-empty hidden>
+        <h4>还没有创作项目</h4>
+        <p class="field-note">回到创作首页选一个平台，写过的草稿会按更新时间排在这里。</p>
+        <button class="gl-btn-primary" type="button" data-goto="home">开始创作</button>
+      </div>
+    </section>
+
+    <!-- ===== 素材库 ===== -->
+    <section class="view" data-view="assets" aria-labelledby="assets-title">
+      <div class="view-head view-head-split">
+        <div>
+          <h2 id="assets-title" class="card-title">素材库</h2>
+          <p class="gl-hint">创作产出的图片、音频与文档都归档在这里，可复用到新作品。</p>
+        </div>
+        <button class="gl-btn-primary" type="button">上传素材</button>
+      </div>
+      <div class="tab-row" role="tablist" aria-label="素材类型">
+        <button type="button" role="tab" aria-selected="true">全部</button>
+        <button type="button" role="tab" aria-selected="false">图片</button>
+        <button type="button" role="tab" aria-selected="false">音频</button>
+        <button type="button" role="tab" aria-selected="false">视频</button>
+        <button type="button" role="tab" aria-selected="false">文档</button>
+      </div>
+      <div class="media-grid">
+        <div class="gl-zone media-card"><div class="media-thumb">封面图</div><p>漫步合集封面.png</p><span class="field-note">1024×1365 · 3 天前</span></div>
+        <div class="gl-zone media-card"><div class="media-thumb">路线插图</div><p>骑楼线插图.png</p><span class="field-note">1024×1024 · 3 天前</span></div>
+        <div class="gl-zone media-card"><div class="media-thumb">旁白音频</div><p>口播旁白 40s.wav</p><span class="field-note">音频 · 昨天</span></div>
+        <div class="gl-zone media-card"><div class="media-thumb">分镜脚本</div><p>本地路线第2集.md</p><span class="field-note">文档 · 昨天</span></div>
+        <div class="gl-zone media-card"><div class="media-thumb">门店实拍</div><p>门头.jpg</p><span class="field-note">上周</span></div>
+      </div>
+    </section>
+
+    <!-- ===== 创作助手 ===== -->
+    <section class="view" data-view="assistant" aria-labelledby="assistant-title">
+      <div class="view-head">
+        <h2 id="assistant-title" class="card-title">创作助手</h2>
+        <p class="gl-hint">聊想法找方向；也可以把草稿交给它做检查。</p>
+      </div>
+      <div class="tab-row" role="tablist" aria-label="助手模式">
+        <button type="button" role="tab" aria-selected="true">聊想法</button>
+        <button type="button" role="tab" aria-selected="false">草稿与内容检查</button>
+      </div>
+      <div class="gl-zone chat-panel">
+        <div class="chat-scroll">
+          <div class="chat-msg ai">想聊什么方向？可以丢一个主题、一段素材，或者直接说「帮我想 10 个选题」。</div>
+          <div class="chat-msg user">我想做城市漫步系列，但不知道从哪切入</div>
+          <div class="chat-msg ai">可以按「人群 × 场景 × 情绪」切：独行者治愈向、情侣约会向、亲子遛娃向。先选一个人群，我帮你列三个差异化选题。</div>
+        </div>
+        <div class="chat-input-row">
+          <input class="gl-input" placeholder="输入消息，或按住说话…" aria-label="消息输入">
+          <button class="hold-talk" type="button">🎙 按住说话</button>
+          <button class="gl-btn-primary" type="button">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 工具箱 ===== -->
+    <section class="view" data-view="tools" aria-labelledby="tools-title">
+      <div class="view-head">
+        <h2 id="tools-title" class="card-title">工具箱</h2>
+        <p class="gl-hint">完成一个小任务，也可以在创作项目中使用这些能力。</p>
+      </div>
+      <div class="workspace-platform-grid">
+        <button class="workspace-entry" type="button">
+          <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4a3 3 0 013 3v5a3 3 0 01-6 0V7a3 3 0 013-3zM6 12a6 6 0 0012 0M12 18v3" stroke="currentColor" stroke-width="1.5"/></svg></span>
+          <h3>语音转写</h3><p>上传音频，整理成可继续编辑的文字。</p>
+          <span class="workspace-entry-action">转写音频 →</span>
+        </button>
+        <button class="workspace-entry" type="button">
+          <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M9 5v14M4 10h5" stroke="currentColor" stroke-width="1.5"/></svg></span>
+          <h3>图片处理</h3><p>裁剪、滤镜、背景与已有图片调整。</p>
+          <span class="workspace-entry-action">编辑图片 →</span>
+        </button>
+        <button class="workspace-entry" type="button">
+          <span class="workspace-platform-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M16 10l5-2v8l-5-2" stroke="currentColor" stroke-width="1.5"/></svg></span>
+          <h3>字幕与视频辅助</h3><p>编辑字幕、制作封面，查看剪辑结构与配乐建议。</p>
+          <span class="workspace-entry-action">打开工具 →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== 设置与用量 ===== -->
+    <section class="view" data-view="settings" aria-labelledby="settings-title">
+      <div class="view-head">
+        <h2 id="settings-title" class="card-title">设置与用量</h2>
+        <p class="gl-hint">积分与套餐、自有模型密钥（BYOK）都在这里管理。</p>
+      </div>
+      <div class="settings-grid">
+        <div class="gl-zone settings-card">
+          <h3>积分余额</h3>
+          <div class="balance-row"><span class="balance-num gl-num" data-credits>12</span><span class="field-note">次</span></div>
+          <div class="usage-bar">
+            <div class="usage-bar-track"><span class="demo-progress-credits"></span></div>
+            <p class="field-note">本月套餐 20 次，已用 8 次 · 2026-10-31 重置</p>
+          </div>
+          <p class="field-note">文本生成约 1 次/篇 · 图片 2 次/张 · 语音转写按秒计费</p>
+          <div class="chip-row">
+            <button class="gl-btn-primary" type="button">充值 / 套餐</button>
+            <button class="gl-btn-secondary" type="button">用量明细</button>
+          </div>
+        </div>
+        <div class="gl-zone settings-card">
+          <h3>自有模型密钥（BYOK）</h3>
+          <div class="row-list">
+            <div class="gl-zone data-row data-row-compact">
+              <div class="grow"><h3>MiniMax · 文本</h3><p class="field-note">sk-****mprw · 2026-09-27 添加</p></div>
+              <span class="badge badge-success">生效中</span>
+            </div>
+            <div class="gl-zone data-row data-row-compact">
+              <div class="grow"><h3>MiniMax · 语音识别</h3><p class="field-note">sk-****mprw · 2026-09-27 添加</p></div>
+              <span class="badge badge-success">生效中</span>
+            </div>
+          </div>
+          <button class="gl-btn-secondary" type="button">＋ 添加密钥</button>
+        </div>
+        <div class="gl-zone settings-card">
+          <h3>账号</h3>
+          <p class="field-note">示例用户 · user@example.com</p>
+          <p class="field-note">个人创作空间；组织与门店能力请前往草场工作台。</p>
+          <button class="gl-btn-secondary" type="button">退出登录</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- 创作台轻提示 -->
+<div class="studio-toast" id="xhs-toast" role="status" aria-live="polite"><span class="ok-ic" aria-hidden="true">✓</span><span id="xhs-toast-tx"></span></div>
+
+<script>
+/* ===== 平台能力表：影响入口分组、输出目标与规格 ===== */
+const PLATFORMS = {
+  xiaohongshu:      { label: '小红书',    form: '种草图文', spec: '正文 ≤ 1000 字 · 封面 3:4',  target: 'xhs'     },
+  dianping:         { label: '大众点评',  form: '探店评价', spec: '评价 ≥ 100 字 · 图片 ≤ 9 张', target: 'image'   },
+  douyin:           { label: '抖音',      form: '图文动态', spec: '文案 ≤ 300 字 · 竖版封面',    target: 'article' },
+  'wechat-official':{ label: '公众号',    form: '长文',     spec: '正文 1200-3000 字 · 封面 2.35:1', target: 'article' },
+  zhihu:            { label: '知乎',      form: '回答/文章', spec: '正文 800-2000 字 · 可配图',   target: 'article' },
+  moments:          { label: '朋友圈',    form: '短图文',   spec: '配文 ≤ 200 字 · 图片 ≤ 9 张',  target: 'moments' },
+  kuaishou:         { label: '快手',      form: '短视频',   spec: '9:16 · 30-60 秒',              target: 'video'   },
+  'wechat-channels':{ label: '视频号',    form: '短视频',   spec: '9:16 · 30-60 秒',              target: 'video'   },
+  bilibili:         { label: 'Bilibili',  form: '中长视频', spec: '16:9 · 3-8 分钟',              target: 'video'   },
+};
+const NAV_TARGET = { home: 'home', projects: 'projects', assets: 'assets', assistant: 'assistant', tools: 'tools', settings: 'settings' };
+const CREATION_VIEWS = ['xhs', 'article', 'image', 'moments', 'video'];
+const STEP_COPY = {
+  titles:     { run: '正在生成候选标题', done: '候选标题已生成', cost: '1 次（生成标题）', seconds: 8 },
+  outline:    { run: '正在按标题生成大纲', done: '大纲已生成',   cost: '1 次（生成大纲）', seconds: 10 },
+  content:    { run: '正在按大纲写正文',   done: '正文已生成',   cost: '2 次（正文含配图）', seconds: 14 },
+  check:      { run: '正在检查内容',       done: '检查完成',     cost: '1 次（内容检查）', seconds: 5 },
+  storyboard: { run: '正在拆分镜脚本',     done: '分镜已生成',   cost: '2 次（分镜脚本）', seconds: 12 },
+  generate:   { run: '正在生成镜头片段',   done: '片段已生成',   cost: '3 次（4 个片段）', seconds: 20 },
+  compose:    { run: '正在合成成片',       done: '成片已导出',   cost: '1 次（合成成片）', seconds: 15 },
+};
+
+const ORIGINAL_TITLE = document.title;
+const $  = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+/* ===== 视图切换 ===== */
+function showView(name) {
+  $$('.view').forEach(v => v.classList.toggle('is-active', v.dataset.view === name));
+  $$('[data-nav]').forEach(a => {
+    const current = NAV_TARGET[name] === a.dataset.nav;
+    a.classList.toggle('is-current', current);
+    if (current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  /* 创作页是独立整页：隐藏工作台页签 */
+  document.body.classList.toggle('in-creation', CREATION_VIEWS.includes(name));
+  window.scrollTo({ top: 0 });
+  syncStickyTop();
+}
+/* 手动导航后清掉深链：刷新时回到当前区块，而不是重新弹创作页 */
+function clearDeepLink() {
+  history.replaceState(null, '', location.pathname + location.search);
+  document.title = ORIGINAL_TITLE;
+}
+$$('[data-nav]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); showView(a.dataset.nav); clearDeepLink(); }));
+$$('[data-goto]').forEach(b => b.addEventListener('click', () => { showView(b.dataset.goto); clearDeepLink(); }));
+
+/* ===== 吸顶偏移：页头贴顶后，上下文栏的 sticky top 需要跟着变 ===== */
+const headerEl = $('.app-header');
+function syncStickyTop() {
+  if (!headerEl) return;
+  document.documentElement.style.setProperty('--sticky-top', `${Math.round(headerEl.getBoundingClientRect().height)}px`);
+}
+window.addEventListener('resize', syncStickyTop);
+if (window.ResizeObserver && headerEl) new ResizeObserver(syncStickyTop).observe(headerEl);
+syncStickyTop();
+
+/* ===== 平台上下文：写入徽标、输出目标与费用的描写 ===== */
+function applyCreationContext(platform, topic) {
+  const meta = PLATFORMS[platform];
+  if (meta) {
+    const note = $('[data-view="article"] [data-platform-note]');
+    if (note) note.textContent = `主题确认后，将按${meta.label}的表达方式生成标题与正文。`;
+    $$('[data-platform-badge]').forEach(b => { b.textContent = meta.label; });
+    $$('[data-rail-platform]').forEach(b => { b.textContent = meta.label; });
+    $$('[data-rail-form]').forEach(b => { b.textContent = meta.form; });
+    $$('[data-rail-spec]').forEach(b => { b.textContent = meta.spec; });
+    const limit = $('[data-body-limit]');
+    if (limit) limit.textContent = `${meta.label}建议${meta.spec.split(' · ')[0].replace('正文 ', '')}`;
+    document.title = `${meta.label}创作 — 草场 · AI 创作中心 原型`;
+  }
+  if (topic) {
+    const field = $('#article-topic');
+    if (field) field.value = topic;
+    /* 小红书专属创作台的自定义选题同步预填 */
+    const xhsField = $('#xhs-c-title');
+    if (xhsField) xhsField.value = topic;
+  }
+  resetStages($('[data-view="article"]'));
+  resetStages($('[data-view="video"]'));
+  setRunIdle();
+}
+$$('[data-platform]').forEach(card => card.addEventListener('click', () => {
+  applyCreationContext(card.dataset.platform);
+  showView(card.dataset.target);
+  if (card.dataset.target === 'xhs') xhsGoStep('pick');
+}));
+/* 继续创作：直接跳到项目当前所处的阶段 */
+$$('[data-resume]').forEach(b => b.addEventListener('click', () => {
+  const view = b.dataset.resume;
+  if (view === 'xhs') { showView('xhs'); xhsGoStep(b.dataset.resumeStage || 'gen'); return; }
+  const section = $(`[data-view="${view}"]`);
+  resetStages(section);
+  gotoStage(section, b.dataset.resumeStage);
+  showView(view);
+}));
+
+/* ===== 阶段推进（图文/视频共用） ===== */
+const STEP_ORDER = { article: ['topic', 'titles', 'outline', 'content', 'check'], video: ['upload', 'storyboard', 'generate', 'compose'] };
+function resetStages(section) {
+  if (!section) return;
+  const order = STEP_ORDER[section.dataset.view] || [];
+  section.querySelectorAll('[data-stage]').forEach(s => { s.hidden = s.dataset.stage !== order[0]; });
+  updateSteps(section, order[0]);
+}
+function updateSteps(section, active) {
+  const order = STEP_ORDER[section.dataset.view] || [];
+  const index = order.indexOf(active);
+  $$('.steps-bar [data-step]', section).forEach(btn => {
+    const i = order.indexOf(btn.dataset.step);
+    btn.classList.toggle('step-active', i === index);
+    btn.classList.toggle('step-done', i >= 0 && i < index);
+    /* 未到达的步骤不提供跳转，避免跳到还没产出内容的阶段 */
+    btn.disabled = i > index;
+    btn.setAttribute('aria-current', i === index ? 'step' : 'false');
+  });
+}
+function gotoStage(section, stage) {
+  $$('[data-stage]', section).forEach(s => { s.hidden = s.dataset.stage !== stage; });
+  updateSteps(section, stage);
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$$('[data-prev-stage]').forEach(b => b.addEventListener('click', () => {
+  const section = b.closest('.view');
+  const order = STEP_ORDER[section.dataset.view] || [];
+  const current = $('[data-stage]:not([hidden])', section)?.dataset.stage;
+  const prev = order[order.indexOf(current) - 1];
+  if (prev) gotoStage(section, prev);
+}));
+/* 步骤条点击回跳到已完成步骤 */
+$$('.steps-bar [data-step]').forEach(btn => btn.addEventListener('click', () => {
+  if (btn.disabled) return;
+  gotoStage(btn.closest('.view'), btn.dataset.step);
+}));
+
+/* ===== 右键上下文栏：运行与费用演示 ===== */
+const runBox     = $('[data-view="article"] [data-rail-run]');
+const runLabel   = $('[data-view="article"] [data-run-label]');
+const runMeter   = $('[data-view="article"] [data-run-meter]');
+const runNote    = $('[data-view="article"] [data-run-note]');
+const runError   = $('[data-view="article"] [data-run-error]');
+const railCost   = $('[data-rail-cost]');
+let runTimer = null;
+
+function setRunIdle(label = '等待开始', note = '生成成功后扣费；失败不扣。', cost = '1 次（生成标题）') {
+  clearInterval(runTimer);
+  runBox.dataset.state = 'idle';
+  runLabel.textContent = label;
+  runNote.textContent = note;
+  runBox.parentElement.querySelector('.rail-meter').hidden = true;
+  runMeter.style.width = '0%';
+  runError.hidden = true;
+  if (railCost) railCost.textContent = cost;
+}
+function runGeneration(nextStage, costLabel, onDone) {
+  const copy = STEP_COPY[nextStage] || { run: '正在生成', done: '已完成', seconds: 8 };
+  const insufficient = $('#demo-low-credits')?.checked;
+  runError.hidden = true;
+  if (insufficient) {
+    runBox.dataset.state = 'idle';
+    runLabel.textContent = '积分不足';
+    runNote.textContent = '本次需要 ' + costLabel.replace(/（.*）/, '') + '，当前余额不足。';
+    runBox.parentElement.querySelector('.rail-meter').hidden = true;
+    runError.hidden = false;
+    runError.textContent = '余额不足，生成未开始，也未扣费。充值后可直接重试。';
+    return false;
+  }
+  runBox.dataset.state = 'running';
+  runLabel.textContent = copy.run;
+  runNote.textContent = `预计 ${copy.seconds} 秒 · 生成成功后扣费`;
+  const meterWrap = runBox.parentElement.querySelector('.rail-meter');
+  meterWrap.hidden = false;
+  if (railCost) railCost.textContent = costLabel;
+  let progress = 0;
+  clearInterval(runTimer);
+  runTimer = setInterval(() => {
+    progress = Math.min(100, progress + 12);
+    runMeter.style.width = progress + '%';
+    if (progress >= 100) {
+      clearInterval(runTimer);
+      runBox.dataset.state = 'done';
+      runLabel.textContent = copy.done;
+      runNote.textContent = `已扣 ${costLabel.split('（')[0].trim()} · 失败不扣费`;
+      if (onDone) onDone();
+    }
+  }, 260);
+  return true;
+}
+
+/* ===== 生成按钮：推进步骤 + 演示运行状态 ===== */
+$$('[data-generate]').forEach(btn => btn.addEventListener('click', () => {
+  const section = btn.closest('.view');
+  const nextStage = btn.dataset.generate;
+  const isSameStage = nextStage === $('[data-stage]:not([hidden])', section)?.dataset.stage;
+  const copy = STEP_COPY[nextStage] || {};
+  const ok = runGeneration(nextStage, `${btn.dataset.cost || 1} 次（${copy.run ? copy.run.replace('正在', '') : '生成'}）`, () => {
+    if (!isSameStage) gotoStage(section, nextStage);
+  });
+  if (!ok) btn.disabled = false;
+}));
+/* Ctrl + Enter 在主题输入里直接生成标题 */
+$('#article-topic')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    $('[data-generate="titles"]')?.click();
+  }
+});
+
+/* ===== 正文实时计数 ===== */
+const bodyField = $('[data-body-length]');
+const bodyCount = $('[data-body-count]');
+if (bodyField && bodyCount) {
+  const update = () => { bodyCount.textContent = String(bodyField.value.trim().length); };
+  bodyField.addEventListener('input', update);
+  update();
+}
+
+/* ===== 热点灵感：切榜单有真实数据联动，并覆盖加载/空/错三态 ===== */
+const HOT_DATA = {
+  weibo: { label: '微博', items: [
+    '周末城市漫步路线合集', '一人食晚餐怎么吃得讲究', '秋季通勤穿搭灵感', '第一次露营要准备什么',
+    'citywalk 拍照点位分享', '城市里的小众书店', '通勤路上听什么播客', '周末两天一夜怎么安排',
+  ] },
+  zhihu: { label: '知乎', items: [
+    '长期独居如何保持生活秩序', '为什么年轻人开始喜欢城市漫步', '一个人旅行最实用的装备清单',
+    '如何拍出有电影感的街景', '副业做自媒体半年复盘', '如何高效读完一本书',
+  ] },
+  douyin: { label: '抖音', items: [
+    '三分钟看完本地漫游路线', '跟着本地人逛老城区', '下班后两小时能去哪',
+    '一个人的周末怎么过', '城市落日打卡地图', '这条路线真的没人',
+  ] },
+  baidu: { label: '百度', items: [
+    '城市漫步路线推荐', '周末去哪儿玩', '本地美食攻略', '免费景点大全',
+    '亲子出游好去处', '秋季旅游目的地排行',
+  ] },
+};
+const PREVIEW_COUNT = 4;
+const hotRoot    = $('[data-hot-root]');
+const hotTabs    = $('[data-hot-tabs]');
+const hotList    = $('[data-hot-list]');
+const hotExpand  = $('[data-hot-expand]');
+const hotEmpty   = $('[data-hot-empty]');
+const hotError   = $('[data-hot-error]');
+const hotLoading = $('[data-hot-loading]');
+const hotUpdated = $('[data-hot-updated]');
+const hotContent = $('[data-hot-content]');
+let hotPlatform = 'weibo';
+let hotShowAll = false;
+
+function renderHotTabs() {
+  hotTabs.innerHTML = '';
+  Object.entries(HOT_DATA).forEach(([key, group]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.role = 'tab';
+    btn.dataset.hotTab = key;
+    btn.textContent = group.label;
+    btn.setAttribute('aria-selected', String(key === hotPlatform));
+    hotTabs.appendChild(btn);
+  });
+}
+function hotValue(rank) {
+  const base = [482, 356, 291, 203, 168, 142, 118, 96, 74, 62];
+  return `${base[rank] ?? 40}万`;
+}
+function renderHotList() {
+  const group = HOT_DATA[hotPlatform];
+  const demoEmpty = $('#demo-hot-empty')?.checked;
+  const items = demoEmpty ? [] : group.items;
+  hotShowAll = hotShowAll || items.length <= PREVIEW_COUNT;
+  const visible = hotShowAll ? items : items.slice(0, PREVIEW_COUNT);
+  hotList.innerHTML = '';
+  visible.forEach((title, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="workspace-hot-rank gl-num">${i + 1}</span>
+      <div class="workspace-hot-content"><p></p><span class="workspace-hot-meta"></span></div>
+      <button class="gl-btn-secondary" type="button">去创作</button>`;
+    $('p', li).textContent = title;
+    $('.workspace-hot-meta', li).textContent = `${group.label} · 热度 ${hotValue(i)}`;
+    const go = $('button', li);
+    go.setAttribute('aria-label', `用「${title}」创作`);
+    go.addEventListener('click', () => {
+      applyCreationContext('xiaohongshu', title);
+      showView('xhs');
+      xhsGoStep('pick');
+    });
+    hotList.appendChild(li);
+  });
+  hotEmpty.hidden = items.length > 0;
+  hotExpand.hidden = items.length <= PREVIEW_COUNT;
+  hotExpand.textContent = hotShowAll ? '收起热点' : `展开全部 ${items.length} 条热点`;
+  hotExpand.setAttribute('aria-expanded', String(hotShowAll));
+}
+hotTabs.addEventListener('click', e => {
+  const btn = e.target.closest('[data-hot-tab]');
+  if (!btn) return;
+  hotPlatform = btn.dataset.hotTab;
+  hotShowAll = false;
+  hotError.hidden = true;
+  renderHotTabs();
+  renderHotList();
+});
+hotExpand.addEventListener('click', () => { hotShowAll = !hotShowAll; renderHotList(); });
+$('[data-hot-refresh]').addEventListener('click', e => {
+  const btn = e.currentTarget;
+  const fail = $('#demo-hot-error')?.checked;
+  btn.disabled = true;
+  btn.textContent = '刷新中…';
+  hotRoot.setAttribute('aria-busy', 'true');
+  hotLoading.hidden = false;
+  hotError.hidden = true;
+  hotContent.hidden = true;
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.textContent = '刷新热点';
+    hotRoot.setAttribute('aria-busy', 'false');
+    hotLoading.hidden = true;
+    hotContent.hidden = false;
+    if (fail) {
+      hotError.hidden = false;
+      hotError.textContent = '热点更新失败，保留上次结果。榜单接口返回 503，请稍后重试刷新。';
+      hotUpdated.textContent = '更新失败 · 显示的是 10 分钟前的结果';
+    } else {
+      hotUpdated.textContent = '更新于刚刚';
+      renderHotList();
+    }
+  }, 900);
+});
+renderHotTabs();
+renderHotList();
+
+/* ===== 通用交互 ===== */
+$$('.option-item').forEach(el => el.addEventListener('click', () => {
+  el.parentElement.querySelectorAll('.option-item').forEach(o => o.setAttribute('aria-pressed', 'false'));
+  el.setAttribute('aria-pressed', 'true');
+}));
+$$('.chip').forEach(el => el.addEventListener('click', () => {
+  /* data-sync="tone" 的 chip 组与上下文栏下拉是同一个参数，保持单选；其余 chip 可多选 */
+  if (el.parentElement.hasAttribute('data-sync')) {
+    el.parentElement.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    el.setAttribute('aria-pressed', 'true');
+    const sel = $('[data-rail-tone]');
+    if (sel) sel.value = el.textContent.trim();
+  } else {
+    el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true');
+  }
+}));
+$('[data-rail-tone]')?.addEventListener('change', e => {
+  $$('[data-sync="tone"] .chip').forEach(c => c.setAttribute('aria-pressed', String(c.textContent.trim() === e.target.value)));
+});
+$$('.tab-row button').forEach(b => b.addEventListener('click', () => {
+  b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', 'false'));
+  b.setAttribute('aria-selected', 'true');
+}));
+
+/* ===== 演示态开关 ===== */
+$('#demo-hot-error').addEventListener('change', e => { if (!e.target.checked) { hotError.hidden = true; hotUpdated.textContent = '更新于 10 分钟前'; } });
+$('#demo-hot-empty').addEventListener('change', renderHotList);
+$('#demo-projects-empty').addEventListener('change', e => {
+  $$('[data-project-list]').forEach(n => { n.hidden = e.target.checked; });
+  $$('[data-project-empty]').forEach(n => { n.hidden = !e.target.checked; });
+});
+$('#demo-low-credits').addEventListener('change', e => {
+  const v = e.target.checked ? '0' : '12';
+  $$('[data-credits]').forEach(n => { n.textContent = v; });
+  if (!e.target.checked) setRunIdle();
+});
+$$('[data-scroll]').forEach(b => b.addEventListener('click', () => {
+  $('#' + b.dataset.scroll)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
+
+/* ===== 原型说明条折叠 ===== */
+const protoToggle = $('#proto-note-toggle');
+protoToggle.addEventListener('click', () => {
+  const body = $('#proto-note-body');
+  const open = body.hidden;
+  body.hidden = !open;
+  protoToggle.setAttribute('aria-expanded', String(open));
+  protoToggle.textContent = open ? '收起说明' : '展开说明';
+  syncStickyTop();
+});
+
+/* ===== 主题切换（写入 localStorage，跨标签页同步） ===== */
+$('#theme-toggle').addEventListener('click', () => {
+  const html = document.documentElement;
+  html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('proto-theme', html.dataset.theme); } catch (e) { /* 忽略 */ }
+});
+window.addEventListener('storage', e => {
+  if (e.key === 'proto-theme' && (e.newValue === 'light' || e.newValue === 'dark')) {
+    document.documentElement.dataset.theme = e.newValue;
+  }
+});
+
+/* ===== 小红书创作台：步骤 / 配置 / 生成 / 预览同步 ===== */
+const XHS_STEP_ORDER = ['pick', 'gen', 'proof', 'publish'];
+function xhsGoStep(step) {
+  const box = $('[data-view="xhs"]');
+  if (!box) return;
+  $$('[data-xview]', box).forEach(v => { v.hidden = v.dataset.xview !== step; });
+  $$('[data-xstep]', box).forEach(btn => {
+    const i = XHS_STEP_ORDER.indexOf(btn.dataset.xstep);
+    const cur = XHS_STEP_ORDER.indexOf(step);
+    btn.classList.toggle('step-active', i === cur);
+    btn.classList.toggle('step-done', i >= 0 && i < cur);
+    btn.setAttribute('aria-current', i === cur ? 'step' : 'false');
+  });
+  const stage = $('.studio-stage', box);
+  if (stage && stage.getBoundingClientRect().top < 0) $('.steps-bar', box)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$$('[data-xstep]').forEach(btn => btn.addEventListener('click', () => xhsGoStep(btn.dataset.xstep)));
+
+/* 赛道多选；语气（data-single 容器）单选 */
+$$('[data-view="xhs"] .schip').forEach(el => el.addEventListener('click', () => {
+  const single = el.parentElement.hasAttribute('data-single');
+  if (single) el.parentElement.querySelectorAll('.schip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+  el.setAttribute('aria-pressed', single ? 'true' : String(el.getAttribute('aria-pressed') !== 'true'));
+}));
+$$('[data-view="xhs"] .seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  b.setAttribute('aria-pressed', 'true');
+}));
+
+/* 滑杆读数 */
+const xhsLen = $('#xhs-len'), xhsLenVal = $('#xhs-len-val');
+xhsLen?.addEventListener('input', () => { xhsLenVal.textContent = xhsLen.value + ' 字'; });
+const xhsEmo = $('#xhs-emo'), xhsEmoVal = $('#xhs-emo-val');
+const XHS_EMO_TXT = ['无', '极少', '偏少', '适中', '偏多', '密集'];
+xhsEmo?.addEventListener('input', () => { xhsEmoVal.textContent = XHS_EMO_TXT[xhsEmo.value]; });
+
+/* 关键词热度柱（静态演示数据） */
+(() => {
+  const tv = [[38, 30], [45, 34], [42, 31], [58, 39], [66, 43], [61, 41], [84, 46]];
+  const days = ['一', '二', '三', '四', '五', '六', '日'];
+  const peak = tv.reduce((m, v, i) => (v[0] > tv[m][0] ? i : m), 0);
+  const bars = $('#xhs-trend'), xs = $('#xhs-trend-x');
+  if (!bars || !xs) return;
+  bars.innerHTML = tv.map(([a, b]) => `<span class="trend-col"><i class="a" style="height:${a}%"></i><i class="b" style="height:${b}%"></i></span>`).join('');
+  xs.innerHTML = days.map((d, i) => `<span class="${i === peak ? 'pk' : ''}">${d}</span>`).join('');
+})();
+
+/* 预览同步：正文 / 标签 → 手机预览与计数 */
+const xhsBody = $('#xhs-body');
+let xhsCurTitle = '';
+function xhsTagList() { return $$('[data-view="xhs"] #xhs-tags .stag:not(.add)').map(t => t.firstChild.textContent.trim()); }
+function xhsSync() {
+  if (!xhsBody) return;
+  const phBody = $('#xhs-ph-body'), phTags = $('#xhs-ph-tags');
+  if (phBody) phBody.textContent = xhsBody.value;
+  if (phTags) phTags.textContent = xhsTagList().join(' ');
+  const n = xhsBody.value.replace(/\s/g, '').length;
+  const cnt = $('#xhs-cnt'); if (cnt) cnt.textContent = String(n);
+  const para = $('#xhs-para'); if (para) para.textContent = String(Math.max(1, xhsBody.value.split(/\n\s*\n/).filter(p => p.trim()).length));
+  const proof = $('#xhs-proof-cnt'); if (proof) proof.textContent = n + ' 字';
+}
+xhsBody?.addEventListener('input', xhsSync);
+
+/* 标题候选：选用后同步预览与指数 */
+$$('[data-view="xhs"] .tit').forEach(t => t.addEventListener('click', () => {
+  $$('[data-view="xhs"] .tit').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  t.setAttribute('aria-pressed', 'true');
+  xhsCurTitle = t.querySelector('.tit-tx').textContent;
+  const phTitle = $('#xhs-ph-title');
+  if (phTitle) phTitle.textContent = xhsCurTitle;
+  xhsRing(Math.round(+t.dataset.score * 0.94));
+  xhsToast('已切换标题 · 爆款分 ' + t.dataset.score);
+}));
+
+/* 话题标签：删 / 加 */
+$('[data-view="xhs"] #xhs-tags')?.addEventListener('click', e => {
+  const x = e.target.closest('[data-tag-x]');
+  if (x) { x.closest('.stag').remove(); xhsSync(); return; }
+  const add = e.target.closest('.stag.add');
+  if (add) {
+    const name = window.prompt('添加话题标签（不含 #）');
+    if (name && name.trim()) {
+      const tag = document.createElement('span');
+      tag.className = 'stag';
+      tag.textContent = '#' + name.trim();
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.dataset.tagX = '';
+      del.setAttribute('aria-label', '删除标签 ' + tag.textContent);
+      del.textContent = '×';
+      tag.appendChild(del);
+      add.insertAdjacentElement('beforebegin', tag);
+      xhsSync();
+    }
+  }
+});
+
+/* 爆款指数环 */
+let xhsRingTimer = null;
+function xhsRing(to) {
+  const arc = $('#xhs-ring-arc'), num = $('#xhs-ring-n');
+  if (!arc || !num) return;
+  arc.style.strokeDashoffset = String(232.5 * (1 - to / 100));
+  clearInterval(xhsRingTimer);
+  let cur = 0;
+  xhsRingTimer = setInterval(() => {
+    cur += (to - cur) * 0.14;
+    if (Math.abs(to - cur) < 0.4) { cur = to; clearInterval(xhsRingTimer); }
+    num.textContent = String(Math.round(cur));
+  }, 22);
+}
+
+/* 生成（演示：短暂加载后进入生成步；积分不足演示态会拦截） */
+let xhsBusy = false;
+function xhsGenerate() {
+  if (xhsBusy) return;
+  if ($('#demo-low-credits')?.checked) { xhsToast('积分不足，生成未开始，也未扣费。充值后可重试。'); return; }
+  xhsBusy = true;
+  const btn = $('#xhs-gen');
+  const old = btn.innerHTML;
+  btn.disabled = true;
+  btn.textContent = '生成中…';
+  if (xhsBody) xhsBody.style.opacity = '0.45';
+  setTimeout(() => {
+    if (xhsBody) xhsBody.style.opacity = '';
+    btn.disabled = false;
+    btn.innerHTML = old;
+    xhsBusy = false;
+    xhsGoStep('gen');
+    xhsSync();
+    xhsRing(94);
+    $$('[data-view="xhs"] .bfill').forEach(f => { f.style.width = f.dataset.w + '%'; });
+    xhsToast('已生成新内容 · 合规检测通过');
+  }, 1100);
+}
+$('#xhs-gen')?.addEventListener('click', xhsGenerate);
+$('#xhs-regen')?.addEventListener('click', xhsGenerate);
+$('#xhs-titles-more')?.addEventListener('click', () => xhsToast('已换一批候选标题'));
+
+/* 自定义选题 / 热榜选题 */
+$('#xhs-c-brief')?.addEventListener('input', e => { $('#xhs-brief-n').textContent = String(e.target.value.trim().length); });
+$('#xhs-c-use')?.addEventListener('click', () => {
+  const t = $('#xhs-c-title').value.trim();
+  const b = $('#xhs-c-brief').value.trim();
+  if (!t) { xhsToast('请先填写题目'); $('#xhs-c-title').focus(); return; }
+  if (b.length < 10) { xhsToast('内容概要至少 10 字，AI 才能抓到重点'); $('#xhs-c-brief').focus(); return; }
+  xhsGenerate();
+});
+$$('[data-view="xhs"] .topic-cand').forEach(b => b.addEventListener('click', () => {
+  const topic = b.dataset.topic || b.querySelector('.tp-tx')?.textContent || '';
+  $('#xhs-c-title').value = topic;
+  $('#xhs-c-brief').value = '按热榜选题生成：围绕「' + topic + '」写一篇小红书种草笔记，突出本地人视角与免费路线。';
+  $('#xhs-brief-n').textContent = String($('#xhs-c-brief').value.trim().length);
+  xhsGenerate();
+}));
+
+/* 配图信息卡（内容模拟：风格只换配色，与生产「风格 × 布局」正交语义对齐的简化版） */
+const XHS_IMG_STYLES = {
+  fresh:   { bg: 'linear-gradient(150deg,#eef6f2,#dceee5)', t: '#2f4a3d' },
+  warm:    { bg: 'linear-gradient(150deg,#fff3e2,#ffe3c9)', t: '#5a3a22' },
+  cute:    { bg: 'linear-gradient(150deg,#fff2f6,#ffe0ec)', t: '#7a2f4d' },
+  minimal: { bg: 'linear-gradient(150deg,#f7f7f8,#ececef)', t: '#1c1c1f' },
+  retro:   { bg: 'linear-gradient(150deg,#f7ecd8,#e8d5b0)', t: '#4a3722' },
+};
+const XHS_IMG_CARDS = [
+  { k: '封面', t: '周末漫步<br>路线合集', l: ['免费', '5 条'] },
+  { k: '内容', t: '老城区骑楼线', l: ['2 小时', '地铁达'] },
+  { k: '内容', t: '江边日落线', l: ['1.5 小时', '平路'] },
+  { k: '内容', t: '文艺街区线', l: ['书店', '咖啡'] },
+  { k: '内容', t: '装备清单', l: ['必带', '3 样'] },
+  { k: '内容', t: '雨天备选方案', l: ['室内'] },
+  { k: '内容', t: '拍照点位全标注', l: ['出片'] },
+  { k: '结尾', t: '收藏这篇<br>周末直接出发', l: ['备用'] },
+  { k: '结尾', t: '关注我看更多<br>本地路线', l: ['连载'] },
+];
+function xhsRenderCards() {
+  const box = $('#xhs-imgs');
+  if (!box) return;
+  const n = +($('#xhs-img-count')?.value || 6);
+  const st = XHS_IMG_STYLES[$('#xhs-img-style')?.value] || XHS_IMG_STYLES.fresh;
+  box.innerHTML = XHS_IMG_CARDS.slice(0, n).map((c, i) => `
+    <button class="icard" type="button">
+      <span class="icard-art" style="background:${st.bg};color:${st.t}">
+        <span class="icard-no gl-num">${String(i + 1).padStart(2, '0')}</span>
+        <span class="icard-k">${c.k}</span>
+        <span class="icard-t">${c.t}</span>
+        <span class="icard-l">${c.l.map(x => `<span>${x}</span>`).join('')}</span>
+      </span>
+      <span class="icard-bd"><span class="icard-tx">${c.t.replace('<br>', '')}</span><span class="icard-sub">3:4 · 1080×1440</span></span>
+    </button>`).join('');
+}
+$('#xhs-img-style')?.addEventListener('change', () => { xhsRenderCards(); xhsToast('风格已切换 · 渲染规则已更新'); });
+$('#xhs-img-count')?.addEventListener('change', xhsRenderCards);
+let xhsImgBusy = false;
+$('#xhs-img-gen')?.addEventListener('click', () => {
+  if (xhsImgBusy) return;
+  xhsImgBusy = true;
+  const btn = $('#xhs-img-gen');
+  const old = btn.innerHTML;
+  const n = +($('#xhs-img-count')?.value || 6);
+  btn.disabled = true;
+  btn.textContent = '生成中…';
+  $('#xhs-imgs').innerHTML = Array.from({ length: n }, () => '<div class="icard"><div class="icard-art icard-empty">渲染中</div><div class="icard-bd"><span class="icard-tx" style="opacity:.4">信息卡</span></div></div>').join('');
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.innerHTML = old;
+    xhsImgBusy = false;
+    xhsRenderCards();
+    xhsToast('已生成 ' + n + ' 张信息卡 · 首图为系列锚点');
+  }, 1200);
+});
+xhsRenderCards();
+
+/* 校对 / 发布 / 复制导出 / 绑定 */
+$$('[data-view="xhs"] .acct-row').forEach(a => a.addEventListener('click', () => {
+  $$('[data-view="xhs"] .acct-row').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  a.setAttribute('aria-pressed', 'true');
+}));
+$$('[data-view="xhs"] .slot-btn').forEach(a => a.addEventListener('click', () => {
+  $$('[data-view="xhs"] .slot-btn').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  a.setAttribute('aria-pressed', 'true');
+}));
+$('#xhs-adopt')?.addEventListener('click', () => {
+  $$('[data-view="xhs"] .adv-item').forEach(n => n.classList.add('adopted'));
+  xhsToast('已采纳全部优化建议');
+});
+function xhsCopyAll(quiet) {
+  const t = xhsCurTitle || $('#xhs-ph-title')?.textContent || '';
+  const txt = t + '\n\n' + (xhsBody?.value || '') + '\n\n' + xhsTagList().join(' ');
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => { });
+  if (!quiet) xhsToast('已复制标题 + 正文 + 标签');
+}
+$$('[data-xhs-copy]').forEach(b => b.addEventListener('click', () => xhsCopyAll(false)));
+$$('[data-xhs-export]').forEach(b => b.addEventListener('click', () => {
+  xhsCopyAll(true);
+  xhsToast('草稿已导出，可在小红书 App 内按序上传发布');
+}));
+$$('[data-xhs-save]').forEach(b => b.addEventListener('click', () => xhsToast('已存为草稿')));
+const xhsLink = $('#xhs-note-link');
+xhsLink?.addEventListener('input', () => xhsLink.classList.toggle('bad', !!xhsLink.value && !/^https?:\/\//.test(xhsLink.value.trim())));
+$('#xhs-paste')?.addEventListener('click', async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t && /^https?:\/\//.test(t.trim())) { xhsLink.value = t.trim(); xhsToast('已从剪贴板读取链接'); }
+    else xhsToast('剪贴板里没有有效的 http 链接');
+  } catch (err) { xhsToast('无法读取剪贴板，请手动粘贴'); }
+});
+$('#xhs-pub')?.addEventListener('click', () => {
+  const v = xhsLink.value.trim();
+  if (!v) { xhsToast('请先填写笔记链接'); xhsLink.focus(); return; }
+  if (!/^https?:\/\/[^\s]*xiaohongshu\.com\//.test(v)) { xhsLink.classList.add('bad'); xhsToast('链接需为 xiaohongshu.com 下的笔记地址'); return; }
+  const link = $('#xhs-bound-link');
+  link.textContent = v;
+  link.href = v;
+  $('#xhs-bound').hidden = false;
+  xhsToast('已绑定笔记，进入数据追踪');
+});
+
+/* 轻提示 */
+let xhsToastTimer = null;
+function xhsToast(msg) {
+  const el = $('#xhs-toast'), tx = $('#xhs-toast-tx');
+  if (!el || !tx) return;
+  tx.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(xhsToastTimer);
+  xhsToastTimer = setTimeout(() => el.classList.remove('on'), 1900);
+}
+
+/* 首次进入创作台时播放指数动画 */
+let xhsAnimated = false;
+const baseShowView = showView;
+showView = function (name) {
+  baseShowView(name);
+  if (name === 'xhs' && !xhsAnimated) {
+    xhsAnimated = true;
+    setTimeout(() => {
+      xhsRing(94);
+      $$('[data-view="xhs"] .bfill').forEach(f => { f.style.width = f.dataset.w + '%'; });
+    }, 350);
+  }
+};
+
+/* 初始化预览 */
+xhsCurTitle = $('[data-view="xhs"] .tit[aria-pressed="true"] .tit-tx')?.textContent || '';
+xhsSync();
+
+/* ===== 深链初始化：带 #view=… 打开时直接进入对应创作页（xhs 支持 &step=pick/gen/proof/publish） ===== */
+(function initFromHash() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const view = params.get('view');
+  if (!view || !$(`[data-view="${view}"]`)) return;
+  applyCreationContext(params.get('platform'), params.get('topic'));
+  showView(view);
+  if (view === 'xhs') xhsGoStep(params.get('step') || 'pick');
+})();
+</script>
+</body>
+</html>
