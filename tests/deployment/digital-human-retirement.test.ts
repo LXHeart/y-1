@@ -44,6 +44,63 @@ describe('实时数字人客户端退役', () => {
     // 共享入口 spec 断言退役重定向语义，不再引用已消失的 nav-digital-human testid。
     expect(readFileSync('tests/e2e/hypit-entrypoints.spec.ts', 'utf8')).not.toContain('nav-digital-human')
   })
+  it('保留面登记：digital-human|digitalhuman（忽略大小写）恰为 35 处白名单，下划线迁移单独登记为 Flyway 保留史', () => {
+    // 机器校验口径定案（收口审计 2026-10-11）：忽略大小写的 digital-human|digitalhuman 不匹配下划线
+    // 命名，命中集恰为下列 35 处有意保留 = 任务书 34 处保留面 + PersonalDataErasureDigitalHumanIT
+    // （e315e8ad 新增的销户链擦除 IT，验证的是保留下来的 V88/V89 表数据可擦除）。
+    // ls-files -z 输出字面路径，规避 core.quotepath 对 docs/原型 的八进制转义。
+    const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
+    const retained = [
+      // 退役契约锁定与示例夹具
+      'contracts/digital-human.v1.json',
+      'contracts/digital-human.v1.examples.json',
+      // 渲染对比原型小样（2026-10-05，自包含素材与双字体许可）
+      'docs/原型/digital-human-render-comparison.html',
+      'docs/原型/digital-human-render-comparison/README.md',
+      'docs/原型/digital-human-render-comparison/app.js',
+      'docs/原型/digital-human-render-comparison/index.html',
+      'docs/原型/digital-human-render-comparison/style.css',
+      'docs/原型/digital-human-render-comparison/timing.js',
+      'docs/原型/digital-human-render-comparison/assets/DISPLAY-LICENSE.txt',
+      'docs/原型/digital-human-render-comparison/assets/INTER-LICENSE.txt',
+      'docs/原型/digital-human-render-comparison/assets/display.woff2',
+      'docs/原型/digital-human-render-comparison/assets/inter.woff2',
+      'docs/原型/digital-human-render-comparison/assets/nailong.png',
+      'docs/原型/digital-human-render-comparison/assets/portrait.webm',
+      'docs/原型/digital-human-render-comparison/assets/source.json',
+      'docs/原型/digital-human-render-comparison/assets/speech-zh.wav',
+      // Java 侧保留测试：edge 路由封锁/SSE 透传、迁移升级兼容、销户链擦除
+      'platform-java/services/edge-bff/src/test/java/com/grassland/edge/proxy/DigitalHumanRoutesTest.java',
+      'platform-java/services/edge-bff/src/test/java/com/grassland/edge/proxy/DigitalHumanSseProxyIT.java',
+      'platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java',
+      'platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/compliance/PersonalDataErasureDigitalHumanIT.java',
+      // 契约机检门禁与治理台页签族（前端域未列入本次清理范围）
+      'scripts/quality/check-digital-human-contracts.ts',
+      'src/ops/admin/components/DigitalHumanConfigForm.vue',
+      'src/ops/admin/components/DigitalHumanReconcilePanel.vue',
+      'src/ops/admin/components/DigitalHumanSessionTable.vue',
+      'src/ops/admin/composables/useDigitalHumanAdmin.test.ts',
+      'src/ops/admin/composables/useDigitalHumanAdmin.ts',
+      'src/ops/admin/tabs/AdminDigitalHumanPanel.test.ts',
+      'src/ops/admin/tabs/AdminDigitalHumanPanel.vue',
+      // 契约不变量测试、退役门禁本体、e2e 登录 helper、验收夹具
+      'tests/contracts/digital-human.contract.test.ts',
+      'tests/deployment/digital-human-retirement.test.ts',
+      'tests/e2e/fixtures/digital-human.ts',
+      'tests/fixtures/digital-human/performance-cases.json',
+      'tests/fixtures/digital-human/privacy-manifest.json',
+      'tests/fixtures/digital-human/release-evidence.schema.json',
+      'tests/fixtures/digital-human/upgrade-cases.json',
+    ]
+    const matched = tracked.filter(file => /digital-human|digitalhuman/i.test(file))
+    expect([...matched].sort()).toEqual([...retained].sort())
+    // 下划线命名（digital_human）不纳入上述口径：V88/V89 是 Flyway 迁移史基线，
+    // 供 DigitalHumanUpgradeIT 升级兼容与存量库校验和，登记为有意保留、禁止删除。
+    expect(tracked.filter(file => /digital_human/.test(file))).toEqual([
+      'platform-java/services/intelligence-service/src/main/resources/db/migration/V88__digital_human_core.sql',
+      'platform-java/services/intelligence-service/src/main/resources/db/migration/V89__digital_human_media.sql',
+    ])
+  })
   it('CI 不再调度被删除的实时客户端验收', () => {
     const workflow = readFileSync('.github/workflows/ci.yml', 'utf8')
     expect(workflow).not.toContain('ci-e2e-105-all.sh')
