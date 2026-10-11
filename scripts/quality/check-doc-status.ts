@@ -43,9 +43,6 @@ const progress = read('docs/草场开发进度与续接指南.md')
 check(progress.includes('| ~~33~~ | ~~AI capability 语音与语义检索~~'), 'progress guide must mark #33 completed')
 check(!progress.includes('edge-bff 是 WebFlux 透明代理、无 DB'), 'progress guide must describe Edge read-only identity DB access')
 
-const spec = read('docs/superpowers/specs/2026-08-17-document-drift-calibration-design.md')
-check(spec.includes('**状态**：已实施'), 'document drift design must be marked implemented')
-
 const vitest = read('vitest.config.ts')
 for (const [metric, threshold] of Object.entries(status.quality.frontendCoverageThresholds)) {
   check(new RegExp(`${metric}:\\s*${threshold}(?:,|\\n)`).test(vitest), `vitest ${metric} threshold differs from docs/status.yaml`)

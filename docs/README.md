@@ -20,7 +20,6 @@
 | `运维/` | 部署、发布与运营操作指引 | [运维文档索引](运维/README.md)：生产发布与灾备（含 Kafka/Temporal）、本地 Docker、BGM 曲库 |
 | `测试/` | 实测清单、实机验证指引与历史截图 | [测试文档索引](测试/README.md) |
 | `reviews/` | 产品、业务、UI、技术审查与上游研究 | [审查与后续修复索引](reviews/README.md)，含历史画布调研 |
-| `superpowers/` | 工具生成的 plans/specs 历史归档 | [设计与计划对应表](superpowers/README.md)；状态检查仍引用 document-drift-calibration spec |
 | `原型/` | 交互原型 | video-canvas 原型页 |
 | `归档/` | 已合并来源的历史文档 | 合并前需求文档、Java 迁移蓝图、Kafka/Temporal 原方案；均不作为当前实现清单 |
 
