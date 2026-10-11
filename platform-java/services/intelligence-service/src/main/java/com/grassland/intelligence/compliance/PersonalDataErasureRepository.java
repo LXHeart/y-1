@@ -29,9 +29,6 @@ public class PersonalDataErasureRepository {
 	record EraseKind(String kind, String batchSql, String residueSql) {
 	}
 
-	/** C105G-02：远端/本地派生句柄收口钩子（非 SQL 批次；由 Service 委托 DigitalHumanCleanupWorker）。 */
-	static final String DH_REMOTE_CLEANUP_KIND = "dh_remote_cleanup";
-
 	/** dh_asset_attachment 的个人可删范围（K13.5）：素材仍属本人个人库才随注销删；组织/他人素材附件保留。 */
 	static final String DH_ATTACHMENT_PERSONAL = "EXISTS (SELECT 1 FROM content_asset ca"
 			+ " WHERE ca.id = t.asset_id AND ca.owner_account_id = :a AND ca.library_type = 'personal')";
@@ -40,12 +37,9 @@ public class PersonalDataErasureRepository {
 	static final List<EraseKind> KINDS = List.of(
 			// 任务书 #105B C105B-05：数字人域（子先父后：event/transcript/turn 先于 session；
 			// revision 先于 profile；invocation=经济事实脱敏保留不删行，残留口径=未决调用）。
-			// C105G-02：dh_remote_cleanup 必须先于一切 dh 行删除执行（收集易失键依据 DB 行、
-			// 远端句柄登记依据 dh_avatar 行）；F 媒体行并入（attachment 按 K13.5 个人素材 Scope；
-			// recording 先于 session FK）；干净后才允许 dh_cleanup/dh_avatar 行删除——远端未确认不得报 complete。
-			kind(DH_REMOTE_CLEANUP_KIND, "SELECT 1", // 编排钩子：runBatch 拒绝直达，实际推进由 PersonalDataErasureService 委托 worker
-					"SELECT count(*) FROM dh_cleanup WHERE owner_account_id = :a"
-							+ " AND state IN ('pending','deleting','failed')"),
+			// 数字人退役（runtime 已 410）后 dh_* 行删除与经济事实脱敏仍是销户口径的一部分；
+			// C105G-02 的 dh_remote_cleanup 编排钩子随 runtime 与 DigitalHumanCleanupWorker 一并移除：
+			// 远端已无收口对象，dh_cleanup 残留行由本 kind 族的 SQL 批次直接删除（不再阻塞销户）。
 			kind("dh_event",
 					"DELETE FROM dh_event WHERE ctid IN (SELECT ctid FROM dh_event"
 							+ " WHERE owner_account_id = :a LIMIT :n)",
@@ -496,11 +490,6 @@ public class PersonalDataErasureRepository {
 
 	/** 执行一个批次（有界 DELETE/UPDATE）。 */
 	public Mono<Long> runBatch(String resourceKind, String accountId, int limit) {
-		if (DH_REMOTE_CLEANUP_KIND.equals(resourceKind)) {
-			// 编排钩子：实际推进由 PersonalDataErasureService 委托
-			// DigitalHumanCleanupWorker（fail-loud）。
-			return Mono.error(new IllegalStateException("dh_remote_cleanup 不走 SQL 批次"));
-		}
 		EraseKind erase = kindOf(resourceKind);
 		return db.sql(erase.batchSql()).bind("a", accountId).bind("n", Math.max(1, limit)).fetch().rowsUpdated();
 	}
