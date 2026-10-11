@@ -159,21 +159,6 @@
       "responsibility": "Hypit 项目、计划、执行、变体与归档"
     },
     {
-      "id": "legacy-digitalhuman",
-      "packages": [
-        "digitalhuman"
-      ],
-      "allows": [
-        "foundation",
-        "execution",
-        "media",
-        "library",
-        "context",
-        "governance"
-      ],
-      "responsibility": "已下线数字人兼容代码；不作为新功能依赖"
-    },
-    {
       "id": "bootstrap",
       "packages": [
         "",
@@ -189,8 +174,7 @@
         "governance",
         "video",
         "creation",
-        "hypit",
-        "legacy-digitalhuman"
+        "hypit"
       ],
       "responsibility": "应用装配与运行探针"
     }

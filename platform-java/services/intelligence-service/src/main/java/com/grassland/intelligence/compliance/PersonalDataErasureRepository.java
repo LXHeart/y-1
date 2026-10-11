@@ -38,7 +38,7 @@ public class PersonalDataErasureRepository {
 			// 任务书 #105B C105B-05：数字人域（子先父后：event/transcript/turn 先于 session；
 			// revision 先于 profile；invocation=经济事实脱敏保留不删行，残留口径=未决调用）。
 			// 数字人退役（runtime 已 410）后 dh_* 行删除与经济事实脱敏仍是销户口径的一部分；
-			// C105G-02 的 dh_remote_cleanup 编排钩子随 runtime 与 DigitalHumanCleanupWorker 一并移除：
+			// C105G-02 的 dh_remote_cleanup 编排钩子随 runtime 与其清理 worker 一并移除：
 			// 远端已无收口对象，dh_cleanup 残留行由本 kind 族的 SQL 批次直接删除（不再阻塞销户）。
 			kind("dh_event",
 					"DELETE FROM dh_event WHERE ctid IN (SELECT ctid FROM dh_event"

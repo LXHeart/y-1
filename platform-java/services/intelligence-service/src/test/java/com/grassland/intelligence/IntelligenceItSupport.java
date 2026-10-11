@@ -17,7 +17,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.testcontainers.containers.PostgreSQLContainer;
 
@@ -34,20 +33,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * 签断言。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-// 数字人三 worker（任务书 #105fix-1 C105X-01）：IT 全上下文静默（enabled=false——比拉长间隔更确定），
-// 各 IT 直调 scanExpired/advanceDue/reconcilePending；调度真实性由
-// DigitalHumanWorkerSchedulingIT
-// 用子类 @TestPropertySource 内联覆盖 enabled=true 自证。三键必须放在 @TestPropertySource 层而非
-// 下方 @DynamicPropertySource：Spring 7.0.8 里 Dynamic Test Properties 恒高于内联属性且同名
-// key
-// 后写者胜（基类方法最后执行），内联覆盖打不过它；而 @TestPropertySource 内联层的子类覆盖是
-// 文档化语义。
-@TestPropertySource(properties = {"digital-human.reaper.enabled=false", "digital-human.cleanup.enabled=false",
-		"digital-human.reconcile.enabled=false",
-		// 任务书 105-fix-2 §11 卡 C-03 步骤1 / §6.8：新增晋升 worker 在 IT 全上下文默认静默——
-		// 防止其它 IT 的 queued/preparing 残留行被新调度污染；调度真实性由 DigitalHumanWorkerSchedulingIT
-		// 与 DigitalHumanPromotionIT 所属调度用例用 @TestPropertySource 内联覆盖 enabled=true 自证。
-		"digital-human.promotion.enabled=false"})
 public abstract class IntelligenceItSupport {
 
 	// max_connections 提到 500（镜像默认 100）：本套件 50+ 个 IT 类、按配置差异缓存出
