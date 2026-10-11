@@ -103,7 +103,8 @@ class SpeechTranscriptionServiceTest {
         when(mediaReferences.findById(mediaId)).thenReturn(Mono.just(media));
         when(storageProvider.getIfAvailable()).thenReturn(storage);
         when(storage.getObject(media.objectKey())).thenReturn(WAV.clone());
-        when(durationProbe.probe(any(byte[].class))).thenReturn(12_000L);
+        when(durationProbe.probeAndNormalize(any(byte[].class), any()))
+                .thenReturn(AudioDurationProbe.ProbedAudio.untouched(12_000L, WAV.clone()));
         when(transcriptions.createProcessing(any())).thenAnswer(invocation ->
                 Mono.just(invocation.getArgument(0, SpeechTranscription.class)));
         when(executions.prepareExecution(

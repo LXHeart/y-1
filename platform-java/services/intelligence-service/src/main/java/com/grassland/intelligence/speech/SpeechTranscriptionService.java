@@ -109,11 +109,16 @@ public final class SpeechTranscriptionService {
 					|| !media.checksum().equals(MediaChecksums.sha256(bytes))) {
 				throw new IntelligenceException(404, "语音音频不存在");
 			}
-			long durationMs = durationProbe.probe(bytes);
+			AudioDurationProbe.ProbedAudio probed = durationProbe.probeAndNormalize(bytes, media.mimeType());
+			long durationMs = probed.durationMs();
 			if (durationMs > MAX_DURATION_MS) {
 				throw new IllegalArgumentException("语音音频时长不得超过 15 分钟");
 			}
-			return new AudioInput(bytes, durationMs, media.checksum(), media.mimeType());
+			// probed.audio()/mimeType()：浏览器现场录音会无损换容器为供应商普遍接受的
+			// ogg/aac 并补齐容器时长（MiniMax 拒收 webm 与 duration N/A，错误码 2013）；
+			// 原始字节仍以 MinIO 存档为准。
+			return new AudioInput(probed.audio(), durationMs, media.checksum(),
+					probed.mimeType() != null ? probed.mimeType() : media.mimeType());
 		}).subscribeOn(Schedulers.boundedElastic()).onErrorMap(error -> sanitizeStorageError(error));
 	}
 

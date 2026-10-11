@@ -119,7 +119,8 @@ class SpeechTranscriptionControllerIT extends IntelligenceItSupport {
         db.sql("DELETE FROM media_reference WHERE purpose IN ('speech_audio','user_upload')").then().block();
         seedVoiceModel("sandbox");
         when(storage.getObject(anyString())).thenReturn(WAV.clone());
-        when(durationProbe.probe(any(byte[].class))).thenReturn(12_000L);
+        when(durationProbe.probeAndNormalize(any(byte[].class), any()))
+                .thenReturn(AudioDurationProbe.ProbedAudio.untouched(12_000L, WAV.clone()));
     }
 
     @Test
@@ -217,7 +218,8 @@ class SpeechTranscriptionControllerIT extends IntelligenceItSupport {
     @Test
     void serverProbedDurationOverFifteenMinutesIsRejected() {
         UUID mediaId = activeSpeechMedia(OWNER);
-        when(durationProbe.probe(any(byte[].class))).thenReturn(900_001L);
+        when(durationProbe.probeAndNormalize(any(byte[].class), any()))
+                .thenReturn(AudioDurationProbe.ProbedAudio.untouched(900_001L, WAV.clone()));
 
         post(OWNER, mediaId, "en-US").expectStatus().isBadRequest();
         assertThat(count("speech_transcription")).isZero();

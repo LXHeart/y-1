@@ -8,6 +8,8 @@ import com.grassland.intelligence.security.IntelligenceException;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.TimeoutException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
@@ -19,6 +21,8 @@ import reactor.core.scheduler.Schedulers;
 /** OpenAI-compatible multipart speech transcription adapter. */
 @Component
 public final class OpenAiCompatibleSpeechRecognitionProvider implements SpeechRecognitionProvider {
+
+	private static final Logger logger = LoggerFactory.getLogger(OpenAiCompatibleSpeechRecognitionProvider.class);
 
 	private static final String PROVIDER = "openai-compatible";
 
@@ -98,7 +102,15 @@ public final class OpenAiCompatibleSpeechRecognitionProvider implements SpeechRe
 					.exchangeToMono(response -> response.statusCode().is2xxSuccessful()
 							? response.bodyToMono(String.class).switchIfEmpty(Mono.error(invalidResponse()))
 									.map(this::parseJson).map(root -> parse(root, command))
-							: response.releaseBody().then(Mono.error(providerFailure())))
+							// 非 2xx 时记录上游状态与有界响应体片段再 sanitize——
+							// 401/429/400 对用户都是同一句「调用失败」，排障必须能区分。
+							: response.bodyToMono(String.class).defaultIfEmpty("").map(errorBody -> {
+								logger.warn(
+										"STT provider non-2xx: provider={} model={} status={} body={}",
+										invocation.provider(), invocation.model(), response.statusCode(),
+										errorBody.length() > 300 ? errorBody.substring(0, 300) + "…" : errorBody);
+								throw providerFailure();
+							}))
 					.timeout(properties.requestTimeout());
 		}).subscribeOn(Schedulers.boundedElastic())
 				.onErrorMap(OpenAiCompatibleSpeechRecognitionProvider::sanitizeError);
