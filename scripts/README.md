@@ -7,12 +7,12 @@
 | `ci-e2e.sh`、`ci-image-security.sh` | CI 浏览器集成测试和镜像检查 |
 | `e2e-auth-seed.ts`、`e2e-seed.ts` | E2E 账号与业务夹具，优先使用 `npm run e2e:seed:auth`、`npm run e2e:seed` |
 | `production-*.sh`、`backup-restore-drill.sh` | 发布、冒烟、灰度和灾备演练 |
-| `validate-*.sh` | 对应部署、凭据、镜像、可观测性及视频演练的校验 |
+| `validate-*.sh`、`validate-database-access.mjs` | 对应部署、凭据（含数据库访问凭据分离）、镜像、可观测性及视频演练的校验 |
 | `create-credential-rotation-evidence.sh`、`materialize-production-secrets.sh`、`rotate-identity-keys.sh` | 凭据管理与轮换支持 |
 | `local-observability-smoke.sh`、`local-otel-trace-smoke.sh` | 本地可观测性验证 |
 | `video-*-drill.sh` | 视频回调和归档对账演练 |
 | `lib/` | 数据库、环境变量和 Java 运行时共享工具 |
-| `quality/`、`check-file-size.mjs` | 文档状态、链接与索引、变更覆盖率和视图体积门禁 |
+| `quality/`、`check-file-size.mjs` | 文档状态、链接与索引、变更覆盖率、视图体积与数据库访问契约门禁 |
 | `security/` | 已跟踪文件的密钥扫描 |
 | `acceptance/` | 需保存的手工浏览器验收、截图与配套造数脚本 |
 | `local/` | 原根目录 `smoke-*`、`snap-*`、`verify-*` 等本机脚本；Git 忽略 |
