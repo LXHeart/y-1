@@ -15,6 +15,25 @@ describe('实时数字人客户端退役', () => {
       expect(String((error as { stderr: Buffer }).stderr)).toContain('已退役')
     }
   })
+  it('清理登记：已收口各域的退役路径不再被 git 跟踪', () => {
+    const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean)
+    const retired = [
+      // 部署物料与 Python 服务域（8e95d148）：deploy/digital-human/ 与 platform-realtime/digital-human/ 整目录删除
+      'deploy/digital-human/',
+      'platform-realtime/digital-human/',
+      // Java 包域（c9f59217）：intelligence digitalhuman 主包/测试包，及随唯一生产调用方退役的实时账本测试
+      'platform-java/services/intelligence-service/src/main/java/com/grassland/intelligence/digitalhuman/',
+      'platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/',
+      'platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/ai/run/AiRealtimePreparationTest.java',
+      // e2e 域（53f19bb1）：生命周期/治理 spec 与 fix2 会话夹具
+      'tests/e2e/digital-human-lifecycle.spec.ts',
+      'tests/e2e/digital-human-governance.spec.ts',
+      'tests/e2e/fixtures/digital-human-fix2.compose.yml',
+      'tests/e2e/fixtures/digital-human-session-recovery.ts',
+    ]
+    const leaked = tracked.filter(file => retired.some(prefix => file === prefix || file.startsWith(prefix)))
+    expect(leaked).toEqual([])
+  })
   it('CI 不再调度被删除的实时客户端验收', () => {
     const workflow = readFileSync('.github/workflows/ci.yml', 'utf8')
     expect(workflow).not.toContain('ci-e2e-105-all.sh')
