@@ -347,6 +347,12 @@ components:
 | `info` / `info-surface` | `--color-info` / `--surface-info` | `#245cb3` / `#edf3ff` | `#60a5fa` / `#19273e` |
 | `overlay` | `--color-overlay` | `rgba(13, 37, 61, 0.32)` | `rgba(7, 9, 16, 0.75)` |
 | `media-backdrop` / `media-ink` | `--color-media-backdrop` / `--color-media-ink` | `#111111` / `#ffffff` | 同亮色 |
+| `xhs-phone`（固定浅色组） | `--xhs-phone-bg` / `-surface` / `-text` / `-text-secondary` / `-border` / `-muted` / `-accent` | `#ffffff` / `#f6f9fc` / `#0d253d` / `#273951` / `#dde4ee` / `#5f6f84` / `#2e6be6` | 同亮色 |
+| `zhihu-paper`（固定浅色组） | `--zhihu-paper-bg` / `-surface` / `-text` / `-text-secondary` / `-border` / `-muted` / `-accent` / `-accent-strong` | `#f7f5f0` / `#efece4` / `#24272e` / `#4d515a` / `#ddd8cc` / `#83868d` / `#a63a1d` / `#d9482f` | 同亮色 |
+
+`--xhs-phone-*` 是小红书创作台手机预览的固定浅色 token：预览媒体画布不随主题（与 `--color-media-canvas` 同策略），亮暗同值；`--xhs-phone-accent` 为固定浅色底上可读的话题标签蓝。
+
+`--zhihu-paper-*` 是知乎创作台稿纸（正文编辑/页面预览）的固定浅色 token：稿纸=媒体画布不随主题（与 `--xhs-phone-*` 同策略），亮暗同值；`--zhihu-paper-accent` 为纸面上文字安全的朱红（≥4.5:1），`-accent-strong` 仅作装饰线，不承载文字。
 
 **实现约束：** 表中为目标映射，不保证当前 `src/style.css` 已具备全部变量。新增/改值时在 `:root`（暗）与 `[data-theme="light"]`（亮）成对实现；组件只消费 `var(--token)`。亮暗切换跟随 `useThemeStore`，不得在页面自建主题存储。更改共享语义色时同时检查治理台映射。
 
@@ -413,6 +419,10 @@ components:
 | `--icon-size` / `--avatar-size` | 20 / 36px | 默认图标 / 头像；头像尺寸不代表点击热区 |
 | `--focus-width` / `--focus-offset` | 2 / 2px | 可见焦点轮廓与偏移 |
 | `--border-width` / `--workflow-track-height` | 1 / 4px | 分隔线 / 阶段线 |
+| `--xhs-rail-left` | 288px | 小红书创作台左栏（创作配置）宽；≤1339px 三栏回落单栏 |
+| `--xhs-rail-right` | 300px | 小红书创作台右栏（手机预览）宽 |
+| `--zhihu-rail-left` | 300px | 知乎创作台左栏（选题台）宽；≤1339px 三栏回落单栏 |
+| `--zhihu-rail-right` | 336px | 知乎创作台右栏（页面预览）宽 |
 
 CSS 媒体查询使用固定断点：移动 `<768px`、平板 `768–1023px`、桌面 `≥1024px`、宽屏 `≥1440px`。这些是布局常量，不用不存在的 CSS 自定义变量驱动媒体查询。
 
