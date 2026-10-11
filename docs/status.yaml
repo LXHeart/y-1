@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-04",
+  "updatedAt": "2026-10-07",
   "authority": "docs/草场开发进度与续接指南.md#四当前开放项速览按优先级",
   "backlog": {
     "scope": "22-51",
@@ -170,6 +170,13 @@
       "evidence": "test-artifacts/task-107/fix-2026-10-04/summary.json",
       "notes": "复审修复已落地；当前结果以本轮原始报告为准。fix2为历史验收，未重跑的全任务门禁不算通过。",
       "externalValidation": "NOT_RUN (commercial models, real ASR quality and production)"
+    },
+    "architectureIsolation": {
+      "status": "implementation-complete-regression-blocked",
+      "taskbook": "docs/任务书/草场任务书-109-架构隔离与运行角色收敛.md",
+      "evidence": "test-artifacts/architecture-109/",
+      "notes": "五项架构调整已实施；Java 全量存在 37 个数字人退役旧预期失败，前端全量存在 1 个历史 C107F2-03 产物失败。定向隔离与部署契约通过；不视为全量验收通过。",
+      "externalValidation": "NOT_RUN (production deployment and live paid providers)"
     }
   }
 }
