@@ -572,8 +572,10 @@ public class ArticleController {
 				if (topic.length() > 200) {
 					throw new IllegalArgumentException("补充说明过长");
 				}
-			} else if (topic.isEmpty() || topic.length() > 200) {
+			} else if (topic.isEmpty()) {
 				throw new IllegalArgumentException("请输入主题或关键词");
+			} else if (topic.length() > 200) {
+				throw new IllegalArgumentException("主题或关键词过长（最多 200 字）");
 			}
 		}
 
@@ -621,8 +623,10 @@ public class ArticleController {
 					throw new IllegalArgumentException("请选择或输入回答开头");
 				}
 			} else {
-				if (topic.isEmpty() || topic.length() > 200) {
+				if (topic.isEmpty()) {
 					throw new IllegalArgumentException("请输入主题");
+				} else if (topic.length() > 200) {
+					throw new IllegalArgumentException("主题过长（最多 200 字）");
 				}
 				if (title.isEmpty() || title.length() > 100) {
 					throw new IllegalArgumentException("请选择或输入标题");
@@ -675,8 +679,10 @@ public class ArticleController {
 					throw new IllegalArgumentException("请选择或输入回答开头");
 				}
 			} else {
-				if (topic.isEmpty() || topic.length() > 200) {
+				if (topic.isEmpty()) {
 					throw new IllegalArgumentException("请输入主题");
+				} else if (topic.length() > 200) {
+					throw new IllegalArgumentException("主题过长（最多 200 字）");
 				}
 				if (title.isEmpty() || title.length() > 100) {
 					throw new IllegalArgumentException("请选择或输入标题");
