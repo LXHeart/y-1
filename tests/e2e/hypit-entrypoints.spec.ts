@@ -1,6 +1,6 @@
 // hypit-entrypoints.spec.ts — 任务书 #107-3 C107-22（TC107-22-01/02/03/04）：
 // 中心、参考分析交接、工程深链三个入口进入同一 video-clone 模块，刷新恢复；
-// 旧导航项（数字人）不被破坏。运行于 HYPIT_E2E=1 隔离栈（sidecar+引擎），
+// 旧数字人入口的退役重定向语义（/digital-human → /videos?retired=realtime）在位。运行于 HYPIT_E2E=1 隔离栈（sidecar+引擎），
 // 不用 route.fulfill 冒充后端；未开启时显式 skip 并说明原因，不静默漏跑。
 import { expect, test } from '@playwright/test'
 import { e2eEmail, loginOnAiApp } from './fixtures/digital-human'
@@ -54,14 +54,18 @@ test.describe('video-clone 三入口（TC107-22-01）', () => {
     const workbench = page.getByTestId('video-clone-workbench')
     await expect(workbench).toBeVisible({ timeout: 15_000 })
 
-    // 旧导航项不被破坏：数字人链接仍在且可点（TC107-22-01「旧数字人可用」的可自动证部分；
-    // 完整旧视图回归由既有 digital-human spec 承接）。
-    await expect(page.getByTestId('nav-digital-human')).toBeVisible()
-
     // 刷新恢复：仍在 /video-clone 列表（URL 即状态，无隐藏路由重写）。
     await page.reload()
     await expect(workbench).toBeVisible({ timeout: 15_000 })
     expect(new URL(page.url()).pathname).toBe('/video-clone')
+
+    // 旧数字人入口退役（实时客户端退役收口）：不挂载实时视图，/digital-human
+    // 重定向到 /videos 并带 retired=realtime（src/ai/router.ts redirect 定义，
+    // TC107-22-01「旧数字人可用」的现语义——原数字人导航 testid 已随退役移除）。
+    await page.goto(`${aiBaseURL}/digital-human`)
+    const retired = new URL(page.url())
+    expect(retired.pathname).toBe('/videos')
+    expect(retired.searchParams.get('retired')).toBe('realtime')
   })
 
   test('参考分析交接入口：交接 query 预填标题，创建载荷只带 {kind,id}', async ({ page }) => {

@@ -27,12 +27,6 @@ export async function loginOnAiApp(page: Page, email = e2eEmail, password = e2eP
   await page.getByTestId('auth-pill').waitFor({ timeout: 10_000 })
 }
 
-/** 打开数字人工作台（经真实导航链接，不直达 URL 绕过导航语义）。 */
-export async function openWorkbench(page: Page): Promise<void> {
-  await page.getByTestId('nav-digital-human').click()
-  await page.waitForSelector('.dh-page', { timeout: 15_000 })
-}
-
 export interface DhCapability {
   /** 登录目录的 enabled/newSessionsAllowed（真实 API01）。 */
   catalogEnabled: boolean

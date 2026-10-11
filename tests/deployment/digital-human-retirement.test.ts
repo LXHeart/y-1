@@ -34,6 +34,16 @@ describe('实时数字人客户端退役', () => {
     const leaked = tracked.filter(file => retired.some(prefix => file === prefix || file.startsWith(prefix)))
     expect(leaked).toEqual([])
   })
+  it('e2e 保留面登记：登录 helper 保留，退役语义断言与死导出不回潮', () => {
+    // 保留面（53f19bb1 定论 + 审计修补）：digital-human.ts 仅作 AI 应用登录/探测 helper 保留；
+    // openWorkbench 依赖已删除的 nav-digital-human/.dh-page，属死导出已移除。
+    const helper = readFileSync('tests/e2e/fixtures/digital-human.ts', 'utf8')
+    expect(helper).toContain('export async function loginOnAiApp')
+    expect(helper).not.toContain('openWorkbench')
+    expect(helper).not.toContain('nav-digital-human')
+    // 共享入口 spec 断言退役重定向语义，不再引用已消失的 nav-digital-human testid。
+    expect(readFileSync('tests/e2e/hypit-entrypoints.spec.ts', 'utf8')).not.toContain('nav-digital-human')
+  })
   it('CI 不再调度被删除的实时客户端验收', () => {
     const workflow = readFileSync('.github/workflows/ci.yml', 'utf8')
     expect(workflow).not.toContain('ci-e2e-105-all.sh')
