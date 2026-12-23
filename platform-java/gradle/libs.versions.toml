@@ -2,7 +2,7 @@
 spring-boot = "4.1.0"
 spring-cloud = "2025.1.2"
 bcrypt = "0.10.2"
-bouncycastle = "1.84"
+bouncycastle = "1.87"
 testcontainers = "1.21.3"
 aws-sdk = "2.31.5"
 temporal = "1.37.0"
