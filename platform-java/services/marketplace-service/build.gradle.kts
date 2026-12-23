@@ -31,7 +31,7 @@ dependencies {
     implementation("org.postgresql:postgresql:42.7.12")
 
     testImplementation(libs.spring.boot.test)
-    testImplementation("org.wiremock:wiremock-standalone:3.9.2")
+    testImplementation("org.wiremock:wiremock-standalone:3.13.3")
     testImplementation(libs.reactor.test)
     testImplementation("com.tngtech.archunit:archunit:1.4.1")
     testImplementation(libs.temporal.testing)

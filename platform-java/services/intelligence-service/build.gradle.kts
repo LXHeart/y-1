@@ -58,7 +58,7 @@ dependencies {
     testImplementation(libs.testcontainers.r2dbc)
     testImplementation("org.testcontainers:junit-jupiter")
     testImplementation("org.postgresql:postgresql:42.7.12")
-    testImplementation("org.wiremock:wiremock-standalone:3.9.2")
+    testImplementation("org.wiremock:wiremock-standalone:3.13.3")
     // S3GeneratedImageStoreIT 直连 testcontainers MinIO 构造 S3ObjectStorageAdapter（仅测试）。
     testImplementation(platform(libs.aws.bom))
     testImplementation(libs.aws.s3)
