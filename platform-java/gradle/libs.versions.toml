@@ -5,7 +5,7 @@ bcrypt = "0.10.2"
 bouncycastle = "1.84"
 testcontainers = "1.21.3"
 aws-sdk = "2.31.5"
-temporal = "1.37.0"
+temporal = "1.42.0"
 mockito = "5.23.0"
 
 [libraries]
