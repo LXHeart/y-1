@@ -319,7 +319,7 @@
    "retentionClass": "retain",
    "eraseHandler": "不删除（按 D10 既有审计保留策略）",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": []
   },
   {
@@ -334,7 +334,7 @@
    "retentionClass": "erase-with-owner",
    "eraseHandler": "PersonalDataErasureService 资源批次（dh_asset_attachment kind，个人素材 Scope；组织/他人资产附件保留）+ GC 与 save 同持 media 引用锁（无先查后写窗口）；asset 注销删除后回收附件（PersonalDataObjectCleanup→releaseDhAttachmentsByMedia）",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanArtifactIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": [
     {
      "kind": "table",
@@ -362,7 +362,7 @@
     "runtime 沙箱派生（normalized/preview，INTERNAL13）",
     "第三方形象外部资源（provider_resource_refs，远端删除确认）"
    ],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanAvatarIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": [
     {
      "kind": "table",
@@ -382,7 +382,7 @@
    "retentionClass": "retain",
    "eraseHandler": "不删除（配置差异走 dh_admin_audit 审计）",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": []
   },
   {
@@ -397,7 +397,7 @@
    "retentionClass": "erase-tracking",
    "eraseHandler": "DigitalHumanCleanupWorker（active 期补登 avatar_external、due 行推进；清理期 driveUnregisteredExternal 直删+查询核对；1/5/30 分钟退避、上限 10 次保 failed）+ PersonalDataErasureService dh_remote_cleanup 步骤（先登记再写对象，远端未确认不得 complete）",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanErasureIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": []
   },
   {
@@ -412,7 +412,7 @@
    "retentionClass": "erase-with-owner",
    "eraseHandler": "PersonalDataErasureService 资源批次（dh_* kinds）+ DigitalHumanLifecycleService.eraseStatic",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": []
   },
   {
@@ -430,7 +430,7 @@
    "derivedObjects": [
     "ai_run（经济事实关联）"
    ],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": [
     {
      "kind": "note",
@@ -452,7 +452,7 @@
    "retentionClass": "erase-with-owner",
    "eraseHandler": "PersonalDataErasureService 资源批次（dh_* kinds）+ DigitalHumanLifecycleService.eraseStatic",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": []
   },
   {
@@ -467,7 +467,7 @@
    "retentionClass": "erase-with-owner",
    "eraseHandler": "PersonalDataErasureService 资源批次（dh_* kinds）+ DigitalHumanLifecycleService.eraseStatic；Redis 预览键随注销删除（DigitalHumanCleanupWorker.eraseVolatileKeys 逐 key，TTL≤20 分钟兜底）",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": []
   },
   {
@@ -482,7 +482,7 @@
    "retentionClass": "erase-with-owner",
    "eraseHandler": "PersonalDataErasureService 资源批次（dh_* kinds）+ DigitalHumanLifecycleService.eraseStatic",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": []
   },
   {
@@ -497,7 +497,7 @@
    "retentionClass": "erase-with-owner",
    "eraseHandler": "PersonalDataErasureService 资源批次（dh_* kinds）+ DigitalHumanLifecycleService.eraseStatic",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": []
   },
   {
@@ -515,7 +515,7 @@
    "derivedObjects": [
     "runtime 录制段 MP4/SRT（expires_at 24h + INTERNAL13）"
    ],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanErasureIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": [
     {
      "kind": "table",
@@ -541,7 +541,7 @@
    "derivedObjects": [
     "dh_event/dh_turn/dh_transcript（子资源随会话清理）"
    ],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": [
     {
      "kind": "note",
@@ -561,7 +561,7 @@
    "retentionClass": "erase-with-owner",
    "eraseHandler": "DigitalHumanTranscriptService.delete 墓碑 + PersonalDataErasureService dh_transcript 批次 + DigitalHumanLifecycleService.eraseTranscript",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": []
   },
   {
@@ -576,7 +576,7 @@
    "retentionClass": "erase-with-owner",
    "eraseHandler": "PersonalDataErasureService 资源批次（dh_* kinds）+ DigitalHumanLifecycleService.eraseStatic",
    "derivedObjects": [],
-   "tc": "platform-java/services/intelligence-service/src/test/java/com/grassland/intelligence/digitalhuman/DigitalHumanLifecycleIT.java",
+   "tc": "platform-java/services/release-migrator/src/test/java/com/grassland/releasemigrator/DigitalHumanUpgradeIT.java",
    "derivedRefs": []
   },
   {

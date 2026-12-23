@@ -10,6 +10,10 @@
       <span class="badge badge-accent">{{ platformLabel }}</span>
       <h1>种草图文</h1>
     </div>
+    <!-- C2 具名槽位：视图把四步条塞入顶栏，与顶栏共组 sticky 毛玻璃条（全局 .xhs-topbar）。 -->
+    <div v-if="$slots.steps" class="xhs-topbar-steps">
+      <slot name="steps" />
+    </div>
     <div class="xhs-topbar-status">
       <span v-if="draftTitle" class="xhs-topbar-draft" :title="draftTitle">{{ draftTitle }}</span>
       <WorkspaceSaveBadge
@@ -80,6 +84,12 @@ const emit = defineEmits<{
   display: flex;
   align-items: center;
   gap: var(--space-xs);
+}
+
+.xhs-topbar-steps {
+  display: flex;
+  align-items: center;
+  margin-inline: auto;
 }
 
 .xhs-topbar-title h1 {

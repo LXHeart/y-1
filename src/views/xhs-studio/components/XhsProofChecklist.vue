@@ -3,8 +3,10 @@
     <div class="xhs-check-head">
       <h2>发布前检查</h2>
       <p class="xhs-check-summary">
-        <span class="badge badge-success">{{ passCount }} 项通过</span>
-        <span class="badge badge-warning">{{ attentionCount }} 项建议关注</span>
+        <!-- C6 汇总含真实总数：N=items.length（六项固定条目），M/K 沿用既有真实派生。 -->
+        <span class="badge badge-neutral">共 <span class="gl-num">{{ items.length }}</span> 项</span>
+        <span class="badge badge-success"><span class="gl-num">{{ passCount }}</span> 项通过</span>
+        <span class="badge badge-warning"><span class="gl-num">{{ attentionCount }}</span> 项建议关注</span>
       </p>
     </div>
     <p class="xhs-check-note">以下逐项来自当前草稿与平台规范的真实计算；建议关注项不阻断发布，发布前请自行核对。</p>
@@ -13,7 +15,7 @@
       <li v-for="item in items" :key="item.key" class="xhs-check-item" :data-test="`xhs-check-${item.key}`">
         <div class="xhs-check-row">
           <span class="xhs-check-label">{{ item.label }}</span>
-          <span class="xhs-check-value">{{ item.value }}</span>
+          <span class="xhs-check-value gl-num">{{ item.value }}</span>
           <span class="badge" :class="badgeClass(item.state)">{{ item.badge }}</span>
         </div>
         <p v-for="(note, i) in item.notes" :key="i" class="xhs-check-item-note">{{ note }}</p>
@@ -42,6 +44,9 @@
  * 两行分列（生成尺寸=cards.size 实际值 + 发布建议=契约 imageSpec.note，不做画幅核验
  * 断言）、段落长度为本地计算；formatIssues 为共享 composable 的真实规则结果。
  * 「优化建议/量化收益」类原型能力无数据源，一律不渲染（宁缺毋假）。
+ *
+ * C6（2026-10-12）：汇总行扩含真实总数 N、检查行数值列 .gl-num 右对齐——
+ * data-test=xhs-check-* 锚点与全部条目派生零变化。
  *
  * 数据获取二选一（F7）：生产经 inject 只读自取；props 仅作最小测试注入口（缺省回落
  * context，再缺省回落小红书契约常量）。
@@ -263,6 +268,8 @@ function badgeClass(state: CheckState): string {
 }
 
 .xhs-check-value {
+  margin-left: auto;
+  text-align: right;
   color: var(--color-text);
   font-size: var(--type-body-sm);
 }

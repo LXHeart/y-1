@@ -13,10 +13,10 @@
       <li
         v-for="(card, index) in cards"
         :key="card.cardId ?? index"
-        class="xhs-order-row"
+        class="xhs-order-row xhs-lift"
         :data-test="`xhs-order-row-${index}`"
       >
-        <span class="xhs-order-pos" aria-hidden="true">{{ card.position ?? index + 1 }}</span>
+        <span class="xhs-order-pos gl-num" aria-hidden="true">{{ card.position ?? index + 1 }}</span>
         <span class="badge badge-neutral">{{ roleLabel(card.role) }}</span>
         <button
           type="button"
@@ -59,6 +59,8 @@
  * position、角色取真实 role、缩略取 results 按 cardId 命中的成功卡 url（未生成显示
  * 文字占位，不放假图）；上移/下移 emit 交由 useXhsImageOrder 重排。
  * 「+ 添加图片」与本地上传 defer（无上传端点核实，不造假入口）。
+ * C6（2026-10-12）：行 hover 挂全局 .xhs-lift（li 容器非按钮，符合 C1 使用限制，
+ * hover 瞬时位移不改文档流、点击热区不变）；序号 .gl-num——上移/下移/aria-label 零变化。
  */
 import type { GeneratedCard, PlannedCard } from '../../../composables/useCardSeries'
 

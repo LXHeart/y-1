@@ -1,33 +1,33 @@
 <template>
-  <section class="workspace-resume" aria-labelledby="workspace-resume-title">
-    <div class="workspace-section-head">
-      <h2 id="workspace-resume-title">继续创作</h2>
-      <RouterLink class="gl-btn-secondary workspace-resume-all" :to="{ name: 'projects' }">查看全部项目</RouterLink>
+  <section class="workspace-band" aria-labelledby="workspace-resume-title">
+    <div class="workspace-band-head">
+      <h2 id="workspace-resume-title" class="workspace-band-title">继续创作</h2>
+      <p class="workspace-band-note">带着进度回到上次停下的位置</p>
+      <RouterLink class="workspace-band-more" :to="{ name: 'projects' }">全部项目 →</RouterLink>
     </div>
 
     <p v-if="projectsError" class="workspace-resume-message" role="alert">
       {{ projectsError }}
-      <button type="button" class="gl-btn-secondary workspace-resume-retry" @click="workspace.loadProjects()">重试</button>
+      <button type="button" class="gl-btn-secondary" @click="workspace.loadProjects()">重试</button>
     </p>
     <p v-else-if="loading" class="workspace-resume-message" role="status">正在载入最近创作…</p>
 
     <template v-else>
-      <div v-if="recentProjects.length" class="workspace-resume-grid">
-        <article v-for="item in recentProjects" :key="item.id" class="workspace-resume-card">
-          <div class="workspace-resume-card-head">
-            <span v-if="platformText(item)" class="badge badge-accent">{{ platformText(item) }}</span>
-            <span class="badge" :class="item.status === 'in_progress' ? 'badge-info' : 'badge-neutral'">{{ statusText(item) }}</span>
+      <div v-if="recentProjects.length" class="workspace-rows">
+        <article v-for="item in recentProjects" :key="item.id" class="workspace-row">
+          <div class="workspace-row-top">
+            <span class="workspace-row-mark" :class="{ 'is-live': item.status === 'in_progress' }">{{ platformText(item) }} · {{ statusText(item) }}</span>
+            <span class="workspace-row-meta">{{ [capabilityText(item), relativeTime(item.updatedAt)].filter(Boolean).join(' · ') }}</span>
           </div>
-          <h3>{{ item.title || '未命名创作' }}</h3>
-          <div class="workspace-resume-card-foot">
-            <span class="gl-hint">{{ [capabilityText(item), relativeTime(item.updatedAt)].filter(Boolean).join(' · ') }}</span>
-            <button type="button" class="gl-btn-primary" :disabled="pendingId === item.id" @click="continueItem(item)">
-              {{ pendingId === item.id ? '恢复中…' : '继续' }}
+          <h3 class="workspace-row-title">{{ item.title || '未命名创作' }}</h3>
+          <div class="workspace-row-foot">
+            <button type="button" class="gl-btn-primary workspace-row-go" :disabled="pendingId === item.id" @click="continueItem(item)">
+              {{ pendingId === item.id ? '恢复中…' : '继续 →' }}
             </button>
           </div>
         </article>
       </div>
-      <EmptyState v-else title="还没有进行中的创作" description="在上面写一句话就能开始；写过的每一篇会停在这里等你回来。" />
+      <EmptyState v-else title="还没有进行中的创作" description="上面的平台创作台可以随时开始，做过一半的稿子会停在这里。" />
     </template>
   </section>
 </template>
@@ -40,10 +40,10 @@ import { platformDisplayLabel } from '../../config/ai-platform-capabilities'
 import type { CreationProject, CreationProjectStatus } from '../../types/creation'
 
 /**
- * 继续创作（2026-10 重设计）：登录后首屏先给「回到现场」，再给新建入口。
- * 数据复用最近项目列表（C-03，服务端权威）；恢复走 §10.2 交接协议——
- * loadProject 取权威草稿 → setPendingContinue → 按 projectContinueRoute 跳落点，
- * 与 AiCreationCenter.continueProject 同口径。
+ * 继续创作（2026-10-12 行式布局）：数据复用最近项目列表（C-03，服务端权威），
+ * 只展示真实字段（平台/状态/能力/时间），不虚构分镜或步骤进度；恢复走 §10.2
+ * 交接协议——loadProject 取权威草稿 → setPendingContinue → 按 projectContinueRoute
+ * 跳落点，与 AiCreationCenter.continueProject 同口径。
  */
 const workspace = useCreationWorkspace()
 const router = useRouter()

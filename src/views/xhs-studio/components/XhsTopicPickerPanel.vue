@@ -14,7 +14,7 @@
       >重新选题</button>
     </header>
 
-    <div class="gl-form-grid">
+    <div class="gl-form-grid" :class="{ 'xhs-topic-busy': generating }">
       <div class="gl-form-field xhs-topic-field">
         <label for="xhs-topic-title">选题题目<span class="xhs-field-limit">{{ fields.title.length }}/{{ XHS_TOPIC_TITLE_MAX }} 字 · 必填</span></label>
         <input
@@ -60,8 +60,12 @@
     </div>
 
     <div class="xhs-topic-hot">
-      <h3>热榜选题</h3>
-      <p class="gl-hint">来自全网热榜（实时抓取），按平台分组；「选为选题」预填题目，可再 AI 拆解为结构化选题。</p>
+      <header class="xhs-block-head">
+        <div>
+          <h3>热榜选题</h3>
+          <p class="gl-hint">来自全网热榜（实时抓取），按平台分组；「选为选题」预填题目，可再 AI 拆解为结构化选题。</p>
+        </div>
+      </header>
       <HotTopicPicker
         :items="hotItems"
         :groups="hotGroups"
@@ -92,6 +96,10 @@
  * brief.extraInstructions → fetchTitles → titles 非空进 generate 步，失败 notify 引擎 error。
  * 已有生成物时先 reset({keepPlatform:true}) 清生成物（不走 setTopic 的无参 reset——会退平台）；
  * 热榜 pick 只预填不生成；refine 的 epoch 守卫在 useXhsHotList；「重新选题」直调 ctx.resetSession。
+ *
+ * C3 视觉精修（2026-10-12）：两列表单+字数 hint 层级、CTA 主视觉、热榜区块题统一
+ * .xhs-block-head、生成中表单降透明联动——仅样式层，#xhs-topic-* 锚点与校验/聚焦行为零变化；
+ * HotTopicPicker 一行未动（被 ai-center 测试锚定）。
  */
 import { computed, ref } from 'vue'
 import HotTopicPicker from '../../ai-center/components/HotTopicPicker.vue'
@@ -209,18 +217,25 @@ async function onFilterHot(filters: HomepageHotFilters): Promise<void> {
   margin: 0; font-family: var(--font-display); font-size: var(--type-card-title);
   font-weight: var(--weight-heading); line-height: var(--leading-card-title);
 }
+/* C3：热榜区块题统一 .xhs-block-head 模式（与自定义选题区同构；组件内复用，不进全局层）。 */
+.xhs-block-head h3 { margin: 0; font-size: var(--type-body); font-weight: var(--weight-heading); }
+.xhs-block-head .gl-hint { margin: 0; }
 .xhs-topic-restart { flex: 0 0 auto; }
+/* C3：生成中表单区降透明联动（fetchTitles 期间），仅视觉——不禁交互，
+   40/20/10 校验与聚焦行为零变化。 */
+.xhs-topic-busy { opacity: 0.6; transition: opacity var(--duration-normal) var(--ease-out); }
 .xhs-topic-field label, .xhs-topic-summary label {
   display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-xs);
 }
-.xhs-field-limit { font-size: var(--type-caption); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+/* C3：字数 hint 不折行，窄侧不挤压字段名换行。 */
+.xhs-field-limit { font-size: var(--type-caption); color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .xhs-topic-summary { grid-column: 1 / -1; }
 .xhs-topic-error { margin: 0; color: var(--color-danger); font-size: var(--type-caption); }
 .xhs-topic-actions { display: flex; justify-content: flex-end; }
+/* C3：CTA 升主视觉——面板内唯一实心主行动给足最小宽（token 乘积，min 防移动端溢出）。 */
+.xhs-topic-actions .gl-btn-primary { min-width: min(100%, calc(var(--space-md) * 12)); }
 .xhs-topic-hot {
-  display: grid; gap: var(--space-xs); padding-top: var(--space-sm);
+  display: grid; gap: var(--space-sm); padding-top: var(--space-sm);
   border-top: 1px solid var(--color-border);
 }
-.xhs-topic-hot h3 { margin: 0; font-size: var(--type-body); font-weight: var(--weight-heading); }
-.xhs-topic-hot .gl-hint { margin: 0; }
 </style>

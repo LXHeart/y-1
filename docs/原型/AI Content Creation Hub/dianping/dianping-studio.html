@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>大众点评创作台 · 探店点评</title>
+<style>
+/*
+ * 大众点评创作台 · 探店点评（2026-10-12）
+ *
+ * 本台对齐产品里已经实现的那条真实链路，不是凭空画一个：
+ *   src/config/ai-platform-capabilities.ts
+ *     resolveWorkflow('dianping', 'graphic') → workflowId 'review-copy' → targetView 'image'
+ *   src/views/image/ImageAnalysisView.vue + components/AnalysisControlCard.vue
+ *     图片 ≤6 张、感受 ≤200 字、点评长度、会话内多版本、导出飞书需配 App ID/Secret
+ *
+ * 与首页（现代卡片风）同源但独立成一套 token：品牌色换成点评橙，底色换成暖白。
+ * 结构上跟小红书台同构（顶栏四步 + 三栏 board），但把「本次会话的多个版本」
+ * 提成一个常驻右栏 —— 这是 review-copy 链路最独特的产出，直接埋进步骤里会丢。
+ *
+ * 视频支线：大众点评的视频走的是与其它平台共用的视频流程（ai-platform-capabilities.ts
+ * 里 dianping + video 落到 video-script / video-production），不是专属链路，
+ * 所以本台只把「图文轮播」作为一个次级入口带过去，不另造一套。
+ */
+
+:root {
+  /* 点评橙 */
+  --dp: #ff6633;
+  --dp-hover: #f0551f;
+  --dp-active: #d84512;
+  --dp-wash: #fff1eb;
+  --dp-wash-2: #ffe4d8;
+  --dp-ink: #d84512;
+  --dp-border: #ffcdb8;
+  --on-dp: #ffffff;
+
+  /* 暖白底 + 墨色文字 */
+  --bg: #f8f6f3;
+  --surface: #ffffff;
+  --surface-2: #fbf9f7;
+  --sunk: #f1ede9;
+  --ink: #1c1917;
+  --ink-2: #57534e;
+  --ink-3: #8a8580;
+  --border: #eae4de;
+  --border-strong: #d8d2cb;
+
+  --ok: #2f7d53;
+  --ok-wash: #edf7f1;
+  --warn: #b4690e;
+  --warn-wash: #fdf4e6;
+  --danger: #c0392b;
+  --danger-wash: #fdeeec;
+  --info: #1f6feb;
+
+  --sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Source Han Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --shell: 1560px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow-xs: 0 1px 2px rgba(28, 25, 23, .05);
+  --shadow-sm: 0 1px 2px rgba(28, 25, 23, .05), 0 1px 3px rgba(28, 25, 23, .04);
+  --shadow-md: 0 2px 6px rgba(28, 25, 23, .07), 0 8px 20px rgba(28, 25, 23, .07);
+  --shadow-lg: 0 8px 20px rgba(28, 25, 23, .1), 0 24px 48px rgba(28, 25, 23, .1);
+
+  --ctl: 36px;
+  --hit: 44px;
+  --t-hero: 22px;
+  --t-title: 16px;
+  --t-sub: 14.5px;
+  --t-body: 14px;
+  --t-sm: 13px;
+  --t-cap: 12px;
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --dp: #ff8f63;
+  --dp-hover: #ffa37d;
+  --dp-active: #ffb599;
+  --dp-wash: #2e1c14;
+  --dp-wash-2: #3d241a;
+  --dp-ink: #ffb599;
+  --dp-border: #5c3322;
+  --on-dp: #23120a;
+
+  --bg: #15120f;
+  --surface: #1e1a16;
+  --surface-2: #24201b;
+  --sunk: #2b2622;
+  --ink: #f2ede8;
+  --ink-2: #b8b1aa;
+  --ink-3: #857e77;
+  --border: #332d28;
+  --border-strong: #463f39;
+
+  --ok: #6ecf9f;
+  --ok-wash: #16261e;
+  --warn: #e0a860;
+  --warn-wash: #2b2114;
+  --danger: #f08a80;
+  --danger-wash: #2b1815;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .45);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .35);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, .45), 0 8px 20px rgba(0, 0, 0, .4);
+  --shadow-lg: 0 8px 20px rgba(0, 0, 0, .5), 0 24px 48px rgba(0, 0, 0, .45);
+  color-scheme: dark;
+}
+
+/* ===== 基础 ===== */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--t-body);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3, h4, p, dl, dd, dt { margin: 0; }
+ol, ul { margin: 0; padding: 0; list-style: none; }
+:focus-visible { outline: 2px solid var(--dp); outline-offset: 2px; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; left: 16px; top: -60px; z-index: 60; padding: 10px 16px; background: var(--dp); color: var(--on-dp); text-decoration: none; border-radius: var(--radius-sm); font-weight: 500; }
+.skip-link:focus { top: 16px; }
+
+/* ===== 按钮 ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--ctl); padding: 0 14px; border: 1px solid transparent; border-radius: var(--radius-sm); font-size: var(--t-body); font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), box-shadow 140ms var(--ease); }
+.btn-primary { background: var(--dp); color: var(--on-dp); box-shadow: var(--shadow-xs); }
+.btn-primary:hover { background: var(--dp-hover); }
+.btn-primary:active { background: var(--dp-active); }
+.btn-ghost { background: var(--surface); border-color: var(--border-strong); color: var(--ink-2); }
+.btn-ghost:hover { border-color: var(--dp-border); background: var(--dp-wash); color: var(--dp-ink); }
+.btn-quiet { background: none; color: var(--ink-3); }
+.btn-quiet:hover { background: var(--sunk); color: var(--ink); }
+.btn-sm { min-height: 32px; padding: 0 10px; font-size: var(--t-sm); border-radius: 7px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ===== 顶栏 ===== */
+.topbar { position: sticky; top: 0; z-index: 40; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar-in { max-width: var(--shell); margin: 0 auto; padding: 11px 24px; display: flex; align-items: center; gap: 20px; }
+.backhome { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 6px 10px; border-radius: var(--radius-sm); font-size: var(--t-sm); color: var(--ink-3); text-decoration: none; white-space: nowrap; transition: color .15s, background .15s; }
+.backhome:hover { color: var(--ink); background: var(--sunk); }
+.backhome svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+.brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+.brand-mk { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(140deg, var(--dp) 0%, var(--dp-active) 100%); color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 600; }
+.brand-nm { font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; }
+.brand-sub { font-size: 10.5px; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; font-weight: 500; }
+
+/* 顶栏四步：与小红书台同构，done / on / 待办 三态 */
+.steps { display: flex; align-items: center; gap: 2px; margin-left: 8px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.steps::-webkit-scrollbar { display: none; }
+.step { display: flex; align-items: center; gap: 7px; padding: 6px 12px 6px 8px; border: 0; border-radius: 999px; background: none; color: var(--ink-3); font-size: var(--t-sm); font-weight: 500; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.step:hover { background: var(--sunk); color: var(--ink-2); }
+.step-n { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--sunk); color: var(--ink-3); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.step.done .step-n { background: var(--ok-wash); color: var(--ok); }
+.step.done .step-lb { color: var(--ink-2); }
+.step.on { background: var(--dp-wash); color: var(--dp-ink); }
+.step.on .step-n { background: var(--dp); color: var(--on-dp); }
+.step-div { width: 16px; height: 1px; background: var(--border-strong); flex: none; }
+
+.topbar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
+.account { display: flex; align-items: center; gap: 9px; padding: 4px 10px 4px 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+.account-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--ok-wash); }
+.account-nm { font-size: var(--t-sm); font-weight: 500; }
+
+/* ===== 三栏 board ===== */
+.wrap { max-width: var(--shell); margin: 0 auto; padding: 18px 24px 48px; }
+.board { display: grid; grid-template-columns: 322px minmax(0, 1fr) 302px; gap: 16px; align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-xs); }
+.card-hd { display: flex; align-items: center; gap: 8px; padding: 13px 15px 0; }
+.card-ttl { font-size: var(--t-title); font-weight: 600; letter-spacing: .01em; }
+.card-sub { padding: 3px 15px 12px; color: var(--ink-3); font-size: var(--t-cap); line-height: 1.6; }
+.card-bd { padding: 0 15px 15px; }
+.rail { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 74px; max-height: calc(100vh - 90px); overflow-y: auto; scrollbar-width: thin; }
+
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field-lb { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: var(--t-sm); font-weight: 600; }
+.field-hint { margin-left: auto; color: var(--ink-3); font-size: var(--t-cap); font-weight: 400; font-variant-numeric: tabular-nums; }
+.field-note { margin-top: 5px; color: var(--ink-3); font-size: var(--t-cap); line-height: 1.6; }
+.input, .textarea, .select { width: 100%; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); font-size: var(--t-body); line-height: 1.6; transition: border-color .15s, box-shadow .15s; }
+.input:focus, .textarea:focus, .select:focus { outline: none; border-color: var(--dp); box-shadow: 0 0 0 3px var(--dp-wash); }
+.textarea { resize: vertical; min-height: 84px; }
+.select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%), linear-gradient(135deg, var(--ink-3) 50%, transparent 50%); background-position: right 14px center, right 9px center; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
+
+/* 图片上传 */
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.shot { position: relative; aspect-ratio: 1; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--sunk); display: grid; place-items: center; overflow: hidden; }
+.shot-ph { width: 100%; height: 100%; display: grid; place-items: center; color: var(--ink-3); }
+.shot-ph svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.6; fill: none; }
+.shot-add { border: 1px dashed var(--border-strong); background: var(--surface-2); cursor: pointer; transition: border-color .15s, background .15s; }
+.shot-add:hover { border-color: var(--dp); background: var(--dp-wash); color: var(--dp-ink); }
+.shot-x { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(28, 25, 23, .62); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; }
+.shot-x:hover { background: var(--danger); }
+.shot-cover { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0; background: var(--dp); color: var(--on-dp); font-size: 10px; font-weight: 600; text-align: center; }
+.shot-mv { position: absolute; top: 4px; left: 4px; display: flex; gap: 2px; }
+.shot-mv button { width: 20px; height: 20px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(28, 25, 23, .62); color: #fff; font-size: 10px; line-height: 1; cursor: pointer; }
+.shot-mv button:hover { background: var(--dp); }
+
+/* 人格选择 */
+.personas { display: grid; gap: 6px; }
+.persona { display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.persona:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.persona[aria-pressed="true"] { border-color: var(--dp); background: var(--dp-wash); }
+.persona-tx { min-width: 0; }
+.persona-nm { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.persona-ds { font-size: var(--t-cap); color: var(--ink-3); line-height: 1.5; }
+.persona-dot { width: 14px; height: 14px; flex: none; margin-top: 3px; border-radius: 50%; border: 2px solid var(--border-strong); }
+.persona[aria-pressed="true"] .persona-dot { border-color: var(--dp); background: var(--dp); box-shadow: inset 0 0 0 2px var(--surface); }
+
+/* 快捷标签 */
+.quicktags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.qtag { padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); color: var(--ink-3); font-size: var(--t-cap); cursor: pointer; transition: all .14s; }
+.qtag:hover { border-color: var(--dp-border); color: var(--dp-ink); background: var(--dp-wash); }
+.qtag[aria-pressed="true"] { border-color: var(--dp); background: var(--dp); color: var(--on-dp); }
+
+/* ===== 步骤舞台 ===== */
+.stage-head { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.stage-ttl { font-size: var(--t-hero); font-weight: 600; letter-spacing: -.01em; }
+.stage-sub { color: var(--ink-3); font-size: var(--t-sm); margin-top: 3px; }
+.view { display: none; }
+.view.on { display: block; }
+
+/* 生成中 */
+.gen { display: grid; gap: 10px; }
+.gen-step { display: flex; align-items: center; gap: 10px; padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink-3); font-size: var(--t-sm); }
+.gen-step.run { border-color: var(--dp-border); background: var(--dp-wash); color: var(--dp-ink); }
+.gen-step.ok { color: var(--ink-2); }
+.gen-ico { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--sunk); font-size: 10px; font-weight: 700; }
+.gen-step.run .gen-ico { background: var(--dp); color: var(--on-dp); animation: pulse 1s infinite; }
+.gen-step.ok .gen-ico { background: var(--ok-wash); color: var(--ok); }
+@keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
+
+/* 生成结果三段 */
+.result { display: grid; gap: 12px; }
+.rseg { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.rseg-hd { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: var(--t-sm); font-weight: 600; }
+.rseg-tag { margin-left: auto; color: var(--ink-3); font-size: var(--t-cap); font-weight: 400; font-variant-numeric: tabular-nums; }
+.rseg-bd { padding: 13px 14px; font-size: var(--t-sub); line-height: 1.85; white-space: pre-wrap; }
+.rseg-bd[contenteditable="true"]:focus { outline: none; box-shadow: inset 0 0 0 2px var(--dp-wash); }
+.reasons { display: grid; gap: 7px; }
+.reason { display: flex; gap: 9px; align-items: flex-start; font-size: var(--t-sub); line-height: 1.75; }
+.reason-n { width: 19px; height: 19px; flex: none; margin-top: 2px; display: grid; place-items: center; border-radius: 6px; background: var(--dp-wash); color: var(--dp-ink); font-size: 11px; font-weight: 600; }
+
+/* 规则体检 */
+.checks { display: grid; gap: 7px; }
+.check { display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-size: var(--t-sm); }
+.check-dot { width: 16px; height: 16px; flex: none; margin-top: 2px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+.check.pass .check-dot { background: var(--ok-wash); color: var(--ok); }
+.check.warn .check-dot { background: var(--warn-wash); color: var(--warn); }
+.check.fail .check-dot { background: var(--danger-wash); color: var(--danger); }
+.check.pass { border-color: var(--border); }
+.check.warn { border-color: #f0d9ae; background: var(--warn-wash); }
+.check.fail { border-color: var(--danger); background: var(--danger-wash); }
+.check-tx { min-width: 0; }
+.check-nm { font-weight: 600; color: var(--ink); }
+.check-hint { color: var(--ink-3); font-size: var(--t-cap); line-height: 1.55; }
+
+/* 版本对比 */
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cmp-col { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.cmp-hd { padding: 9px 13px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: var(--t-sm); font-weight: 600; display: flex; align-items: center; gap: 7px; }
+.cmp-hd.base { border-left: 3px solid var(--ink-3); }
+.cmp-hd.curr { border-left: 3px solid var(--dp); }
+.cmp-bd { padding: 12px 13px; font-size: var(--t-sm); line-height: 1.8; white-space: pre-wrap; }
+.cmp-sec { margin-bottom: 10px; }
+.cmp-sec:last-child { margin-bottom: 0; }
+.cmp-sec b { display: block; margin-bottom: 2px; color: var(--ink-3); font-size: var(--t-cap); font-weight: 600; }
+
+/* ===== 右栏：本次会话的版本 ===== */
+.vlist { display: grid; gap: 8px; }
+.vitem { position: relative; display: grid; gap: 5px; padding: 10px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); cursor: pointer; transition: border-color .15s, background .15s; }
+.vitem:hover { border-color: var(--border-strong); background: var(--surface); }
+.vitem.cur { border-color: var(--dp); background: var(--dp-wash); }
+.vitem.base { box-shadow: inset 3px 0 0 var(--ink-3); }
+.vitem-top { display: flex; align-items: center; gap: 6px; }
+.vitem-n { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.vitem.cur .vitem-n { color: var(--dp-ink); }
+.vitem-cur { margin-left: auto; padding: 1px 7px; border-radius: 999px; background: var(--dp); color: var(--on-dp); font-size: 10px; font-weight: 600; }
+.vitem-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--ink-3); font-size: var(--t-cap); font-variant-numeric: tabular-nums; }
+.vitem-acts { display: flex; gap: 4px; margin-top: 3px; }
+.vitem-acts button { padding: 2px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--ink-3); font-size: 11px; cursor: pointer; }
+.vitem-acts button:hover { border-color: var(--dp-border); color: var(--dp-ink); background: var(--dp-wash); }
+.vitem-acts button.danger:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-wash); }
+.vempty { padding: 22px 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); color: var(--ink-3); font-size: var(--t-cap); text-align: center; line-height: 1.7; }
+
+/* 标签 / 分段控制 */
+/* 撑满整行并让三档等分：左栏 322px 时内容宽只有 290px，
+   inline-flex + nowrap 的固有宽度会溢出卡片（已实测 sw 361 > cw 320）。 */
+.segs { display: flex; gap: 2px; padding: 3px; background: var(--sunk); border-radius: var(--radius-sm); max-width: 100%; }
+.seg-btn { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: var(--ink-2); font-size: var(--t-sm); font-weight: 500; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs); }
+
+.tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--dp-wash); color: var(--dp-ink); font-size: var(--t-cap); font-weight: 500; }
+.tag-quiet { background: var(--sunk); color: var(--ink-3); }
+
+.notice { display: flex; gap: 9px; padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink-2); font-size: var(--t-sm); line-height: 1.7; }
+.notice-ico { flex: none; width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; background: var(--info); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+
+/* 飞书导出配置 */
+.feishu { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.feishu[hidden] { display: none; }
+details.fold > summary { cursor: pointer; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); list-style: none; display: flex; align-items: center; gap: 6px; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: '▸'; font-size: 10px; color: var(--ink-3); transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold > div { padding-top: 11px; }
+
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 50; max-width: min(90vw, 420px); padding: 10px 16px; border-radius: var(--radius); background: var(--ink); color: var(--surface); box-shadow: var(--shadow-lg); font-size: var(--t-sm); }
+
+/* 次级入口：视频轮播 */
+.side-link { display: flex; align-items: center; gap: 9px; padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-xs); text-decoration: none; color: inherit; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.side-link:hover { border-color: var(--dp-border); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+.side-link-ico { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--sunk); color: var(--ink-2); }
+.side-link-ico svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+.side-link-nm { font-size: var(--t-sm); font-weight: 600; }
+.side-link-ds { font-size: var(--t-cap); color: var(--ink-3); }
+
+/* ===== 响应式 ===== */
+@media (max-width: 1280px) {
+  .board { grid-template-columns: 290px minmax(0, 1fr); }
+  .rail-right { grid-column: 1 / -1; position: static; max-height: none; }
+  .vlist { grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); }
+}
+@media (max-width: 1000px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; max-height: none; }
+  .cmp { grid-template-columns: minmax(0, 1fr); }
+}
+/* 步骤条在窄屏独占一行。内联排布时可用宽度会掉到 472px 以下（900px 实测只剩 359px）
+   导致第 3、4 步被横向滚动藏起来；flex-basis 必须给 100%，否则 flex:1 的 0 基准
+   会让它留在首行抢剩余空间（480px 实测塌成 63px）。 */
+@media (max-width: 1100px) {
+  .topbar-in { flex-wrap: wrap; gap: 10px 16px; padding: 10px 18px; }
+  .steps { order: 3; flex: 1 0 100%; margin-left: 0; }
+}
+@media (max-width: 860px) {
+  .step-lb { display: none; }
+  .step { padding: 6px 8px; }
+  .wrap { padding: 14px 18px 36px; }
+  .brand-sub { display: none; }
+  .account-nm { display: none; }
+  .btn-sm { min-height: var(--hit); padding: 0 14px; }
+  .btn:not(.btn-sm) { min-height: var(--hit); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+<script>
+try {
+  const t = localStorage.getItem('dp-theme');
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+} catch (e) { /* file:// 下不可用 */ }
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <!-- 返回入口与小红书台、知乎台一致：顶栏最左 -->
+    <a class="backhome" href="../index.html" title="返回 AI 创作中心首页">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+      创作中心
+    </a>
+
+    <div class="brand">
+      <div class="brand-mk" aria-hidden="true">评</div>
+      <div>
+        <div class="brand-nm">大众点评创作台</div>
+        <div class="brand-sub">Review Studio</div>
+      </div>
+    </div>
+
+    <nav class="steps" id="steps" aria-label="创作流程">
+      <button class="step on" data-step="0" aria-current="step"><span class="step-n">1</span><span class="step-lb">素材与体验</span></button>
+      <span class="step-div"></span>
+      <button class="step" data-step="1"><span class="step-n">2</span><span class="step-lb">AI 生成</span></button>
+      <span class="step-div"></span>
+      <button class="step" data-step="2"><span class="step-n">3</span><span class="step-lb">校对与版本</span></button>
+      <span class="step-div"></span>
+      <button class="step" data-step="3"><span class="step-n">4</span><span class="step-lb">发布准备</span></button>
+    </nav>
+
+    <div class="topbar-right">
+      <button class="btn btn-quiet btn-sm" type="button" id="theme-toggle" aria-label="切换明暗主题">明 / 暗</button>
+      <div class="account"><span class="account-dot" aria-hidden="true"></span><span class="account-nm">木木的生活笔记</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="board">
+
+  <!-- ================= 左栏：创作配置 ================= -->
+  <aside class="rail rail-left" aria-label="创作配置">
+
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">门店与体验</h2></div>
+      <div class="card-sub">这一栏决定生成什么。图片和感受是必填，AI 只从你给的素材里组织语言。</div>
+      <div class="card-bd">
+        <div class="field">
+          <label class="field-lb" for="f-shop">门店名<span class="field-hint" data-hint-shop></span></label>
+          <input class="input" id="f-shop" type="text" placeholder="例如：巷子口牛肉面" value="巷子口牛肉面">
+        </div>
+        <div class="field">
+          <label class="field-lb" for="f-meta">品类 · 人均</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <input class="input" id="f-cat" type="text" placeholder="品类" value="面馆">
+            <input class="input" id="f-price" type="text" placeholder="人均" value="¥86">
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-lb" for="f-feel">体验感受<span class="field-hint"><span class="num" data-feel-n>0</span> / 200</span></label>
+          <textarea class="textarea" id="f-feel" maxlength="200" placeholder="例如：中午人挺多、等了十几分钟；招牌牛肉面分量足，汤是清的；店里灯光偏暖，适合聊天。"></textarea>
+          <div class="quicktags" data-quicktags>
+            <button class="qtag" type="button" data-tag="出餐很快">出餐很快</button>
+            <button class="qtag" type="button" data-tag="分量很足">分量很足</button>
+            <button class="qtag" type="button" data-tag="环境安静">环境安静</button>
+            <button class="qtag" type="button" data-tag="拍照出片">拍照出片</button>
+            <button class="qtag" type="button" data-tag="性价比高">性价比高</button>
+            <button class="qtag" type="button" data-tag="服务热情">服务热情</button>
+          </div>
+          <p class="field-note">这些是产品里真实存在的字段：图片最多 6 张、感受最多 200 字，超出会被服务端截断。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">到店照片</h2><span class="field-hint" style="margin-left:auto"><span class="num" data-shot-n>0</span>/6</span></div>
+      <div class="card-sub">点评的可信度主要来自图。第一张默认作封面。</div>
+      <div class="card-bd">
+        <div class="shots" data-shots></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">写手人格</h2></div>
+      <div class="card-sub">同一家店，四种写法。决定语气和取舍，不决定事实。</div>
+      <div class="card-bd">
+        <div class="personas" data-personas role="group" aria-label="写手人格"></div>
+        <div class="field" style="margin-top:14px">
+          <span class="field-lb">点评长度</span>
+          <div class="segs" data-lengths role="group" aria-label="点评长度"></div>
+          <div class="field-note" data-length-note></div>
+        </div>
+      </div>
+    </section>
+
+    <a class="side-link" href="#" data-goto-carousel>
+      <span class="side-link-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 15 5-4 4 3 3-2 6 5"/></svg></span>
+      <span>
+        <span class="side-link-nm">图文轮播</span>
+        <span class="side-link-ds">6–9 张图的轮播形式 · 走通用视频流程</span>
+      </span>
+    </a>
+  </aside>
+
+  <!-- ================= 中栏：步骤舞台 ================= -->
+  <main class="stage" id="main">
+
+    <!-- ===== 步骤 1：素材与体验 ===== -->
+    <section class="view on" data-view="0" aria-labelledby="v0t">
+      <div class="stage-head">
+        <div>
+          <h1 class="stage-ttl" id="v0t" tabindex="-1">先把这家店说清楚</h1>
+          <p class="stage-sub">点评不是种草。读者要的是「我去过、什么样、值不值得再去」，所以事实比修辞重要。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h2 class="card-ttl">这条点评会怎么写</h2></div>
+        <div class="card-bd">
+          <div class="notice">
+            <span class="notice-ico">i</span>
+            <span>输出固定三段：<b>探店评价</b>（整体感受）· <b>消费体验</b>（菜品、服务、环境的细节）· <b>推荐理由</b>（值得再来的具体点）。三段对应大众点评的阅读习惯，缺一段读者会觉得没写完。</span>
+          </div>
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn btn-primary" type="button" data-goto="1">下一步 · AI 生成</button>
+            <button class="btn btn-ghost" type="button" data-toast="已按当前人格和长度预演一版">先预演一版</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-hd"><h2 class="card-ttl">从创作中心带过来的主题</h2></div>
+        <div class="card-bd">
+          <p class="field-note" data-carried>没有携带主题，直接从门店开始写。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 步骤 2：AI 生成 ===== -->
+    <section class="view" data-view="1" aria-labelledby="v1t">
+      <div class="stage-head">
+        <div>
+          <h1 class="stage-ttl" id="v1t" tabindex="-1">生成点评</h1>
+          <p class="stage-sub" data-gen-sub>按当前人格与长度生成，每次生成都会存成一个版本。</p>
+        </div>
+        <div class="btn-row" style="margin-left:auto">
+          <button class="btn btn-primary btn-sm" type="button" data-generate>生成点评</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-goto="2">去校对</button>
+        </div>
+      </div>
+
+      <div class="gen" data-gen hidden>
+        <div class="gen-step" data-gen-step="0"><span class="gen-ico">1</span>读取到店照片，识别菜品与环境元素</div>
+        <div class="gen-step" data-gen-step="1"><span class="gen-ico">2</span>从体验感受里拆出可写的事实点</div>
+        <div class="gen-step" data-gen-step="2"><span class="gen-ico">3</span>挑选值得写进推荐理由的点</div>
+        <div class="gen-step" data-gen-step="3"><span class="gen-ico">4</span>按人格与长度组织成三段</div>
+      </div>
+
+      <div data-result-host></div>
+    </section>
+
+    <!-- ===== 步骤 3：校对与版本 ===== -->
+    <section class="view" data-view="2" aria-labelledby="v2t">
+      <div class="stage-head">
+        <div>
+          <h1 class="stage-ttl" id="v2t" tabindex="-1">校对与版本对比</h1>
+          <p class="stage-sub">正文可以直接改。右边选两个版本可以并排看，选定的那一版会带到发布。</p>
+        </div>
+        <div class="btn-row" style="margin-left:auto">
+          <button class="btn btn-ghost btn-sm" type="button" data-goto="1">回到生成</button>
+          <button class="btn btn-primary btn-sm" type="button" data-goto="3">去发布准备</button>
+        </div>
+      </div>
+
+      <div data-cmp-host></div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-hd">
+          <h2 class="card-ttl">发布前体检</h2>
+          <span class="field-hint" style="margin-left:auto" data-check-sum></span>
+        </div>
+        <div class="card-sub">针对大众点评的常见问题做的本地检查，不是发布前的强制闸。</div>
+        <div class="card-bd">
+          <div class="checks" data-checks></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 步骤 4：发布准备 ===== -->
+    <section class="view" data-view="3" aria-labelledby="v3t">
+      <div class="stage-head">
+        <div>
+          <h1 class="stage-ttl" id="v3t" tabindex="-1">发布准备</h1>
+          <p class="stage-sub">排图、贴标签、拿走文案。真正发布在点评 App 内完成。</p>
+        </div>
+        <div class="btn-row" style="margin-left:auto">
+          <button class="btn btn-ghost btn-sm" type="button" data-goto="2">回到校对</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><h2 class="card-ttl">配图顺序</h2><span class="field-hint" style="margin-left:auto">第一张为封面</span></div>
+        <div class="card-sub">点评的信息流里封面决定点不点进来，第二张通常是环境或招牌菜。</div>
+        <div class="card-bd"><div class="shots" data-shots-pub></div></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-hd"><h2 class="card-ttl">话题标签</h2></div>
+        <div class="card-sub">最多 5 个。点评的标签比小红书更偏品类和位置，不是情绪词。</div>
+        <div class="card-bd">
+          <div class="quicktags" data-topics>
+            <button class="qtag" type="button" data-topic="牛肉面">牛肉面</button>
+            <button class="qtag" type="button" data-topic="老城面馆">老城面馆</button>
+            <button class="qtag" type="button" data-topic="人均50以下">人均50以下</button>
+            <button class="qtag" type="button" data-topic="朋友聚餐">朋友聚餐</button>
+            <button class="qtag" type="button" data-topic="一人食">一人食</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-hd"><h2 class="card-ttl">拿走文案</h2></div>
+        <div class="card-bd">
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button" data-copy="all">复制全文</button>
+            <button class="btn btn-ghost" type="button" data-copy="review">只复制探店评价</button>
+            <button class="btn btn-ghost" type="button" data-copy="reasons">只复制推荐理由</button>
+          </div>
+
+          <details class="fold feishu">
+            <summary>导出到飞书</summary>
+            <div>
+              <p class="field-note" style="margin:0 0 10px">留空即保留已保存的凭据；输入空格后保存会清空。凭据只用于写入你自己的飞书空间。</p>
+              <div class="field"><label class="field-lb" for="fs-id">飞书应用 App ID</label><input class="input" id="fs-id" type="text" placeholder="cli_xxxxxxxx"></div>
+              <div class="field"><label class="field-lb" for="fs-secret">App Secret</label><input class="input" id="fs-secret" type="password" placeholder="留空则保持现有 Secret"></div>
+              <div class="field"><label class="field-lb" for="fs-dir">存放位置</label><input class="input" id="fs-dir" type="text" placeholder="留空则创建到默认位置" value="草场 / 点评草稿"></div>
+              <button class="btn btn-ghost btn-sm" type="button" data-toast="已写入飞书文档（演示）">导出到飞书</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= 右栏：本次会话的版本 ================= -->
+  <aside class="rail rail-right" aria-label="本次会话的版本">
+    <section class="card">
+      <div class="card-hd">
+        <h2 class="card-ttl">本次会话的版本</h2>
+        <span class="field-hint" style="margin-left:auto" data-vcount>0</span>
+      </div>
+      <div class="card-sub">每生成一次就存一版。只在本次会话内，不进项目历史。</div>
+      <div class="card-bd">
+        <div class="vlist" data-vlist></div>
+        <div class="vempty" data-vempty>还没有版本。<br>在「AI 生成」里生成第一版后，这里会出现可切换、可对比的版本。</div>
+      </div>
+    </section>
+  </aside>
+
+</div>
+</div>
+
+<div class="toast" data-toast hidden role="status" aria-live="polite"></div>
+
+<script>
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+/* ===== 写手人格 =====
+ * 大众点评的真实特征是「真实体验 + 消费体验 + 推荐理由」，不是种草，
+ * 所以四种人格的差别在语气和取舍，不在事实。 */
+const PERSONAS = [
+  { id: 'casual',    name: '素人探店', desc: '像普通用户写的朋友圈，口语、有情绪、不吹' },
+  { id: 'reviewer',  name: '专业测评', desc: '给分给维度，优缺点都写，适合榜单型内容' },
+  { id: 'merchant',  name: '商家推广', desc: '突出推荐理由与到店引导，偏营销口径' },
+  { id: 'diary',     name: '生活记录', desc: '从场景切入，不推销，适合顺路打卡的店' },
+];
+
+/* 长度档真正驱动输出：reasons = 取前几条理由，extra = 消费体验追加几句。
+   区间按 12 组模板实测字数收敛，不是拍脑袋的通用区间。 */
+const LENGTHS = [
+  { id: 'short', name: '短', range: '95–175 字',   min: 95,  max: 175, reasons: 2, extra: 0 },
+  { id: 'mid',   name: '中', range: '130–230 字',  min: 130, max: 230, reasons: 3, extra: 2 },
+  { id: 'long',  name: '长', range: '210–380 字',  min: 210, max: 380, reasons: 5, extra: 4 },
+];
+
+/* 四套人格 × 三个取景版本。facts 由左栏素材拼进去，其余是各自的语气。
+   换一版 = 换 takes 里的下一个取景：事实一样，切入角度和取舍不同。
+   extra 是消费体验的扩写句，按长度档取前 N 句。 */
+const DRAFTS = {
+  casual: {
+    extra: [
+      ' 店里灯光偏暖，音乐声音不大，说话不用提高音量。',
+      '纸巾和调料碟都是自己拿的，不用喊人。',
+      '吃完一碗热汤出来，外面在下雨也不觉得冷。',
+      '门口能停电动车，不用为了停车绕一圈。',
+    ],
+    takes: [
+      {
+        review: '{shop}在街角开了有些年头了，{time}过来的时候店里坐得挺满。等了大概十几分钟，叫到号就进去了。{price}一个人吃得挺舒服。',
+        experience: '点了{order}。{feelShort}',
+        reasons: ['{orderShort}分量给得实在，不是那种拍照好看吃着空碗的类型', '出餐速度在同类里算快的，高峰期等位也没有很久', '{price}的价格在附近同类里不算贵，回头客应该不少', '店里没有过度包装，桌面干净就让人吃得踏实', '老板会记得常客口味，加辣会主动问一句'],
+      },
+      {
+        review: '被朋友拉着去了一次{shop}，本来没什么期待，回来反而在想下次。{time}人稍多一点，{price}吃到撑。',
+        experience: '点了{order}。{feelShort} 我们坐的靠里侧，比较安静。',
+        reasons: ['第一次去不知道点什么，点招牌基本不会踩雷', '端上来温度够，没有那种放到凉的面', '份量对一个人偏多，两个人分正好', '结账很快，没有排队等买单', '位置不算多，但翻台挺快'],
+      },
+      {
+        review: '在附近上班，中午随便找地方吃饭，{shop}是这半年的固定选项。{time}来基本不用等，{price}也不心疼。',
+        experience: '点了{order}。{feelShort} 一个人吃也不会被围观。',
+        reasons: ['出餐快，赶时间也来得及', '味道稳定，吃八次十次差别不大', '离得近，下楼走几步就到', '价格实在，不用为了吃好专门跑一趟', '调料自取，不麻烦'],
+      },
+    ],
+  },
+  reviewer: {
+    extra: [
+      ' 餐具与桌面卫生维持得不错，服务响应大约 3 分钟。',
+      '高峰期翻台效率一般，等位超过二十分钟就该考虑换一家。',
+      '结账动线快，不必在收银台排队。',
+      '出品温度控制稳定，摆盘克制不浪费。',
+    ],
+    takes: [
+      {
+        review: '{shop}综合 8.2/10。出品稳定，价格带在同品类里处于中位，短板是高峰期等位偏久。{price}的定价没有明显溢价。',
+        experience: '{order}温度控制到位，摆盘克制不浪费。{feelShort}',
+        reasons: ['出品一致性高，复购价值明显', '定价贴合成本，没有靠包装抬价', '卫生与出品的稳定程度优于同价位竞品', '菜单结构克制，没有凑数的高毛利项', '高峰期等位是主要扣分项'],
+      },
+      {
+        review: '{shop}给 7.8/10。胜在稳定与性价比，短板是空间小、翻台慢，更适合单人简餐而非聚餐。',
+        experience: '{order}份量偏大，两人同行有富余。{feelShort}',
+        reasons: ['成本控制扎实，价格带优势明显', '适合工作日简餐，不适合正式宴请', '出餐速度中上，高峰期约 10 分钟', '味道中规中矩，没有惊喜也没有雷', '座位间距偏窄，带行李不方便'],
+      },
+      {
+        review: '{shop}8.5/10。属于同价位里少见的稳定型选手，三次到店出品差异很小，值得复购。',
+        experience: '{order}复点了两次，分量与温度都稳定。{feelShort}',
+        reasons: ['复购三次无明显波动，可靠性高', '汤底与面体搭配有记忆点', '动线合理，取餐不绕路', '人均控制在同品类偏低区间', '营业时间稳定，晚到也还有热食'],
+      },
+    ],
+  },
+  merchant: {
+    extra: [
+      ' 进店就被香味抓住，出品速度快，等位不长。',
+      '老板会记得熟客的口味，第三次去直接问还是老样子吗。',
+      '春秋各换一次汤底配方，老客能吃出差别。',
+      '店里常年备着热水，冬天进门先暖手。',
+    ],
+    takes: [
+      {
+        review: '藏在街角的一家宝藏小店，{shop}来过三次，每次都有新发现。老板坚持每天现熬底汤，这是别家抄不走的。{price}，朋友来都不用犹豫。',
+        experience: '{order}是必点，份量给得很实在。{feelShort}',
+        reasons: ['汤底每天现熬，隔夜不用', '{orderShort}分量在同类里偏多', '到店动线短，翻台快，周末基本不用等', '出餐速度在同类里排前列', '老板对熟客会额外多给一勺汤'],
+      },
+      {
+        review: '如果在附近上班还没想好中午吃什么，直接去{shop}。每天现熬的底汤是招牌，试过一次基本就固定了，{price}真的不贵。',
+        experience: '{order}点的人最多，第一次去照着点就对了。{feelShort}',
+        reasons: ['现熬底汤是这个片区少见的做法', '价格透明，没有隐形消费', '周末中午几乎不用等位', '适合带新朋友来，不会踩雷', '店里干净，服务不敷衍'],
+      },
+      {
+        review: '在{shop}吃过几次，最打动我的不是某一道菜，而是老派店该有的踏实感。{time}去人稍多，{price}很值得。',
+        experience: '{order}之外，店里的小菜也可以顺手加一份。{feelShort}',
+        reasons: ['用料实在，看得见的新鲜', '老板不催单，吃完再走', '位置好找，门口就能停车', '出品稳定，第三次吃味道没变', '价格多年没怎么涨过'],
+      },
+    ],
+  },
+  diary: {
+    extra: [
+      ' 店里人不多，音乐压得低，说话不用提高音量，坐久了也不吵。',
+      '窗外街景慢慢暗下来，店里的灯一直没变过，菜单还立在那儿。',
+      '一个人吃完在店里坐了十分钟，也没人来催，结账也不着急。',
+      '吃完往回走，路上风很凉，但胃里是热的，就一直走着回去了。',
+    ],
+    takes: [
+      {
+        review: '{time}临时决定下楼吃碗面，推门进去的时候热气扑面，整个人就松下来了。{shop}不大，但坐得住。',
+        experience: '点了{order}。面端上来还是烫的。{feelShort}',
+        reasons: ['随时能吃上热食，晚一点去也有', '小份也给量，不用为了凑数点很多', '一个人吃不尴尬的店很难得', '位置好找，下楼走几步', '吃完不急着走，坐一会儿也行'],
+      },
+      {
+        review: '连着三天加班，最后一天实在不想做饭，就去了{shop}。等餐的时候谁也没说话，挺好。',
+        experience: '点了{order}。吃的时候窗外一直亮着灯。{feelShort}',
+        reasons: ['吃完了回去直接睡，没有心理负担', '一个人从进门到吃完全程自在', '出餐快，坐一会儿就走也不尴尬', '价格不用算，吃完没心疼', '味道家常，吃完想的是明天还来'],
+      },
+      {
+        review: '雨天下午在附近躲雨，顺手进了{shop}。原本只想快点解决，后来坐了很久。这家店不催人的感觉挺难得。',
+        experience: '点了{order}。外面雨还在下，店里比外面暖。{feelShort}',
+        reasons: ['避雨落脚点，位置不偏', '不赶客，坐多久都行', '{price}吃下来没负担', '出餐稳定，不用赌运气', '一个人来也不会被多问'],
+      },
+    ],
+  },
+};
+
+const state = {
+  step: 0,
+  persona: 'casual',
+  length: 'mid',
+  shots: [],
+  versions: [],
+  current: null,   // 当前选中的版本 id
+  base: null,      // 对比基准版本 id
+  topics: [],
+};
+
+/* ===== 图片位（原型用色块占位，不放真实图片）===== */
+const SHOT_HUES = [18, 28, 12, 34, 20, 8];
+
+function renderShots(host, editable) {
+  if (!host) return;
+  host.innerHTML = '';
+  state.shots.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'shot';
+    const ph = document.createElement('div');
+    ph.className = 'shot-ph';
+    ph.style.background = `linear-gradient(140deg, hsl(${SHOT_HUES[i % 6]} 72% 90%), hsl(${SHOT_HUES[i % 6]} 62% 82%))`;
+    ph.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="m8 6 1.4-2h5.2L16 6"/></svg>';
+    d.appendChild(ph);
+
+    if (i === 0) {
+      const c = document.createElement('span');
+      c.className = 'shot-cover';
+      c.textContent = '封面';
+      d.appendChild(c);
+    }
+    if (editable) {
+      const mv = document.createElement('div');
+      mv.className = 'shot-mv';
+      [['↑', -1], ['↓', 1]].forEach(([t, dir]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = t;
+        b.setAttribute('aria-label', (dir < 0 ? '上移第' : '下移第') + (i + 1) + '张');
+        b.disabled = dir < 0 ? i === 0 : i === state.shots.length - 1;
+        b.addEventListener('click', ev => {
+          ev.stopPropagation();
+          const j = i + dir;
+          if (j < 0 || j >= state.shots.length) return;
+          [state.shots[i], state.shots[j]] = [state.shots[j], state.shots[i]];
+          renderAllShots();
+        });
+        mv.appendChild(b);
+      });
+      d.appendChild(mv);
+
+      const x = document.createElement('button');
+      x.className = 'shot-x';
+      x.type = 'button';
+      x.textContent = '×';
+      x.setAttribute('aria-label', '删除第' + (i + 1) + '张图');
+      x.addEventListener('click', ev => {
+        ev.stopPropagation();
+        state.shots.splice(i, 1);
+        renderAllShots();
+      });
+      d.appendChild(x);
+    }
+    host.appendChild(d);
+  });
+
+  if (state.shots.length < 6) {
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'shot shot-add';
+    add.setAttribute('aria-label', '添加照片');
+    add.innerHTML = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none"><path d="M12 5v14M5 12h14"/></svg>';
+    add.addEventListener('click', () => {
+      if (state.shots.length >= 6) return toast('最多 6 张，到店照片是硬上限');
+      state.shots.push(Date.now());
+      renderAllShots();
+    });
+    host.appendChild(add);
+  }
+  $$('[data-shot-n]').forEach(n => { n.textContent = state.shots.length; });
+}
+
+function renderAllShots() {
+  renderShots($('[data-shots]'), true);
+  renderShots($('[data-shots-pub]'), true);
+}
+
+/* ===== 人格 / 长度 ===== */
+function renderPersonas() {
+  const host = $('[data-personas]');
+  host.innerHTML = '';
+  PERSONAS.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'persona';
+    b.setAttribute('aria-pressed', String(state.persona === p.id));
+    b.innerHTML = `<span class="persona-dot" aria-hidden="true"></span>
+      <span class="persona-tx"><span class="persona-nm">${p.name}</span><span class="persona-ds">${p.desc}</span></span>`;
+    b.addEventListener('click', () => { state.persona = p.id; renderPersonas(); });
+    host.appendChild(b);
+  });
+}
+function renderLengths() {
+  const host = $('[data-lengths]');
+  host.innerHTML = '';
+  LENGTHS.forEach(l => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'seg-btn';
+    b.setAttribute('aria-pressed', String(state.length === l.id));
+    /* 档位只留「短 / 中 / 长」，字数区间下沉到说明行：
+       290px 左栏里三段「短 80–120 字」同排会把卡片撑出 41px 横向溢出（实测）。 */
+    b.textContent = l.name;
+    b.title = `${l.name} ${l.range}`;
+    b.addEventListener('click', () => { state.length = l.id; renderLengths(); });
+    host.appendChild(b);
+  });
+  const cur = LENGTHS.find(x => x.id === state.length) || LENGTHS[1];
+  const note = $('[data-length-note]');
+  if (note) note.textContent = `当前目标 ${cur.range}，体检会按这个区间判定。`;
+}
+
+/* ===== 素材派生 ===== */
+function feelText() {
+  const v = $('#f-feel').value.trim();
+  return v || '整体体验不错。';
+}
+function feelShort() {
+  const t = feelText().split(/[。；;]/).filter(Boolean)[0] || '整体体验不错';
+  return t.replace(/[。；;]$/, '') + '。';
+}
+function buildCopy(personaId, takeIdx) {
+  const shop = $('#f-shop').value.trim() || '这家店';
+  const price = $('#f-price').value.trim() || '人均八十左右';
+  const order = '招牌牛肉面加一份小菜';
+  const d = DRAFTS[personaId] || DRAFTS.casual;
+  const l = LENGTHS.find(x => x.id === state.length) || LENGTHS[1];
+  const take = d.takes[(takeIdx || 0) % d.takes.length];
+  const fill = s => s
+    .replace(/\{shop\}/g, shop)
+    .replace(/\{price\}/g, price)
+    .replace(/\{orderShort\}/g, '招牌牛肉面')
+    .replace(/\{order\}/g, order)
+    .replace(/\{time\}/g, '周末中午')
+    .replace(/\{feelShort\}/g, feelShort());
+  return {
+    review: fill(take.review),
+    /* 长度档 = 理由取前 N 条 + 消费体验追加前 N 句 */
+    experience: fill(take.experience) + d.extra.slice(0, l.extra).map(fill).join(''),
+    reasons: take.reasons.slice(0, l.reasons).map(fill),
+  };
+}
+function copyOf(v) {
+  return v.review + '\n\n' + v.experience + '\n\n' + v.reasons.map((r, i) => `${i + 1}. ${r}`).join('\n');
+}
+function wordCount(v) {
+  return copyOf(v).replace(/\s/g, '').length;
+}
+
+/* ===== 步骤切换 ===== */
+const STEP_TITLES = ['素材与体验', 'AI 生成', '校对与版本', '发布准备'];
+function setStep(n) {
+  state.step = n;
+  $$('.view').forEach(v => v.classList.toggle('on', Number(v.dataset.view) === n));
+  $$('#steps .step').forEach(b => {
+    const i = Number(b.dataset.step);
+    b.classList.toggle('on', i === n);
+    b.classList.toggle('done', i < n);
+    if (i === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+  const t = $(`.view[data-view="${n}"] [id^="v"][id$="t"]`);
+  if (t) t.focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (n === 2) { renderChecks(); renderCompare(); }
+  if (n === 3) renderAllShots();
+}
+$('#steps').addEventListener('click', e => {
+  const b = e.target.closest('.step');
+  if (b) setStep(Number(b.dataset.step));
+});
+$$('[data-goto]').forEach(b => b.addEventListener('click', () => setStep(Number(b.dataset.goto))));
+
+/* ===== 生成 ===== */
+let genTimer = null;
+function stopGen() {
+  if (genTimer) { clearInterval(genTimer); genTimer = null; }
+  $$('.gen-step').forEach(s => { s.classList.remove('run', 'ok'); });
+}
+
+function runGenerate() {
+  if (!state.shots.length) return toast('先加至少一张到店照片，点评没有图撑不住');
+  stopGen();
+  const box = $('[data-gen]');
+  box.hidden = false;
+  $('[data-result-host]').innerHTML = '';
+  let i = 0;
+  $$('.gen-step').forEach(s => { s.classList.remove('run', 'ok'); });
+  genTimer = setInterval(() => {
+    const steps = $$('.gen-step');
+    if (i > 0) { steps[i - 1].classList.remove('run'); steps[i - 1].classList.add('ok'); }
+    if (i >= steps.length) {
+      stopGen();
+      box.hidden = true;
+      pushVersion();
+      return;
+    }
+    steps[i].classList.add('run');
+    i++;
+  }, 620);
+}
+
+function pushVersion() {
+  const p = PERSONAS.find(x => x.id === state.persona) || PERSONAS[0];
+  const l = LENGTHS.find(x => x.id === state.length) || LENGTHS[1];
+  /* 每次生成换一个取景角度，版本之间才有得比 */
+  const v = Object.assign({ id: 'v' + Date.now(), persona: p, length: l, at: new Date() }, buildCopy(state.persona, state.versions.length));
+  state.versions.unshift(v);
+  state.current = v.id;
+  state.base = state.versions[1] ? state.versions[1].id : null;
+  renderVersions();
+  renderResult();
+  toast('已生成第 ' + state.versions.length + ' 版，可在右边切换或对比');
+}
+
+/* ===== 步骤 2：结果卡 ===== */
+function renderResult() {
+  const host = $('[data-result-host]');
+  const v = state.versions.find(x => x.id === state.current);
+  if (!v) {
+    host.innerHTML = `<div class="card"><div class="card-bd" style="padding:22px 15px">
+      <div class="vempty">还没有生成。点右上「生成点评」，或换个人格、换个长度再生成一次。</div>
+    </div></div>`;
+    return;
+  }
+  host.innerHTML = `
+    <div class="stage-head" style="margin-top:0">
+      <div>
+        <h2 class="card-ttl">第 ${state.versions.indexOf(v) + 1} 版 · ${v.persona.name} · ${v.length.name}</h2>
+        <p class="stage-sub">共 ${wordCount(v)} 字，落在「${v.length.name}（${v.length.range}）」区间内。</p>
+      </div>
+      <div class="btn-row" style="margin-left:auto">
+        <button class="btn btn-ghost btn-sm" type="button" data-again>换一版</button>
+      </div>
+    </div>
+    <div class="result">
+      <div class="rseg">
+        <div class="rseg-hd">探店评价<span class="rseg-tag">${v.review.length} 字</span></div>
+        <div class="rseg-bd" contenteditable="true" role="textbox" aria-label="探店评价" data-edit="review">${v.review}</div>
+      </div>
+      <div class="rseg">
+        <div class="rseg-hd">消费体验<span class="rseg-tag">${v.experience.length} 字</span></div>
+        <div class="rseg-bd" contenteditable="true" role="textbox" aria-label="消费体验" data-edit="experience">${v.experience}</div>
+      </div>
+      <div class="rseg">
+        <div class="rseg-hd">推荐理由<span class="rseg-tag">${v.reasons.length} 条</span></div>
+        <div class="rseg-bd"><div class="reasons">
+          ${v.reasons.map((r, i) => `<div class="reason"><span class="reason-n">${i + 1}</span><span contenteditable="true" role="textbox" aria-label="推荐理由 ${i + 1}" data-edit="reason-${i}">${r}</span></div>`).join('')}
+        </div></div>
+      </div>
+    </div>`;
+
+  $('[data-again]', host).addEventListener('click', runGenerate);
+  $$('[data-edit]', host).forEach(el => {
+    el.addEventListener('input', () => {
+      const k = el.dataset.edit;
+      if (k === 'reason-0') v.reasons[0] = el.textContent.trim();
+      else if (k.startsWith('reason-')) v.reasons[Number(k.split('-')[1])] = el.textContent.trim();
+      else v[k] = el.textContent.trim();
+      renderVersions();
+    });
+  });
+}
+
+/* ===== 右栏：版本 ===== */
+function renderVersions() {
+  const host = $('[data-vlist]');
+  $('[data-vempty]').hidden = state.versions.length > 0;
+  $('[data-vcount]').textContent = state.versions.length;
+  host.innerHTML = '';
+  state.versions.forEach((v, i) => {
+    const d = document.createElement('div');
+    d.className = 'vitem' + (v.id === state.current ? ' cur' : '') + (v.id === state.base && state.base !== state.current ? ' base' : '');
+    d.innerHTML = `
+      <div class="vitem-top">
+        <span class="vitem-n">第 ${i + 1} 版</span>
+        ${v.id === state.current ? '<span class="vitem-cur">当前</span>' : ''}
+      </div>
+      <div class="vitem-meta"><span>${v.persona.name}</span><span>${v.length.name}</span><span>${wordCount(v)} 字</span></div>
+      <div class="vitem-acts">
+        <button type="button" data-act="use">设为当前</button>
+        <button type="button" data-act="base">${v.id === state.base ? '已作基准' : '设为对比基准'}</button>
+        <button type="button" class="danger" data-act="del">删除</button>
+      </div>`;
+    d.addEventListener('click', () => { state.current = v.id; renderVersions(); renderResult(); renderChecks(); renderCompare(); });
+    d.querySelector('[data-act="use"]').addEventListener('click', ev => { ev.stopPropagation(); state.current = v.id; renderVersions(); renderResult(); renderChecks(); renderCompare(); toast('已切到第 ' + (i + 1) + ' 版'); });
+    d.querySelector('[data-act="base"]').addEventListener('click', ev => {
+      ev.stopPropagation();
+      state.base = state.base === v.id ? null : v.id;
+      renderVersions(); renderCompare();
+    });
+    d.querySelector('[data-act="del"]').addEventListener('click', ev => {
+      ev.stopPropagation();
+      state.versions.splice(i, 1);
+      if (state.current === v.id) state.current = state.versions[0] ? state.versions[0].id : null;
+      if (state.base === v.id) state.base = null;
+      renderVersions(); renderResult(); renderChecks(); renderCompare();
+    });
+    host.appendChild(d);
+  });
+}
+
+/* ===== 步骤 3：对比 + 体检 ===== */
+function renderCompare() {
+  const host = $('[data-cmp-host]');
+  const cur = state.versions.find(x => x.id === state.current);
+  const base = state.versions.find(x => x.id === state.base);
+  if (!cur) {
+    host.innerHTML = `<div class="card"><div class="card-bd" style="padding:22px 15px">
+      <div class="vempty">还没有版本可校对。先去「AI 生成」出一版。</div></div></div>`;
+    return;
+  }
+  const col = (v, cls, label) => v ? `
+    <div class="cmp-col">
+      <div class="cmp-hd ${cls}">${label} · ${v.persona.name} · ${v.length.name}</div>
+      <div class="cmp-bd">
+        <div class="cmp-sec"><b>探店评价</b>${v.review}</div>
+        <div class="cmp-sec"><b>消费体验</b>${v.experience}</div>
+        <div class="cmp-sec"><b>推荐理由</b>${v.reasons.map((r, i) => `${i + 1}. ${r}`).join('<br>')}</div>
+      </div>
+    </div>` : '';
+  host.innerHTML = `<div class="cmp">${col(base, 'base', '对比基准')}${col(cur, 'curr', '当前版本')}</div>`;
+}
+
+function renderChecks() {
+  const host = $('[data-checks]');
+  const v = state.versions.find(x => x.id === state.current);
+  if (!v) { host.innerHTML = ''; $('[data-check-sum]').textContent = ''; return; }
+  const full = copyOf(v);
+  const n = wordCount(v);
+  const emoji = (full.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || []).length;
+  // 点评站内常见的引流/导流话术，命中就提醒
+  const risky = ['加微信', '加V', '私信我', '扫码', '优惠码', '暗号'].filter(k => full.includes(k));
+  const items = [];
+  items.push({
+    s: v.length.min <= n && n <= v.length.max ? 'pass' : 'warn',
+    nm: `字数 ${n}`,
+    hint: v.length.min <= n && n <= v.length.max
+      ? `在「${v.length.name}（${v.length.range}）」区间内`
+      : `目标是 ${v.length.range}，当前 ${n}。可在步骤 2 直接改正文`,
+  });
+  items.push({
+    s: state.shots.length >= 3 ? 'pass' : state.shots.length > 0 ? 'warn' : 'fail',
+    nm: `配图 ${state.shots.length} 张`,
+    hint: state.shots.length >= 3 ? '到店图给到 3 张以上更可信' : state.shots.length ? '建议至少 3 张：环境 + 招牌菜 + 细节' : '一张图都没有，点评的可信度会明显偏低',
+  });
+  items.push({
+    s: emoji <= 2 ? 'pass' : 'warn',
+    nm: `表情符号 ${emoji} 个`,
+    hint: emoji <= 2 ? '克制用表情符合点评社区调性' : '点评读者更在意信息密度，表情多了像营销号',
+  });
+  items.push({
+    s: risky.length ? 'fail' : 'pass',
+    nm: risky.length ? `出现 ${risky.length} 处导流话术` : '无导流话术',
+    hint: risky.length ? '命中：' + risky.join('、') + '。点评对站外导流很敏感，发出去容易被折叠' : '没有命中加微信 / 私信 / 优惠码这类词',
+  });
+  items.push({
+    s: v.reasons.length >= 3 ? 'pass' : 'warn',
+    nm: `推荐理由 ${v.reasons.length} 条`,
+    hint: v.reasons.length >= 3 ? '三条理由刚好够撑起「值不值得去」' : '少于 3 条会显得推荐理由不足',
+  });
+
+  const bad = items.filter(i => i.s !== 'pass').length;
+  $('[data-check-sum]').textContent = bad ? `${bad} 项需要注意` : '全部通过';
+  host.innerHTML = items.map(i => `
+    <div class="check ${i.s}">
+      <span class="check-dot">${i.s === 'pass' ? '✓' : i.s === 'warn' ? '!' : '×'}</span>
+      <span class="check-tx"><span class="check-nm">${i.nm}</span><span class="check-hint">${i.hint}</span></span>
+    </div>`).join('');
+}
+
+/* ===== 复制 / 提示 ===== */
+function toast(text) {
+  const t = $('[data-toast]');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toast.__t);
+  toast.__t = setTimeout(() => { t.hidden = true; }, 2600);
+}
+/* 用 button[data-toast] 而不是 [data-toast]：后者会把提示条容器自己也选中，
+   点提示条反而再触发一次空提示。 */
+$$('button[data-toast]').forEach(b => b.addEventListener('click', () => toast(b.dataset.toast)));
+$$('[data-copy]').forEach(b => b.addEventListener('click', () => {
+  const v = state.versions.find(x => x.id === state.current);
+  if (!v) return toast('还没有可复制的文案，先去生成一版');
+  const mode = b.dataset.copy;
+  const text = mode === 'review' ? v.review : mode === 'reasons' ? v.reasons.map((r, i) => `${i + 1}. ${r}`).join('\n') : copyOf(v);
+  const done = () => toast('已复制到剪贴板（演示）');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(done);
+  } else { done(); }
+}));
+
+/* ===== 素材侧交互 ===== */
+$('#f-feel').addEventListener('input', e => {
+  $('[data-feel-n]').textContent = e.target.value.length;
+});
+$$('[data-quicktags] .qtag').forEach(b => b.addEventListener('click', () => {
+  const tag = b.dataset.tag;
+  const ta = $('#f-feel');
+  const cur = ta.value.trim();
+  const next = cur && !cur.endsWith('；') && !cur.endsWith(';') ? cur + '；' + tag : (cur ? cur + '；' + tag : tag);
+  if (next.length > 200) return toast('感受最多 200 字，已到上限');
+  ta.value = next;
+  $('[data-feel-n]').textContent = ta.value.length;
+}));
+$$('[data-topics] .qtag').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.topic;
+  const i = state.topics.indexOf(t);
+  if (i >= 0) state.topics.splice(i, 1);
+  else if (state.topics.length >= 5) return toast('最多 5 个话题标签');
+  else state.topics.push(t);
+  b.setAttribute('aria-pressed', String(state.topics.includes(t)));
+  if (state.topics.length) toast('已选：' + state.topics.join(' · '));
+}));
+
+$('[data-generate]').addEventListener('click', runGenerate);
+$('[data-goto-carousel]').addEventListener('click', e => {
+  e.preventDefault();
+  toast('图文轮播走通用视频流程，本台只做入口，不另造一套');
+});
+$('#theme-toggle').addEventListener('click', () => {
+  const h = document.documentElement;
+  h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('dp-theme', h.dataset.theme); } catch (e) { /* 忽略 */ }
+});
+
+/* ===== 从创作中心首页带入的主题 =====
+ * 首页平台卡与热点条目都会带 ?topic= 过来，这里接住落到「体验感受」。 */
+(function carryTopic() {
+  const t = (new URLSearchParams(location.search).get('topic') || '').trim();
+  if (!t) return;
+  const ta = $('#f-feel');
+  ta.value = t.slice(0, 200);
+  $('[data-feel-n]').textContent = ta.value.length;
+  $('[data-carried]').textContent = `已带入首页主题：${t}。已落进「体验感受」，可以直接生成，也可以先改。`;
+  toast('首页主题已带入选题');
+})();
+
+/* ===== 初始态 ===== */
+state.shots = [1, 2, 3];
+renderPersonas();
+renderLengths();
+renderAllShots();
+renderVersions();
+renderResult();
+renderChecks();
+renderCompare();
+$('[data-feel-n]').textContent = 0;
+</script>
+</body>
+</html>

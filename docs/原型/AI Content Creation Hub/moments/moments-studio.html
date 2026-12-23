@@ -1,0 +1,1353 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>朋友圈创作台 · 图文推广</title>
+<style>
+/*
+ * 朋友圈创作台（2026-10-12）
+ * 对齐产品真实链路：resolveWorkflow('moments','image-text') → moments-image-text → targetView 'moments'
+ * 输入：主题(≤500) / 风格四选 / 补充感受(≤200) / 素材图(≤9) → 一次多模态产出三件套
+ *      { copy 文案, imageOrder[] 顺序建议, captions[] 每图配文 }
+ * 平台规则取 contracts/platform-format-rules.json v2026-09-04：
+ *   正文 10–200 字 · 无独立标题 · 不用话题标签 · 图片 1:1 1080×1080 · 九宫格按 1:1 裁切
+ * 视频+文字 走通用视频流程（video-script → video-production），本台只做次级入口，不另造一套。
+ */
+:root {
+  --wx: #07c160;
+  --wx-hover: #06a856;
+  --wx-active: #059748;
+  --wx-wash: #e8f8ef;
+  --wx-wash-2: #d3f2df;
+  --wx-ink: #046c3c;
+  --wx-border: #a3e5c1;
+  --on-wx: #fff;
+
+  --bg: #f2f5f3;
+  --surface: #fff;
+  --surface-2: #f7f9f8;
+  --sunk: #edf1ee;
+  --ink: #191c1a;
+  --ink-2: #4a504c;
+  --ink-3: #868d89;
+  --border: #e4e9e6;
+  --border-strong: #cfd7d2;
+
+  --ok: #0a9d58;
+  --ok-wash: #e6f7ee;
+  --warn: #b8690a;
+  --warn-wash: #fdf3e2;
+
+  --shadow-xs: 0 1px 2px rgba(20, 40, 30, .05);
+  --shadow-sm: 0 2px 8px rgba(20, 40, 30, .06);
+  --shadow-md: 0 8px 24px rgba(20, 40, 30, .09);
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+
+  --t-hero: 15.5px;
+  --t-title: 15px;
+  --t-body: 13.5px;
+  --t-sm: 13px;
+  --t-cap: 12px;
+  --hit: 40px;
+
+  --shell: 1560px;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --wx: #3fd68a;
+  --wx-hover: #57e098;
+  --wx-active: #6fe7a9;
+  --wx-wash: #10261b;
+  --wx-wash-2: #163723;
+  --wx-ink: #7ce8ae;
+  --wx-border: #1c4831;
+  --on-wx: #06120b;
+
+  --bg: #0e1311;
+  --surface: #161c19;
+  --surface-2: #1b221e;
+  --sunk: #1f2622;
+  --ink: #e9edea;
+  --ink-2: #b3bcb6;
+  --ink-3: #7d8781;
+  --border: #242c27;
+  --border-strong: #333d37;
+
+  --ok: #4ade80;
+  --ok-wash: #10291c;
+  --warn: #e0a860;
+  --warn-wash: #2c2113;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .45);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, .4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, .5);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'PingFang SC', 'HarmonyOS Sans SC', 'Source Han Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: var(--t-body);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+h1, h2, h3, p, ol, ul, dl, dd, dt { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+:focus-visible { outline: 2px solid var(--wx); outline-offset: 2px; border-radius: 4px; }
+
+/* ============ 通用件 ============ */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-xs); }
+.card-hd { display: flex; align-items: center; gap: 8px; padding: 13px 15px 0; }
+.card-ttl { font-size: var(--t-title); font-weight: 600; letter-spacing: .01em; }
+.card-sub { padding: 3px 15px 12px; color: var(--ink-3); font-size: var(--t-cap); line-height: 1.65; }
+.card-bd { padding: 0 15px 15px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink-2);
+  font-size: var(--t-sm); font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.btn:hover { border-color: var(--border-strong); background: var(--surface-2); color: var(--ink); }
+.btn-primary { background: var(--wx); border-color: var(--wx); color: var(--on-wx); }
+.btn-primary:hover { background: var(--wx-hover); border-color: var(--wx-hover); color: var(--on-wx); }
+.btn-ghost { background: none; }
+.btn-quiet { border-color: transparent; background: none; color: var(--ink-3); }
+.btn-quiet:hover { background: var(--sunk); color: var(--ink); border-color: transparent; }
+.btn-sm { min-height: 30px; padding: 0 12px; font-size: var(--t-cap); }
+.btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field-lb { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: var(--t-sm); font-weight: 600; }
+.field-hint { margin-left: auto; color: var(--ink-3); font-size: var(--t-cap); font-weight: 400; font-variant-numeric: tabular-nums; }
+.field-note { margin-top: 5px; color: var(--ink-3); font-size: var(--t-cap); line-height: 1.6; }
+.inp {
+  width: 100%; padding: 8px 11px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font-size: var(--t-body);
+  transition: border-color .15s, box-shadow .15s;
+}
+.inp::placeholder { color: var(--ink-3); }
+.inp:focus { border-color: var(--wx); box-shadow: 0 0 0 3px var(--wx-wash); outline: none; }
+textarea.inp { min-height: 76px; resize: vertical; line-height: 1.7; }
+
+/* 分段控件：整行等分。inline-flex + nowrap 在窄栏会把卡片撑爆（已在点评台实测过）。 */
+.segs { display: flex; gap: 2px; padding: 3px; background: var(--sunk); border-radius: var(--radius-sm); max-width: 100%; }
+.seg-btn {
+  flex: 1 1 0; min-width: 0; min-height: 30px; padding: 0 6px;
+  border: 0; border-radius: 7px; background: none;
+  color: var(--ink-2); font-size: var(--t-sm); font-weight: 500; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.seg-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs); }
+
+.icon-btn {
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px; flex: none;
+  border: 1px solid var(--border); border-radius: 7px;
+  background: var(--surface); color: var(--ink-3); cursor: pointer;
+  transition: all .14s;
+}
+.icon-btn:hover:not(:disabled) { border-color: var(--wx-border); color: var(--wx-ink); background: var(--wx-wash); }
+.icon-btn:disabled { opacity: .38; cursor: default; }
+.icon-btn svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn.danger:hover:not(:disabled) { border-color: #f0c2c2; color: #c0392b; background: #fdf0f0; }
+
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; line-height: 1.7;
+  background: var(--sunk); color: var(--ink-3);
+}
+.tag.wx { background: var(--wx-wash); color: var(--wx-ink); }
+.tag.ok { background: var(--ok-wash); color: var(--ok); }
+.tag.warn { background: var(--warn-wash); color: var(--warn); }
+
+/* ============ 顶栏 ============ */
+.topbar { position: sticky; top: 0; z-index: 40; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar-in { max-width: var(--shell); margin: 0 auto; padding: 11px 24px; display: flex; align-items: center; gap: 20px; }
+.backhome {
+  display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  padding: 6px 10px; border-radius: var(--radius-sm);
+  font-size: var(--t-sm); color: var(--ink-3); text-decoration: none; white-space: nowrap;
+  transition: color .15s, background .15s;
+}
+.backhome:hover { color: var(--ink); background: var(--sunk); }
+.backhome svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+.brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+.brand-mk {
+  width: 30px; height: 30px; border-radius: 9px;
+  background: linear-gradient(140deg, var(--wx) 0%, var(--wx-active) 100%);
+  color: #fff; display: grid; place-items: center;
+  font-size: 15px; font-weight: 600;
+}
+.brand-nm { font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; }
+.brand-sub { font-size: 10.5px; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; font-weight: 500; }
+
+.steps { display: flex; align-items: center; gap: 2px; margin-left: 8px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.steps::-webkit-scrollbar { display: none; }
+.step {
+  display: flex; align-items: center; gap: 7px; padding: 6px 12px 6px 8px;
+  border: 0; border-radius: 999px; background: none;
+  color: var(--ink-3); font-size: var(--t-sm); font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.step:hover { background: var(--sunk); color: var(--ink-2); }
+.step-n {
+  width: 20px; height: 20px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background: var(--sunk); color: var(--ink-3);
+  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.step.done .step-n { background: var(--ok-wash); color: var(--ok); }
+.step.done .step-lb { color: var(--ink-2); }
+.step.on { background: var(--wx-wash); color: var(--wx-ink); }
+.step.on .step-n { background: var(--wx); color: var(--on-wx); }
+.step-div { width: 16px; height: 1px; background: var(--border-strong); flex: none; }
+
+.topbar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
+.account { display: flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px; border-radius: 999px; }
+.account-av { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(140deg, var(--wx) 0%, var(--wx-active) 100%); }
+.account-nm { font-size: var(--t-cap); color: var(--ink-2); }
+
+/* ============ 三栏 ============ */
+.wrap { max-width: var(--shell); margin: 0 auto; padding: 22px 24px 56px; }
+.board { display: grid; grid-template-columns: 300px minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.rail { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 74px; max-height: calc(100vh - 90px); overflow-y: auto; scrollbar-width: thin; }
+
+/* ============ 左栏：风格 ============ */
+.styles { display: grid; gap: 6px; }
+.style-opt {
+  display: flex; align-items: flex-start; gap: 9px;
+  width: 100%; padding: 9px 11px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); text-align: left; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.style-opt:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.style-opt[aria-pressed="true"] { border-color: var(--wx); background: var(--wx-wash); }
+.style-dot { width: 14px; height: 14px; flex: none; margin-top: 3px; border-radius: 50%; border: 2px solid var(--border-strong); }
+.style-opt[aria-pressed="true"] .style-dot { border-color: var(--wx); background: var(--wx); box-shadow: inset 0 0 0 2px var(--surface); }
+.style-tx { min-width: 0; }
+.style-nm { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.style-ds { font-size: var(--t-cap); color: var(--ink-3); line-height: 1.5; }
+
+/* ============ 九宫格素材 ============ */
+.grid9 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.shot {
+  position: relative; aspect-ratio: 1 / 1;
+  border-radius: 6px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--surface-2);
+}
+.shot-ph { position: absolute; inset: 0; display: grid; place-items: center; }
+.shot-ph svg { width: 40%; height: 40%; stroke: rgba(255, 255, 255, .85); stroke-width: 1.5; fill: none; }
+[data-theme="dark"] .shot-ph svg { stroke: rgba(255, 255, 255, .55); }
+.shot-no {
+  position: absolute; left: 4px; top: 4px;
+  min-width: 17px; height: 17px; padding: 0 4px;
+  display: grid; place-items: center;
+  border-radius: 5px; background: rgba(0, 0, 0, .5); color: #fff;
+  font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.shot-del {
+  position: absolute; right: 4px; top: 4px;
+  width: 18px; height: 18px; display: grid; place-items: center;
+  border: 0; border-radius: 5px; background: rgba(0, 0, 0, .5); color: #fff;
+  cursor: pointer; opacity: 0; transition: opacity .14s;
+}
+.shot:hover .shot-del, .shot:focus-within .shot-del { opacity: 1; }
+.shot-del svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 2.4; fill: none; stroke-linecap: round; }
+.shot-add {
+  aspect-ratio: 1 / 1; display: grid; place-items: center; gap: 2px;
+  border: 1px dashed var(--border-strong); border-radius: 6px;
+  background: none; color: var(--ink-3); font-size: 10px; cursor: pointer;
+  transition: all .14s;
+}
+.shot-add:hover:not(:disabled) { border-color: var(--wx); color: var(--wx-ink); background: var(--wx-wash); }
+.shot-add:disabled { opacity: .4; cursor: default; }
+.shot-add svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
+
+/* ============ 中栏 ============ */
+.view { display: none; }
+.view.on { display: block; }
+.stage-head { margin-bottom: 16px; }
+.stage-kick { font-size: var(--t-cap); letter-spacing: .16em; color: var(--wx-ink); font-weight: 600; text-transform: uppercase; }
+.stage-ttl { margin-top: 5px; font-size: 21px; font-weight: 600; letter-spacing: -.015em; line-height: 1.4; }
+.stage-sub { margin-top: 6px; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.7; max-width: 68ch; }
+.stage + .stage { margin-top: 16px; }
+
+.rule {
+  display: flex; gap: 9px; padding: 12px 14px;
+  border: 1px solid var(--wx-border); border-radius: var(--radius); background: var(--wx-wash);
+}
+.rule-ico { width: 16px; height: 16px; flex: none; margin-top: 2px; stroke: var(--wx-ink); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rule-tx { font-size: var(--t-cap); color: var(--wx-ink); line-height: 1.7; }
+
+.brief { display: grid; gap: 9px; }
+.brief-li { display: flex; gap: 9px; font-size: var(--t-sm); color: var(--ink-2); line-height: 1.7; }
+.brief-no {
+  width: 18px; height: 18px; flex: none; margin-top: 2px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--wx-wash); color: var(--wx-ink);
+  font-size: 10.5px; font-weight: 700;
+}
+
+/* 生成动画 */
+.gen { display: grid; gap: 7px; }
+.gen-step {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-2); color: var(--ink-3); font-size: var(--t-sm);
+  transition: all .2s;
+}
+.gen-step.run { border-color: var(--wx-border); background: var(--wx-wash); color: var(--wx-ink); }
+.gen-step.ok { color: var(--ink-2); }
+.gen-ico {
+  width: 19px; height: 19px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background: var(--sunk); color: var(--ink-3);
+  font-size: 10.5px; font-weight: 700;
+}
+.gen-step.run .gen-ico { background: var(--wx); color: var(--on-wx); animation: pulse 1s infinite; }
+.gen-step.ok .gen-ico { background: var(--ok-wash); color: var(--ok); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+/* 产出块 */
+.out { display: grid; gap: 16px; }
+.out-hd { display: flex; align-items: center; gap: 9px; padding: 13px 15px 0; }
+.out-no {
+  width: 20px; height: 20px; flex: none; display: grid; place-items: center;
+  border-radius: 6px; background: var(--wx); color: var(--on-wx);
+  font-size: 11px; font-weight: 700;
+}
+.out-ttl { font-size: var(--t-title); font-weight: 600; }
+.out-tag { margin-left: auto; }
+
+.copy-box {
+  width: 100%; min-height: 118px; padding: 14px 15px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink);
+  font-size: 14.5px; line-height: 1.85; resize: vertical;
+}
+.copy-box:focus { border-color: var(--wx); box-shadow: 0 0 0 3px var(--wx-wash); outline: none; }
+.copy-meta { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; font-size: var(--t-cap); color: var(--ink-3); }
+.copy-meta b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* 顺序建议 + 每图配文 */
+.order-list { display: grid; gap: 9px; }
+.order-item { display: grid; grid-template-columns: auto 92px minmax(0, 1fr); gap: 12px; align-items: start; padding: 11px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.order-pos {
+  width: 26px; height: 26px; display: grid; place-items: center;
+  border-radius: 7px; background: var(--wx); color: var(--on-wx);
+  font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.order-thumb { aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); position: relative; }
+.order-thumb svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: rgba(255, 255, 255, .85); stroke-width: 1.2; fill: none; }
+.order-main { min-width: 0; }
+.order-src { font-size: var(--t-cap); color: var(--ink-3); }
+.order-why { margin-top: 2px; font-size: var(--t-cap); color: var(--ink-2); line-height: 1.6; }
+.order-cap { margin-top: 7px; font-size: var(--t-body); line-height: 1.7; color: var(--ink); }
+.order-ops { display: flex; gap: 5px; margin-top: 8px; }
+
+/* 体检 */
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.check-ico { width: 15px; height: 15px; flex: none; margin-top: 3px; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.check.pass .check-ico { stroke: var(--ok); }
+.check.warn .check-ico { stroke: var(--warn); }
+.check.pass { background: var(--ok-wash); }
+.check.warn { background: var(--warn-wash); }
+.check-nm { font-size: var(--t-sm); font-weight: 600; }
+.check-tx { font-size: var(--t-cap); color: var(--ink-2); line-height: 1.6; }
+.check.pass .check-nm { color: var(--ok); }
+.check.warn .check-nm { color: var(--warn); }
+
+/* 次级入口 */
+.side-link {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); text-decoration: none; color: inherit;
+  transition: border-color .15s, background .15s;
+}
+.side-link:hover { border-color: var(--wx-border); background: var(--wx-wash); }
+.side-link-ico { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--sunk); }
+.side-link:hover .side-link-ico { background: var(--surface); }
+.side-link-ico svg { width: 15px; height: 15px; stroke: current(--ink-2); stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.side-link-nm { display: block; font-size: var(--t-sm); font-weight: 600; }
+.side-link-ds { display: block; font-size: var(--t-cap); color: var(--ink-3); line-height: 1.5; }
+
+/* ============ 右栏：朋友圈卡片预览 ============ */
+.phone { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.phone-hd { display: flex; align-items: center; gap: 7px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.phone-hd-tt { font-size: var(--t-sm); font-weight: 600; }
+.phone-hd-sub { font-size: 10.5px; color: var(--ink-3); }
+
+.mom-card { padding: 14px; }
+.mom-top { display: flex; gap: 9px; }
+.mom-av { width: 38px; height: 38px; flex: none; border-radius: 5px; background: linear-gradient(140deg, var(--wx) 0%, var(--wx-active) 100%); }
+.mom-nm { font-size: var(--t-sm); font-weight: 600; color: var(--wx-ink); }
+.mom-body { margin-top: 7px; font-size: 13.5px; line-height: 1.8; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+.mom-body.empty { color: var(--ink-3); font-style: italic; }
+
+/* 真微信排布：1 张大图 / 2–4 张一行 / 5–9 张三列九宫格 */
+.mom-imgs { margin-top: 9px; display: grid; gap: 3px; }
+.mom-imgs.n1 { grid-template-columns: minmax(0, 58%); }
+.mom-imgs.n2, .mom-imgs.n3, .mom-imgs.n4 { grid-template-columns: repeat(3, 1fr); }
+.mom-imgs.n5, .mom-imgs.n6, .mom-imgs.n7, .mom-imgs.n8, .mom-imgs.n9 { grid-template-columns: repeat(3, 1fr); }
+.mom-cell { aspect-ratio: 1 / 1; border-radius: 3px; overflow: hidden; position: relative; background: var(--surface-2); }
+.mom-cell svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: rgba(255, 255, 255, .8); stroke-width: 1.4; fill: none; }
+.mom-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 6px 4px; background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .58)); color: #fff; font-size: 10px; line-height: 1.4; }
+.mom-meta { margin-top: 8px; font-size: var(--t-cap); color: var(--ink-3); display: flex; gap: 10px; }
+.mom-empty { padding: 26px 14px; text-align: center; color: var(--ink-3); font-size: var(--t-cap); line-height: 1.7; }
+
+/* 折叠面板 */
+.fold { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.fold > summary {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 14px; cursor: pointer; list-style: none;
+  font-size: var(--t-sm); font-weight: 600;
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before {
+  content: ''; width: 0; height: 0; flex: none;
+  border-left: 5px solid var(--ink-3); border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+  transition: transform .18s;
+}
+.fold[open] > summary::before { transform: rotate(90deg); }
+.fold-bd { padding: 0 14px 14px; display: grid; gap: 10px; }
+.kv { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; align-items: center; font-size: var(--t-cap); }
+.kv > :first-child { color: var(--ink-3); }
+.kv input { width: 100%; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-2); font-size: var(--t-cap); }
+
+/* 空态 */
+.empty-box { padding: 30px 22px; text-align: center; color: var(--ink-3); font-size: var(--t-sm); line-height: 1.75; }
+
+/* 提示条 */
+.toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 90; padding: 9px 16px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); font-size: var(--t-cap);
+  box-shadow: var(--shadow-md); opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  max-width: min(92vw, 460px);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+/* ============ 响应式 ============ */
+/* 步骤条在窄屏独占一行：内联排布时可用宽度会掉到内容宽度以下导致横向滚动。
+   flex-basis 必须给 100%，否则 flex:1 的 0 基准会让它留在首行抢剩余空间。 */
+@media (max-width: 1240px) {
+  .board { grid-template-columns: 280px minmax(0, 1fr); }
+  .rail-right { grid-column: 1 / -1; position: static; max-height: none; }
+  .phone { max-width: 420px; }
+}
+@media (max-width: 1180px) {
+  .topbar-in { flex-wrap: wrap; gap: 10px 16px; padding: 10px 18px; }
+  .steps { order: 3; flex: 1 0 100%; margin-left: 0; }
+}
+@media (max-width: 960px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; max-height: none; }
+  .order-item { grid-template-columns: auto 76px minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .step-lb { display: none; }
+  .step { padding: 6px 8px; }
+  .wrap { padding: 14px 18px 36px; }
+  .brand-sub { display: none; }
+  .account-nm { display: none; }
+  .btn-sm { min-height: var(--hit); padding: 0 14px; }
+  .btn:not(.btn-sm) { min-height: var(--hit); }
+  .order-item { grid-template-columns: auto minmax(0, 1fr); }
+  .order-thumb { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 顶栏 ================= -->
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="backhome" href="../index.html">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      创作中心
+    </a>
+    <div class="brand">
+      <div class="brand-mk" aria-hidden="true">朋</div>
+      <div>
+        <div class="brand-nm">朋友圈创作台</div>
+        <div class="brand-sub">MOMENTS STUDIO</div>
+      </div>
+    </div>
+
+    <nav class="steps" id="steps" aria-label="创作流程">
+      <button class="step on" data-step="0" aria-current="step"><span class="step-n">1</span><span class="step-lb">素材与风格</span></button>
+      <span class="step-div" aria-hidden="true"></span>
+      <button class="step" data-step="1"><span class="step-n">2</span><span class="step-lb">AI 生成</span></button>
+      <span class="step-div" aria-hidden="true"></span>
+      <button class="step" data-step="2"><span class="step-n">3</span><span class="step-lb">发布准备</span></button>
+    </nav>
+
+    <div class="topbar-right">
+      <button class="btn btn-quiet btn-sm" type="button" id="theme-toggle" aria-label="切换明暗主题">明 / 暗</button>
+      <div class="account">
+        <span class="account-av" aria-hidden="true"></span>
+        <span class="account-nm">木木的生活笔记</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="board">
+
+  <!-- ================= 左栏：创作配置 ================= -->
+  <aside class="rail rail-left">
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">这次要发什么</h2></div>
+      <p class="card-sub">主题必填，风格必选，其余按需。朋友圈不像小红书，读者是你的熟人，所以先说清「什么事」。</p>
+      <div class="card-bd">
+        <div class="field">
+          <label class="field-lb" for="f-topic">主题 <span class="field-hint" data-topic-count>0 / 500</span></label>
+          <textarea class="inp" id="f-topic" rows="3" maxlength="500" placeholder="例如：周末去了一趟新开的手冲咖啡店"></textarea>
+        </div>
+
+        <div class="field">
+          <span class="field-lb">感受细节 <span class="field-hint" data-feel-count>0 / 200</span></span>
+          <textarea class="inp" id="f-feel" rows="3" maxlength="200" placeholder="真实的感受、想强调的细节，选填"></textarea>
+          <p class="field-note">写进文案的事实都来自这里。写得越具体，AI 越不容易说空话。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">分享风格</h2></div>
+      <p class="card-sub">四种语气，决定这条朋友圈像谁在说话。必选。</p>
+      <div class="card-bd">
+        <div class="styles" data-styles role="group" aria-label="分享风格"></div>
+        <p class="field-note" data-style-note></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <h2 class="card-ttl">素材图</h2>
+        <span class="tag wx" style="margin-left:auto" data-shot-count>0 / 9</span>
+      </div>
+      <p class="card-sub">选填，最多 9 张。朋友圈九宫格按 1:1 裁切，竖图会被切掉上下。</p>
+      <div class="card-bd">
+        <div class="grid9" data-shots></div>
+        <p class="field-note">原型用色块占位，不放真实图片。</p>
+      </div>
+    </section>
+
+    <a class="side-link" href="../douyin/douyin-studio.html" data-goto-video>
+      <span class="side-link-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 15 5-4 4 3 3-2 6 5"/></svg></span>
+      <span>
+        <span class="side-link-nm">视频 + 文字</span>
+        <span class="side-link-ds">朋友圈的视频形态走通用视频流程，不在本台</span>
+      </span>
+    </a>
+  </aside>
+
+  <!-- ================= 中栏：步骤舞台 ================= -->
+  <main class="stage" id="main">
+
+    <!-- ===== 步骤 1：素材与风格 ===== -->
+    <section class="view on" data-view="0" aria-label="素材与风格">
+      <div class="stage-head">
+        <div class="stage-kick">STEP 1 · 素材与风格</div>
+        <h1 class="stage-ttl">先想清楚这条是给谁看的</h1>
+        <p class="stage-sub">朋友圈没有话题标签，也不走算法分发。它靠「熟人刷到」自然传播，所以文案要像在跟人说话，而不是像在发广告。</p>
+      </div>
+
+      <div class="rule">
+        <svg class="rule-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        <p class="rule-tx"><b>平台规范（v2026-09-04）</b>：正文 10–200 字 · 没有独立标题，开头一句承担标题作用 · 不使用话题标签 · Emoji 可用可不用但别有营销腔 · 图片 1:1，建议 1080×1080。</p>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-hd"><h2 class="card-ttl">一次生成会产出什么</h2></div>
+        <p class="card-sub">不是只给一段文案。一次多模态调用会同时给出三件互相配套的东西。</p>
+        <div class="card-bd">
+          <div class="brief">
+            <div class="brief-li"><span class="brief-no">1</span><span><b>朋友圈文案</b> —— 精简到一两句话讲清重点，可以自然结束。生成后可以逐字改。</span></div>
+            <div class="brief-li"><span class="brief-no">2</span><span><b>九宫格顺序建议</b> —— 谁先出场。朋友圈的信息流里第一张图决定要不要点开，每张都会给出排在这里的理由。</span></div>
+            <div class="brief-li"><span class="brief-no">3</span><span><b>每图配文</b> —— 每张图配一句话。朋友圈可以给单图单独写配文，很多人不用，但这正是和普通九宫格的区别。</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px" data-topic-card hidden>
+        <div class="card-hd"><h2 class="card-ttl">首页主题已带入选题</h2></div>
+        <div class="card-bd">
+          <p class="stage-sub" data-topic-carry></p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-hd"><h2 class="card-ttl">已就绪</h2></div>
+        <div class="card-bd" data-ready></div>
+      </div>
+    </section>
+
+    <!-- ===== 步骤 2：AI 生成 ===== -->
+    <section class="view" data-view="1" aria-label="AI 生成">
+      <div class="stage-head">
+        <div class="stage-kick">STEP 2 · AI 生成</div>
+        <h1 class="stage-ttl">生成这条朋友圈</h1>
+        <p class="stage-sub">一次多模态调用同时产出文案、九宫格顺序和每图配文，三者互相引用，所以改文案时顺序建议不会失效。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-ttl">生成</h2>
+          <div class="btn-row" style="margin-left:auto">
+            <button class="btn btn-ghost btn-sm" type="button" data-preview>先预演一版</button>
+            <button class="btn btn-primary btn-sm" type="button" data-generate>生成朋友圈</button>
+          </div>
+        </div>
+        <div class="card-sub" data-gen-sub>按当前主题、风格和素材图生成。每次生成扣 <b>moments_generation</b> 积分。</div>
+        <div class="card-bd">
+          <div class="gen" data-gen hidden>
+            <div class="gen-step" data-gen-step="0"><span class="gen-ico">1</span>读图，判断每张图里有什么</div>
+            <div class="gen-step" data-gen-step="1"><span class="gen-ico">2</span>按选定的风格定语气</div>
+            <div class="gen-step" data-gen-step="2"><span class="gen-ico">3</span>决定九宫格顺序，每张给出排这里的理由</div>
+            <div class="gen-step" data-gen-step="3"><span class="gen-ico">4</span>写文案，并逐图配文</div>
+          </div>
+          <p class="field-note" data-gen-error hidden role="alert"></p>
+        </div>
+      </div>
+
+      <div class="out" style="margin-top:16px" data-out></div>
+    </section>
+
+    <!-- ===== 步骤 3：发布准备 ===== -->
+    <section class="view" data-view="2" aria-label="发布准备">
+      <div class="stage-head">
+        <div class="stage-kick">STEP 3 · 发布准备</div>
+        <h1 class="stage-ttl">定稿，然后拿走</h1>
+        <p class="stage-sub">确认九宫格顺序、复制文案。真正发布在微信 App 里完成。</p>
+      </div>
+      <div data-publish></div>
+    </section>
+  </main>
+
+  <!-- ================= 右栏：朋友圈卡片预览 ================= -->
+  <aside class="rail rail-right">
+    <div class="phone">
+      <div class="phone-hd">
+        <span class="phone-hd-tt">朋友圈效果预览</span>
+        <span class="tag wx phone-hd-sub" style="margin-left:auto">实时</span>
+      </div>
+      <div data-preview-card></div>
+    </div>
+
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">排版规则</h2></div>
+      <div class="card-bd">
+        <p class="field-note" style="margin-top:0">按真微信：1 张是单图，2–4 张一行排开，5–9 张走九宫格三列。右侧预览用的就是这个规则。</p>
+      </div>
+    </section>
+  </aside>
+
+</div>
+</div>
+
+<div class="toast" data-toast role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+ * 朋友圈创作台 —— 原型脚本
+ * 真实链路：resolveWorkflow('moments','image-text') → moments-image-text → targetView 'moments'
+ * 输入：主题(≤500) / 风格 / 感受(≤200) / 素材图(≤9)
+ * 输出：{ copy, order[{src, why}], captions[src] }
+ * ============================================================ */
+
+/* ---------- 平台规则（contracts/platform-format-rules.json v2026-09-04）---------- */
+const RULE = {
+  version: '2026-09-04',
+  minChars: 10,
+  maxChars: 200,
+  hasTitle: false,
+  useTags: false,
+  imageAspect: '1:1',
+  imageSize: '1080 × 1080',
+};
+
+/* 四种风格：产品里已定义的固定枚举，不可自创 */
+const STYLES = [
+  { id: 'lifestyle',     name: '生活化',   ds: '日常随手一记，松弛、不解释，像发给熟人看' },
+  { id: 'event',         name: '活动通知', ds: '有明确时间地点与参与方式，结尾可以带一句邀请' },
+  { id: 'store-visit',   name: '到店体验', ds: '去过一次之后写的，重点在体验而不是吆喝' },
+  { id: 'friends-share', name: '朋友分享', ds: '转述别人的推荐，带一点「我信了」的口吻' },
+];
+
+/* 四种风格 × 三个写法。事实来自左栏，语气与取舍各不相同。 */
+const DRAFTS = {
+  lifestyle: [
+    { copy: '{topic}。{feelShort}没特意安排，周末就这么过的。' },
+    { copy: '记录一下：{topic}。{feelShort}下次还想再来一次。' },
+    { copy: '{topic}——{feelShort}这种没计划的半天最舒服了。' },
+  ],
+  event: [
+    { copy: '{topic}。{time}开始，地点在{place}。{feelShort}想来的提前说一声，给你留位置。' },
+    { copy: '{topic}｜{time}｜{place}。{feelShort}位置不多，来的话跟我说一声。' },
+    { copy: '{time}有一场「{topic}」，在{place}。{feelShort}来的话喊我，我带你们进去。' },
+  ],
+  'store-visit': [
+    { copy: '{place}去了，说说{topic}。{feelShort}{price}，值得专门跑一趟。' },
+    { copy: '今天在{place}待了一下午：{topic}。{feelShort}{price}，朋友一起来都不用犹豫。' },
+    { copy: '{place}这一趟没白去。{topic}，{feelShort}{price}，下次还来。' },
+  ],
+  'friends-share': [
+    { copy: '帮朋友发个：{topic}。{feelShort}他原话是「值得去一次」。' },
+    { copy: '朋友安利了{place}的{topic}。{feelShort}我信了，而且确实没踩雷。' },
+    { copy: '听朋友说了好几次{place}的{topic}，这次自己去了。{feelShort}{price}，推荐不亏。' },
+  ],
+};
+
+/* 九宫格排布理由池：按位置分角色，理由必须对得上它所在的那一位。
+   真实价值在于「为什么是这张、为什么排这里」，所以每一位的说法都不能重样。 */
+const WHY = {
+  first: ['朋友圈不点开就只看得到这一张，得先让人停下来。', '第一张定调，它决定别人要不要点开后面几张。'],
+  env: ['第二张把环境交代清楚，后面才知道是什么地方。', '先有画面，再看具体拍到的东西。'],
+  process: [
+    '过渡用，照的还是同一件事，但换个角度。',
+    '同一组连拍里的下一张，顺序跟着走。',
+    '换个景别补一张，信息量比重复拍强。',
+    '中间垫一张，不让节奏断掉。',
+    '顺手补的实拍，排在主物前面铺垫。',
+  ],
+  main: ['主物放中后段，前面已经交代过背景，这里是重点。', '最重要的一张，排在读者已经被带入情绪之后。'],
+  last: ['最后一张留个轻松的画面，不用再给信息。', '收尾用，别再往里塞新东西。'],
+};
+
+/* ---------- 状态 ---------- */
+const state = {
+  step: 0,
+  style: 'lifestyle',
+  shots: [],
+  result: null,
+  rounds: 0,
+};
+
+const SHOT_HUES = [140, 152, 128, 96, 160, 118, 84, 146, 134];
+const CAMERA_ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="m8 6 1.4-2h5.2L16 6"/></svg>';
+
+/* ---------- DOM helpers（必须早于任何使用它们的初始化代码声明）---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+/* ---------- 提示条 ---------- */
+let toastTimer = null;
+function toast(msg) {
+  const box = $('[data-toast]');
+  box.textContent = msg;
+  box.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove('show'), 2100);
+}
+
+/* ---------- 素材派生 ---------- */
+function topicText() {
+  return $('#f-topic').value.trim() || '这次想分享的事';
+}
+function feelShort() {
+  const t = $('#f-feel').value.trim();
+  if (!t) return '过程挺舒服的。';
+  const first = t.split(/[。；;，,]/).filter(Boolean)[0] || t;
+  return (first.length > 34 ? first.slice(0, 34) : first).replace(/[。；;，,]$/, '') + '。';
+}
+function fill(s) {
+  return s
+    .replace(/\{topic\}/g, topicText())
+    .replace(/\{feelShort\}/g, feelShort())
+    .replace(/\{price\}/g, '人均八十左右')
+    .replace(/\{time\}/g, '周末下午')
+    .replace(/\{place\}/g, '巷子口那家店');
+}
+
+/* ---------- 左栏：风格 ---------- */
+function renderStyles() {
+  const host = $('[data-styles]');
+  host.innerHTML = '';
+  STYLES.forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'style-opt';
+    b.setAttribute('aria-pressed', String(state.style === s.id));
+    b.innerHTML = '<span class="style-dot"></span><span class="style-tx"><span class="style-nm">' +
+      s.name + '</span><span class="style-ds">' + s.ds + '</span></span>';
+    b.addEventListener('click', () => {
+      state.style = s.id;
+      renderStyles();
+      renderReady();
+      renderPreviewCard();
+      toast('已切换为「' + s.name + '」，重新生成会用这个语气');
+    });
+    host.appendChild(b);
+  });
+  const cur = STYLES.find(x => x.id === state.style);
+  $('[data-style-note]').textContent = '当前：' + cur.name + '。生成后还能逐字改，风格只是初稿口吻。';
+}
+
+/* ---------- 左栏：九宫格素材 ---------- */
+function renderShots() {
+  const host = $('[data-shots]');
+  host.innerHTML = '';
+  state.shots.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'shot';
+    const hue = SHOT_HUES[i % SHOT_HUES.length];
+    d.innerHTML =
+      '<div class="shot-ph" style="background:linear-gradient(140deg,hsl(' + hue + ' 32% 88%),hsl(' + hue + ' 26% 79%))">' + CAMERA_ICON + '</div>' +
+      '<span class="shot-no">' + (i + 1) + '</span>' +
+      '<button class="shot-del" type="button" aria-label="移除图 ' + (i + 1) + '"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>';
+    $('button', d).addEventListener('click', () => {
+      state.shots.splice(i, 1);
+      renderShots();
+      renderReady();
+      renderPreviewCard();
+      toast('已移除图 ' + (i + 1));
+    });
+    host.appendChild(d);
+  });
+  if (state.shots.length < 9) {
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'shot-add';
+    add.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>加图</span>';
+    add.addEventListener('click', () => {
+      if (state.shots.length >= 9) return;
+      state.shots.push({});
+      renderShots();
+      renderReady();
+      renderPreviewCard();
+    });
+    host.appendChild(add);
+  }
+  $('[data-shot-count]').textContent = state.shots.length + ' / 9';
+}
+
+/* ---------- 步骤 1：就绪态 ---------- */
+function renderReady() {
+  const host = $('[data-ready]');
+  const n = state.shots.length;
+  const rows = [
+    ['主题', topicText() === '这次想分享的事' ? '未填' : topicText()],
+    ['风格', STYLES.find(x => x.id === state.style).name],
+    ['素材图', n ? n + ' 张（九宫格按 1:1 裁切）' : '没加图，只出文案'],
+    ['字数上限', RULE.minChars + '–' + RULE.maxChars + ' 字 · 不用话题标签'],
+  ];
+  host.innerHTML = '<div class="kv"><span>主题</span><span>' + (topicText() === '这次想分享的事' ? '<span class="tag warn">未填</span>' : topicText()) + '</span></div>'
+    + '<div class="kv" style="margin-top:8px"><span>风格</span><span>' + rows[1][1] + '</span></div>'
+    + '<div class="kv" style="margin-top:8px"><span>素材图</span><span>' + rows[2][1] + '</span></div>'
+    + '<div class="kv" style="margin-top:8px"><span>正文规则</span><span>' + rows[3][1] + '</span></div>'
+    + '<div style="margin-top:12px"><button class="btn btn-primary btn-sm" type="button" data-goto="1">下一步 · AI 生成</button></div>';
+  $('[data-goto="1"]', host).addEventListener('click', () => setStep(1));
+}
+
+/* ---------- 计数器 ---------- */
+function renderCounts() {
+  $('#f-topic').addEventListener('input', () => {
+    $('[data-topic-count]').textContent = $('#f-topic').value.length + ' / 500';
+    renderReady();
+  });
+  $('#f-feel').addEventListener('input', () => {
+    $('[data-feel-count]').textContent = $('#f-feel').value.length + ' / 200';
+  });
+}
+
+/* ============================================================
+ * 生成
+ * ============================================================ */
+let genTimer = null;
+function stopGen() {
+  if (genTimer) { clearInterval(genTimer); genTimer = null; }
+  $$('.gen-step').forEach(s => s.classList.remove('run', 'ok'));
+}
+
+function runGenerate() {
+  const topic = $('#f-topic').value.trim();
+  if (!topic) {
+    setStep(0);
+    toast('先写主题，这次想分享什么');
+    $('#f-topic').focus();
+    return;
+  }
+  if (!state.style) { toast('先选一个分享风格'); return; }
+
+  stopGen();
+  const box = $('[data-gen]');
+  const err = $('[data-gen-error]');
+  err.hidden = true;
+  box.hidden = false;
+  $('[data-out]').innerHTML = '';
+
+  let i = 0;
+  const steps = $$('.gen-step');
+  genTimer = setInterval(() => {
+    if (i > 0) { steps[i - 1].classList.remove('run'); steps[i - 1].classList.add('ok'); }
+    if (i >= steps.length) {
+      stopGen();
+      box.hidden = true;
+      pushResult();
+      return;
+    }
+    steps[i].classList.add('run');
+    i++;
+  }, 620);
+}
+
+function buildResult() {
+  const tpl = DRAFTS[state.style] || DRAFTS.lifestyle;
+  const t = tpl[state.rounds % tpl.length];
+  const n = state.shots.length;
+
+  /* 九宫格顺序：把素材图重排成一个说得通的叙事顺序。
+     理由必须对得上位置——第 1 位讲「为什么先出场」，不能讲「这是环境图」。 */
+  const src = state.shots.map((_, i) => i + 1);
+  const order = [];
+  if (n === 1) {
+    order.push({ src: 1, why: '只有一张，它既是封面也是全部，按 1:1 裁最稳。' });
+  } else if (n === 2) {
+    order.push(
+      { src: 2, why: '先放内容更具体的那张，朋友圈第一张决定要不要点开。' },
+      { src: 1, why: '第二张补一个氛围，不用再给信息。' },
+    );
+  } else {
+    /* n ≥ 3：第 1 位讲先出场 → 环境 → 过程过渡若干 → 主物 → 收尾。
+       每一位的角色互斥且刚好排满 n 张：middle[0] 给环境位、末位给收尾位，
+       中间才轮到 process，否则同一张图会被排两次（9 张时曾出现 10 条 / 图 2 重复）。 */
+    const k = state.rounds % 2;
+    const env = src[0];
+    const rest = src.slice(1);
+    const main = rest.length > 1 ? rest[rest.length - 1] : rest[0];
+    const middle = rest.filter(x => x !== main);
+    const tail = middle.length > 2 ? middle[middle.length - 1] : null;
+    const process = tail ? middle.slice(1, -1) : middle.slice(1);
+
+    order.push({ src: env, why: WHY.first[k] });
+    if (middle.length) order.push({ src: middle[0], why: WHY.env[k] });
+    process.forEach((s, i) => order.push({ src: s, why: WHY.process[(i + k) % WHY.process.length] }));
+    /* 图少的时候主物就是末位，这时该说收尾理由而不是「放中段」 */
+    order.push({ src: main, why: n <= 4 ? WHY.last[k] : WHY.main[k] });
+    if (tail) order.push({ src: tail, why: WHY.last[k] });
+  }
+
+  /* 每图配文：角色跟着位置走，池子要够大以免连着重样 */
+  const capFor = {
+    first: ['进门第一眼', '推门进来的样子', '刚到的时候', '第一张'],
+    env: ['环境是这样', '店里的样子', '随便拍的角落', '大致长这样'],
+    process: ['随手一张', '换个角度', '过程记录', '凑近拍的', '顺手拍的', '中间垫一张'],
+    main: ['重点来了', '就是它', '留到最后再看的', '主角'],
+    last: ['走之前最后一张', '吃完再补一张', '收尾', '最后一张'],
+  };
+  const roleAt = i => {
+    const n2 = order.length;
+    if (i === 0) return 'first';
+    if (i === n2 - 1) return 'last';
+    if (i === 1) return 'env';
+    if (i === n2 - 2) return 'main';
+    return 'process';
+  };
+  const captions = {};
+  order.forEach((o, k2) => {
+    const pool = capFor[roleAt(k2)];
+    captions[o.src] = pool[(state.rounds + k2) % pool.length];
+  });
+
+  return { copy: fill(t.copy), order, captions };
+}
+
+function pushResult() {
+  state.rounds++;
+  state.result = buildResult();
+  renderOut();
+  renderPreviewCard();
+  toast('已生成，文案、九宫格顺序和每图配文都好了');
+}
+
+/* ============================================================
+ * 产出三件套
+ * ============================================================ */
+function wordCount(text) {
+  return (text || '').replace(/\s/g, '').length;
+}
+
+function checkCopy(copy) {
+  const n = wordCount(copy);
+  const marketing = ['加微信', '加V', '私信我', '扫码', '优惠码', '暗号', '名额有限速抢', '点击购买', '下单立减'];
+  const hit = marketing.filter(w => copy.includes(w));
+  const emo = (copy.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || []).length;
+  const tagLike = (copy.match(/#[^\s#]{1,20}/g) || []).length;
+
+  const rows = [
+    {
+      nm: '字数', ok: n >= RULE.minChars && n <= RULE.maxChars,
+      tx: n >= RULE.minChars && n <= RULE.maxChars
+        ? '在「' + RULE.minChars + '–' + RULE.maxChars + ' 字」区间内'
+        : '目标是 ' + RULE.minChars + '–' + RULE.maxChars + ' 字，当前 ' + n + ' 字，可直接改正文',
+    },
+    {
+      nm: '话题标签', ok: tagLike === 0,
+      tx: tagLike === 0 ? '没有带 # 话题，朋友圈本来就不靠标签传播' : '带了 ' + tagLike + ' 个 # 话题，朋友圈不需要，去掉',
+    },
+    {
+      nm: '营销腔', ok: hit.length === 0,
+      tx: hit.length === 0 ? '没有命中加微信 / 私信 / 优惠码这类词' : '命中「' + hit.join('、') + '」，熟人刷到会觉得是广告',
+    },
+    {
+      nm: '表情符号', ok: emo <= 3,
+      tx: emo <= 3 ? emo + ' 个，可可不加' : emo + ' 个，偏多了，容易有营销腔',
+    },
+  ];
+  return rows;
+}
+
+function checkImages() {
+  const n = state.shots.length;
+  return [
+    {
+      /* 少于 3 张标成提醒而不是通过：绿勾旁边写「建议再加」读起来自相矛盾 */
+      nm: '图片数量', ok: n >= 3 && n <= 9,
+      tx: n === 0 ? '还没加图，朋友圈纯文字也能发，但有图更容易被点开'
+        : n < 3 ? n + ' 张，朋友圈里 3 张以上更容易被点开'
+        : n + ' 张，落在朋友圈的常见区间',
+    },
+    {
+      nm: '裁切比例', ok: true,
+      tx: '九宫格按 1:1 裁切（建议 ' + RULE.imageSize + '），竖图会切掉上下',
+    },
+  ];
+}
+
+function renderChecks(host, copy) {
+  const rows = checkCopy(copy).concat(checkImages());
+  const bad = rows.filter(r => !r.ok).length;
+  const sum = bad ? bad + ' 项需要注意' : '全部通过';
+  host.innerHTML = '<div class="card-hd"><h2 class="card-ttl">发布前体检</h2><span class="tag ' + (bad ? 'warn' : 'ok') + '" style="margin-left:auto">' + sum + '</span></div>'
+    + '<p class="card-sub">按朋友圈平台规则做的本地检查，不是发布前的强制闸。走的是前端提示，不拦你。</p>'
+    + '<div class="card-bd"><div class="checks">' + rows.map(r =>
+      '<div class="check ' + (r.ok ? 'pass' : 'warn') + '">'
+      + '<svg class="check-ico" viewBox="0 0 24 24">' + (r.ok ? '<path d="M20 6L9 17l-5-5"/>' : '<path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/>') + '</svg>'
+      + '<span><span class="check-nm">' + r.nm + '</span><span class="check-tx">' + r.tx + '</span></span></div>'
+    ).join('') + '</div></div>';
+}
+
+function renderOrderList(host, r, editable) {
+  host.innerHTML = '';
+  r.order.forEach((o, k) => {
+    const row = document.createElement('div');
+    row.className = 'order-item';
+    const hue = SHOT_HUES[(o.src - 1) % SHOT_HUES.length];
+    row.innerHTML =
+      '<span class="order-pos">' + (k + 1) + '</span>'
+      + '<span class="order-thumb" style="background:linear-gradient(140deg,hsl(' + hue + ' 32% 88%),hsl(' + hue + ' 26% 79%))">' + CAMERA_ICON + '</span>'
+      + '<span class="order-main">'
+      + '<span class="order-src">图 ' + o.src + '</span>'
+      + '<span class="order-why">' + o.why + '</span>'
+      + '<span class="order-cap">配文：' + (r.captions[o.src] || '—') + '</span>'
+      + (editable ? '<span class="order-ops"></span>' : '')
+      + '</span>';
+
+    if (editable) {
+      const ops = $('.order-ops', row);
+      const up = mkOp('上移', k === 0, '<path d="M12 19V5M5 12l7-7 7 7"/>');
+      const down = mkOp('下移', k === r.order.length - 1, '<path d="M12 5v14M19 12l-7 7-7-7"/>');
+      up.addEventListener('click', () => {
+        const [it] = r.order.splice(k, 1);
+        r.order.splice(k - 1, 0, it);
+        renderOut(); renderPublish(); renderPreviewCard();
+      });
+      down.addEventListener('click', () => {
+        const [it] = r.order.splice(k, 1);
+        r.order.splice(k + 1, 0, it);
+        renderOut(); renderPublish(); renderPreviewCard();
+      });
+      ops.appendChild(up); ops.appendChild(down);
+    }
+    host.appendChild(row);
+  });
+}
+
+function mkOp(label, disabled, svgPath) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'icon-btn';
+  b.disabled = disabled;
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  b.innerHTML = '<svg viewBox="0 0 24 24">' + svgPath + '</svg>';
+  return b;
+}
+
+function renderOut() {
+  const host = $('[data-out]');
+  const r = state.result;
+  if (!r) {
+    host.innerHTML = '<div class="card"><div class="card-bd" style="padding:26px 15px">'
+      + '<div class="empty-box">还没生成。点右上「生成朋友圈」，一次会同时给出文案、九宫格顺序和每图配文。</div>'
+      + '</div></div>';
+    return;
+  }
+  const style = STYLES.find(x => x.id === state.style);
+  host.innerHTML =
+    /* ① 文案 */
+    '<div class="card">'
+    + '<div class="out-hd"><span class="out-no">1</span><h2 class="out-ttl">朋友圈文案</h2>'
+    + '<span class="tag wx out-tag">' + style.name + '</span>'
+    + '<button class="btn btn-ghost btn-sm" type="button" data-regen>换一版</button></div>'
+    + '<p class="card-sub">可以直接逐字改。朋友圈没有独立标题，第一句要能独立说清什么事。</p>'
+    + '<div class="card-bd">'
+    + '<textarea class="copy-box" data-copy aria-label="朋友圈文案"></textarea>'
+    + '<div class="copy-meta"><span>共 <b data-cc>0</b> 字</span><span>规则区间 ' + RULE.minChars + '–' + RULE.maxChars + ' 字</span>'
+    + '<span class="tag">不带话题标签</span></div>'
+    + '</div></div>'
+
+    /* ② + ③ 顺序建议 + 每图配文 */
+    + '<div class="card">'
+    + '<div class="out-hd"><span class="out-no">2</span><h2 class="out-ttl">九宫格顺序建议</h2>'
+    + '<span class="tag wx out-tag">' + r.order.length + ' 张</span></div>'
+    + '<p class="card-sub">朋友圈不点开就只看得到第一张。谁先出场是有讲究的，每张都给了排在这里的理由。</p>'
+    + '<div class="card-bd"><div class="order-list" data-order></div></div>'
+    + '</div>'
+
+    + '<div class="card" data-check-host></div>';
+
+  const copyBox = $('[data-copy]', host);
+  copyBox.value = r.copy;
+  const cc = $('[data-cc]', host);
+  const sync = () => {
+    r.copy = copyBox.value;
+    cc.textContent = wordCount(copyBox.value);
+    renderChecks($('[data-check-host]', host), r.copy);
+    renderPreviewCard();
+  };
+  copyBox.addEventListener('input', sync);
+  $('[data-regen]', host).addEventListener('click', runGenerate);
+  renderOrderList($('[data-order]', host), r, true);
+  sync();
+}
+
+/* ============================================================
+ * 步骤 3：发布准备
+ * ============================================================ */
+function renderPublish() {
+  const host = $('[data-publish]');
+  const r = state.result;
+  if (!r) {
+    host.innerHTML = '<div class="card"><div class="card-bd" style="padding:26px 15px">'
+      + '<div class="empty-box">还没有内容。先回上一步生成一版。</div>'
+      + '<div style="text-align:center;margin-top:12px"><button class="btn btn-primary btn-sm" type="button" data-goto="1">去 AI 生成</button></div>'
+      + '</div></div>';
+    $('[data-goto="1"]', host).addEventListener('click', () => setStep(1));
+    return;
+  }
+  const n = r.order.length;
+  host.innerHTML =
+    '<div class="card">'
+    + '<div class="card-hd"><h2 class="card-ttl">最终九宫格顺序</h2>'
+    + '<span class="tag wx" style="margin-left:auto">' + (n === 1 ? '单图' : n <= 4 ? '一行排开' : '九宫格三列') + '</span></div>'
+    + '<p class="card-sub">还能再调。改完右侧预览会跟着变。</p>'
+    + '<div class="card-bd"><div class="order-list" data-order2></div></div>'
+    + '</div>'
+
+    + '<div class="card" style="margin-top:16px">'
+    + '<div class="card-hd"><h2 class="card-ttl">拿走内容</h2></div>'
+    + '<p class="card-sub">发布在微信 App 内完成，这里只负责把内容交给你。</p>'
+    + '<div class="card-bd"><div class="btn-row">'
+    + '<button class="btn btn-primary" type="button" data-copyall>复制文案</button>'
+    + '<button class="btn btn-ghost" type="button" data-copycaps>复制全部配文</button>'
+    + '<button class="btn btn-ghost" type="button" data-copyfull>文案 + 配文</button>'
+    + '</div>'
+    + '<div class="field-note">单图配文在微信里要进「编辑图片文字」才发得出去，顺序按九宫格第一张开始对得上。</div>'
+    + '</div></div>'
+
+    + '<div style="margin-top:16px"><details class="fold">'
+    + '<summary>导出到飞书</summary>'
+    + '<div class="fold-bd">'
+    + '<div class="kv"><span>App ID</span><input type="text" placeholder="cli_xxx" data-fs-app></div>'
+    + '<div class="kv"><span>App Secret</span><input type="password" placeholder="未填写" data-fs-secret></div>'
+    + '<div class="kv"><span>位置</span><input type="text" placeholder="朋友圈素材 / 到店体验" value="朋友圈素材"></div>'
+    + '<div class="btn-row"><button class="btn btn-primary btn-sm" type="button" data-fs-go>导出</button></div>'
+    + '<p class="field-note">留空表示沿用已保存的凭据。原型不真发。</p>'
+    + '</div></details></div>'
+
+    + '<div style="margin-top:16px" data-check-host2></div>';
+
+  renderOrderList($('[data-order2]', host), r, true);
+  renderChecks($('[data-check-host2]', host), r.copy);
+
+  $('[data-copyall]', host).addEventListener('click', () => copyText(r.copy, '已复制文案'));
+  $('[data-copycaps]', host).addEventListener('click', () => {
+    copyText(r.order.map(o => '图' + o.src + '：' + (r.captions[o.src] || '')).join('\n'), '已复制 ' + n + ' 条配文');
+  });
+  $('[data-copyfull]', host).addEventListener('click', () => {
+    copyText(r.copy + '\n\n' + r.order.map(o => '图' + o.src + '：' + (r.captions[o.src] || '')).join('\n'), '已复制文案与配文');
+  });
+  $('[data-fs-go]', host).addEventListener('click', () => {
+    const app = $('[data-fs-app]', host).value.trim();
+    const sec = $('[data-fs-secret]', host).value.trim();
+    if (!app && !sec) return toast('先填 App ID / Secret，或留空沿用已保存的凭据');
+    toast('原型不真发：凭据校验通过后会写到飞书多维表格');
+  });
+}
+
+function copyText(text, okMsg) {
+  const done = () => toast(okMsg);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallback());
+  } else fallback();
+  function fallback() {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请手动选中文本'); }
+    document.body.removeChild(ta);
+  }
+}
+
+/* ============================================================
+ * 右栏：朋友圈卡片预览（按真微信排布）
+ * ============================================================ */
+function renderPreviewCard() {
+  const host = $('[data-preview-card]');
+  const r = state.result;
+  /* r.order 是 {src, why} 对象数组，必须先取 src：
+     直接传对象会让 (src - 1) 变 NaN → hsl(undefined …) 非法被整条丢弃 →
+     九张图全退化成同一块底色；同时 r.captions[对象] 必然 miss，每图配文浮层永不渲染。 */
+  const seq = r ? r.order.map(o => o.src) : state.shots.map((_, i) => i + 1);
+  const body = r ? r.copy : '';
+
+  if (!seq.length) {
+    host.innerHTML = '<div class="mom-card"><div class="mom-top"><span class="mom-av"></span><span class="mom-nm">木木</span></div>'
+      + '<p class="mom-body empty">文案会出现在这里。</p>'
+      + '<div class="mom-empty">还没有素材图<br>朋友圈纯文字也能发</div>'
+      + '<div class="mom-meta"><span>刚刚</span></div></div>';
+    return;
+  }
+
+  const imgs = seq.map(src => {
+    const hue = SHOT_HUES[(src - 1) % SHOT_HUES.length];
+    const cap = r ? (r.captions[src] || '') : '';
+    return '<span class="mom-cell" style="background:linear-gradient(140deg,hsl(' + hue + ' 32% 88%),hsl(' + hue + ' 26% 79%))">'
+      + CAMERA_ICON + (cap ? '<span class="mom-cap">' + cap + '</span>' : '') + '</span>';
+  }).join('');
+
+  host.innerHTML = '<div class="mom-card">'
+    + '<div class="mom-top"><span class="mom-av"></span><span class="mom-nm">木木</span></div>'
+    + '<p class="mom-body' + (body ? '' : ' empty') + '">' + (body ? escapeHtml(body) : '文案会出现在这里') + '</p>'
+    + '<div class="mom-imgs n' + seq.length + '">' + imgs + '</div>'
+    + '<div class="mom-meta"><span>刚刚</span><span>' + seq.length + ' 张 · 1:1</span></div>'
+    + '</div>';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+/* ============================================================
+ * 步骤切换
+ * ============================================================ */
+function setStep(n) {
+  state.step = n;
+  $$('.view').forEach(v => v.classList.toggle('on', Number(v.dataset.view) === n));
+  $$('#steps .step').forEach(b => {
+    const i = Number(b.dataset.step);
+    b.classList.toggle('on', i === n);
+    b.classList.toggle('done', i < n);
+    if (i === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+  if (n === 1) renderOut();
+  if (n === 2) renderPublish();
+  renderPreviewCard();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('#steps').addEventListener('click', e => {
+  const b = e.target.closest('.step');
+  if (b) setStep(Number(b.dataset.step));
+});
+
+/* ============================================================
+ * 主题承接：创作中心首页 / 热点条目带 ?topic= 过来
+ * ============================================================ */
+function carryTopic() {
+  const raw = (new URLSearchParams(location.search).get('topic') || '').trim();
+  if (!raw) return;
+  const text = raw.slice(0, 200);
+  const inp = $('#f-topic');
+  inp.value = text;
+  $('[data-topic-count]').textContent = inp.value.length + ' / 500';
+  const card = $('[data-topic-card]');
+  card.hidden = false;
+  $('[data-topic-carry]').textContent = '已带入首页主题：' + text + '。可以直接生成，也可以先改。';
+}
+
+/* ============================================================
+ * 事件绑定
+ * ============================================================ */
+$('#theme-toggle').addEventListener('click', () => {
+  const html = document.documentElement;
+  html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('wx-theme', html.dataset.theme); } catch (e) { /* file:// 下可能不可用 */ }
+});
+
+$('[data-generate]').addEventListener('click', runGenerate);
+$('[data-preview]').addEventListener('click', () => {
+  /* 先预演一版：不扣积分、不写会话，直接出稿给人看 */
+  const saved = state.rounds;
+  state.rounds++;
+  state.result = buildResult();
+  state.rounds = saved;
+  renderOut();
+  renderPreviewCard();
+  toast('预演完成，未计入积分');
+});
+
+$('[data-goto-video]').addEventListener('click', e => {
+  e.preventDefault();
+  toast('朋友圈的视频形态走通用视频流程，不在本台');
+});
+
+/* ---------- 初始化 ---------- */
+try {
+  const t = localStorage.getItem('wx-theme');
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+} catch (e) { /* 忽略 */ }
+
+$('#f-topic').value = '周末去了一趟新开的手冲咖啡店';
+$('#f-feel').value = '豆子偏浅烘，果香很明显，店员会讲每支豆子的产地。坐了一下午，没人催。';
+$('[data-topic-count]').textContent = $('#f-topic').value.length + ' / 500';
+$('[data-feel-count]').textContent = $('#f-feel').value.length + ' / 200';
+
+state.shots = [{}, {}, {}, {}];   // 默认给 4 张，占住九宫格最常见的形态
+renderCounts();
+renderStyles();
+renderShots();
+renderReady();
+renderPreviewCard();
+carryTopic();
+setStep(0);
+</script>
+</body>
+</html>

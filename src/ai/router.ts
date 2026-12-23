@@ -119,6 +119,11 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  // 视图切换回顶（原型 2026-10-12 showView 滚顶）；同路径仅换 query（页签/深链参数）不滚动
+  scrollBehavior(to, from) {
+    if (to.path === from.path) return false
+    return { top: 0 }
+  },
 })
 
 // 【F5 入口收窄】旧视图直链 + 显式平台参数 → 导向新创作台：

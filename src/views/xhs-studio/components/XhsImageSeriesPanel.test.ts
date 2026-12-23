@@ -94,6 +94,30 @@ describe('open-lightbox 冒泡', () => {
   })
 })
 
+describe('【C5】生成态包装层占位（planning/generating 真实状态）', () => {
+  test('generating 时显示 .xhs-skel 占位条与「配图生成中…」；planning 显示「拆卡规划中…」；空闲不渲染', () => {
+    const context = mockContext()
+    context.cards.generating.value = true
+    const generating = mountPanel({ content: LONG_CONTENT }, context)
+    const bar = generating.get('.xhs-series-busy')
+    expect(bar.find('.xhs-skel').exists()).toBe(true)
+    expect(bar.text()).toContain('配图生成中…')
+    // CardSeriesPanel 本体仍挂载（占位不替代面板）。
+    expect(generating.findComponent(CardSeriesPanel).exists()).toBe(true)
+
+    context.cards.generating.value = false
+    context.cards.planning.value = true
+    expect(mountPanel({ content: LONG_CONTENT }, context).get('.xhs-series-busy').text()).toContain('拆卡规划中…')
+
+    context.cards.planning.value = false
+    expect(mountPanel({ content: LONG_CONTENT }, context).find('.xhs-series-busy').exists()).toBe(false)
+
+    // 正文不足阈值时即便状态残留也不显示占位（面板本身未挂载）。
+    context.cards.generating.value = true
+    expect(mountPanel({ content: SHORT_CONTENT }, context).find('.xhs-series-busy').exists()).toBe(false)
+  })
+})
+
 describe('【F4】规格说明：生成尺寸与发布建议两段分列', () => {
   test('文案含「生成尺寸默认 1024×1792 竖版」与契约发布建议句', () => {
     const spec = mountPanel({ content: SHORT_CONTENT }).get('.xhs-series-spec').text()

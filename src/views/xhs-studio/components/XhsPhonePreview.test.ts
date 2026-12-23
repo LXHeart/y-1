@@ -186,3 +186,19 @@ describe('保存态呼吸灯', () => {
     expect(wrapper.find('.xhs-phone-saving').exists()).toBe(false)
   })
 })
+
+describe('【C6】size 变体（rail 默认 / hero=proof 步大预览）', () => {
+  test('默认 rail：无 hero 类，标题「笔记预览」；size=hero：挂 .xhs-phone-hero 类与「笔记大预览」', () => {
+    const harness = createHarness()
+    const rail = mountPreview(harness)
+    expect(rail.find('.xhs-phone-hero').exists()).toBe(false)
+    expect(rail.get('.xhs-phone').classes()).toContain('xhs-phone-rail')
+    expect(rail.get('.xhs-phone-head-title').text()).toBe('笔记预览')
+
+    const hero = mountPreview(harness, { size: 'hero' })
+    expect(hero.get('.xhs-phone').classes()).toContain('xhs-phone-hero')
+    expect(hero.get('.xhs-phone-head-title').text()).toBe('笔记大预览')
+    // hero 仅样式变体：数据派生与默认 rail 同源（无演示字段）。
+    expect(hero.text()).not.toContain('点赞')
+  })
+})

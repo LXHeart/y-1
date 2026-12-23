@@ -1,7 +1,7 @@
 <template>
-  <section class="xhs-phone" aria-label="笔记预览">
+  <section class="xhs-phone" :class="sizeClass" :aria-label="isHero ? '笔记大预览' : '笔记预览'">
     <header class="xhs-phone-head">
-      <span class="xhs-phone-head-title">笔记预览</span>
+      <span class="xhs-phone-head-title">{{ isHero ? '笔记大预览' : '笔记预览' }}</span>
       <span v-if="saving" class="xhs-phone-saving" role="status">
         <i class="xhs-phone-dot" aria-hidden="true" />同步中
       </span>
@@ -39,6 +39,8 @@
  * 数据经 useXhsStudioContext() 只读派生【F7】，props 仅作测试覆写口；互动数/关注按钮/
  * 编辑时间属地等演示字段一律不渲染。预览内容随四步流程实时演进：pick 显选题、创作步起
  * 显所选标题与流式正文，全程与草稿同源。
+ * C6（2026-10-12）：新增 size 变体 prop（rail 默认/hero=proof 步大预览），仅样式层派生，
+ * 数据通路与固定浅色 token 策略零变化。
  */
 import { computed } from 'vue'
 import { useAuth } from '../../../composables/useAuth'
@@ -52,12 +54,21 @@ const props = defineProps<{
   coverUrl?: string
   authorName?: string
   saving?: boolean
+  /**
+   * C6 预览变体：'rail'=右栏窄栏（默认，零影响）；'hero'=proof 步大预览——
+   * 宽度走 var(--xhs-phone-hero-max)（组件内不写宽度字面值），字号沿 type scale 升一级。
+   */
+  size?: 'rail' | 'hero'
 }>()
 
 const emit = defineEmits<{
   /** 封面点击放大（视图接 ArticleLightbox）。 */
   open: [url: string]
 }>()
+
+/** size 缺省回落 'rail'（可选 prop 未传为 undefined，显式归一保类名稳定）。 */
+const isHero = computed(() => props.size === 'hero')
+const sizeClass = computed(() => `xhs-phone-${props.size ?? 'rail'}`)
 
 const context = useXhsStudioContext()
 const auth = useAuth()
@@ -139,6 +150,26 @@ const saving = computed(() => props.saving || derivedSaving.value)
 
 .xhs-phone-title[data-empty='true'] {
   color: var(--xhs-phone-muted);
+}
+
+/* C6 hero 变体（proof 步大预览）：宽度仅经 --xhs-phone-hero-max token 引用，
+   字号沿 type scale 各升一级；仍全程 --xhs-phone-* 固定浅色 token（亮暗同值）。 */
+.xhs-phone-hero {
+  max-width: var(--xhs-phone-hero-max);
+}
+
+.xhs-phone-hero .xhs-phone-title {
+  font-size: var(--type-section-title);
+}
+
+.xhs-phone-hero .xhs-phone-body {
+  font-size: var(--type-body);
+}
+
+.xhs-phone-hero .xhs-phone-meta,
+.xhs-phone-hero .xhs-phone-tag,
+.xhs-phone-hero .xhs-phone-empty {
+  font-size: var(--type-body-sm);
 }
 
 .xhs-phone-cover-btn {

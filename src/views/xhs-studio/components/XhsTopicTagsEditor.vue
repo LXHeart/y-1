@@ -31,7 +31,12 @@
         :disabled="disabled"
         @keydown.enter.prevent="add"
       >
-      <button type="button" :disabled="disabled || !draft.trim()" @click="add">添加</button>
+      <button
+        type="button"
+        class="xhs-tag-add-btn"
+        :disabled="disabled || !draft.trim()"
+        @click="add"
+      >添加</button>
     </div>
     <p v-else class="gl-hint">已达上限 {{ effectiveMax }} 个，删除后可再添加。</p>
 
@@ -47,6 +52,9 @@
  *
  * 规范沿用 parseHashtagTopics 口径：单个 ≤30 字、上限 10 个；输入去 # 前缀；
  * 契约 tagHint（3-8 个话题）作常读建议。标签推荐库无数据源，不做（defer）。
+ *
+ * C4 视觉精修（2026-10-12）：删除钮 hover 保持 danger 色变（无位移）补键盘焦点环、
+ * 添加钮虚线 token 化——.xhs-tag-* 锚点、上限/去重提示零变化。
  */
 import { computed, ref } from 'vue'
 import { useXhsStudioContext } from '../composables/useXhsStudioContext'
@@ -182,6 +190,39 @@ function remove(index: number): void {
 .xhs-tag-remove:hover:not(:disabled) {
   color: var(--color-danger);
   background: var(--color-surface-hover);
+}
+
+/* C4：删除钮键盘焦点环（DESIGN.md focus-visible 规范）。 */
+.xhs-tag-remove:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+/* C4：添加虚线钮 token 化（虚线边框示意「尚未成为标签」，hover 仅 token 变化无位移）。 */
+.xhs-tag-add-btn {
+  min-height: 32px;
+  padding: 0 var(--space-sm);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.xhs-tag-add-btn:hover:not(:disabled) {
+  border-color: var(--color-border-hover);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.xhs-tag-add-btn:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.xhs-tag-add-btn:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
 }
 
 .xhs-tags-error {

@@ -14,7 +14,7 @@
     </header>
 
     <div v-if="loading" class="xhs-title-skeleton" aria-hidden="true">
-      <div v-for="index in 3" :key="index" class="xhs-title-skeleton-item"></div>
+      <div v-for="index in 3" :key="index" class="xhs-title-skeleton-item xhs-skel"></div>
     </div>
 
     <p v-else-if="titles.length === 0" class="gl-empty">暂无候选标题，点「⟳ 换一批」重新生成。</p>
@@ -33,7 +33,7 @@
           <span class="xhs-title-text">{{ option.title }}</span>
           <span v-if="option.hook" class="xhs-title-hook">{{ option.hook }}</span>
           <span
-            class="xhs-title-count"
+            class="xhs-title-count gl-num"
             :class="{ 'xhs-title-count-over': option.title.length > maxTitleChars }"
           >{{ option.title.length }}/{{ maxTitleChars }} 字</span>
         </button>
@@ -54,6 +54,9 @@
  * - 合规徽标由 safetyReport 真实派生：标题期报告仅在正文为空时展示（正文生成后报告语境
  *   切换为正文，交合规区/校对步），不预置通过。
  * - 爆款分/类型标签无评分模型，不渲染（defer）。
+ *
+ * C4 视觉精修（2026-10-12）：hover 仅表面/边框 token（无位移发光）、focus-visible 环、
+ * 字数 meta 挂 .gl-num、骨架换全局 .xhs-skel——radiogroup/换一批接线零变化。
  */
 import { computed } from 'vue'
 import { useXhsStudioContext } from '../composables/useXhsStudioContext'
@@ -161,6 +164,19 @@ function onRefresh(): void {
   cursor: pointer;
 }
 
+/* C4 hover：仅表面/边框 token 变化（DESIGN.md 按钮状态「不放大、不发光、不改布局」）；
+   原型 .tit:hover 的 translateX(2px)+投影属偏差值，不引入。 */
+.xhs-title-card:hover:not(:disabled) {
+  border-color: var(--color-border-hover);
+  background: var(--color-surface-hover);
+}
+
+/* C4 键盘焦点环（DESIGN.md focus-visible 规范：2px --focus-color + offset token）。 */
+.xhs-title-card:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
 .xhs-title-card-active {
   border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
   background: var(--color-surface-highlight);
@@ -202,15 +218,10 @@ function onRefresh(): void {
   gap: var(--space-xs);
 }
 
+/* C4：骨架底纹换 C1 全局 .xhs-skel shimmer（含 prefers-reduced-motion 降级），
+   此处只保留占位尺寸与圆角。 */
 .xhs-title-skeleton-item {
   height: 64px;
   border-radius: var(--radius-md);
-  background: var(--surface-muted);
-  animation: xhs-title-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes xhs-title-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
 }
 </style>

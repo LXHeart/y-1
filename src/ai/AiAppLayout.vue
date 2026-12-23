@@ -1,29 +1,19 @@
 <template>
   <div class="ai-shell">
     <a class="skip-link" href="#main-content">跳到主要内容</a>
-    <header class="page-header">
-      <div class="header-row">
-        <div class="brand">
-          <div class="brand-logo" aria-hidden="true">
-            <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="ai-logo-grad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-                  <stop style="stop-color: var(--color-accent)"/>
-                  <stop offset="1" style="stop-color: var(--color-accent)"/>
-                </linearGradient>
-              </defs>
-              <rect width="36" height="36" rx="8" fill="url(#ai-logo-grad)"/>
-              <path d="M18 8l2.1 5.9L26 16l-5.9 2.1L18 24l-2.1-5.9L10 16l5.9-2.1L18 8z" fill="var(--color-on-accent)"/>
-              <circle cx="26.5" cy="26.5" r="2.6" fill="var(--color-on-accent)"/>
-            </svg>
-          </div>
-          <div class="brand-copy">
-            <h1 class="brand-title">草场 · AI 创作中心</h1>
-            <p class="brand-subtitle">文案、图片与视频，从素材到作品</p>
-          </div>
-        </div>
+    <header class="app-header">
+      <div class="app-bar">
+        <RouterLink :to="{ name: 'create' }" class="brand" aria-label="草场 AI 创作中心首页">
+          <span class="brand-seal" aria-hidden="true">草</span>
+          <span class="brand-copy">
+            <span class="brand-name">草场</span>
+            <span class="brand-sub">AI 创作中心</span>
+          </span>
+        </RouterLink>
 
-        <div class="header-actions">
+        <AiWorkspaceNavigation />
+
+        <div class="bar-actions">
           <button class="theme-toggle" type="button" :title="themeToggleTitle" :aria-label="themeToggleTitle" @click="cycleTheme">
             <svg v-if="themeMode === 'light'" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <circle cx="8" cy="8" r="3.5" stroke="currentColor" stroke-width="1.3"/>
@@ -41,23 +31,18 @@
 
           <!-- 任务书 #76 D6：纯个人心智——无组织/门店选择器、无身份徽标；积分与充值是唯一的额度入口之一 -->
           <button v-if="isAuthenticated" type="button" class="credits-badge" title="积分与套餐"
-            @click="showCreditsModal = true">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.3"/>
-              <path d="M8 4.5v7M5.5 7.5h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-            </svg>
+            aria-label="积分余额与套餐" @click="showCreditsModal = true">
             <!-- 任务书 #79 C79-02：null=未加载（「…」）或失败（获取失败），不伪造 0 成功；成功 0 仍显示 0 -->
-            {{ creditBalance === null ? (creditsError ? '获取失败' : '…') : `${currentBalance} 次` }}
+            <span class="gl-num">{{ creditBalance === null ? (creditsError ? '获取失败' : '…') : currentBalance }}</span> <span class="credits-unit">次</span>
           </button>
 
           <div v-if="isAuthenticated && currentUser" class="auth-pill" aria-live="polite" data-testid="auth-pill">
-            <span class="auth-pill-label">已登录</span>
             <strong class="auth-pill-name">{{ currentUser.displayName || currentUser.email }}</strong>
           </div>
 
           <button v-if="isAuthenticated" class="auth-trigger auth-trigger-secondary" type="button"
             :disabled="loggingOut" @click="handleLogout">
-            {{ loggingOut ? '退出中…' : '退出登录' }}
+            {{ loggingOut ? '退出中…' : '退出' }}
           </button>
           <button v-else class="auth-trigger auth-trigger-primary" type="button" @click="openLoginModal()">
             登录 / 注册
@@ -75,9 +60,6 @@
         当前账号首次登录须先修改密码，创作功能暂不可用——请回草场完成改密后再来。
       </p>
     </header>
-
-    <!-- 数字人工作台入口（任务书 #105E C105E-01 / K11）：真实导航链接，非 tablist。 -->
-    <AiWorkspaceNavigation />
 
     <main id="main-content" class="view-area" tabindex="-1">
       <router-view v-slot="{ Component }">
@@ -116,8 +98,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, defineAsyncComponent, nextTick, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { normalizePlatformId } from '../config/ai-platform-capabilities'
 import { consumeCrossAppTokenFromUrl, stripUrlParams, useCrossAppJump } from '../composables/useCrossAppToken'
 import { useAuth } from '../composables/useAuth'
@@ -221,6 +203,12 @@ watch(() => currentUser.value?.id ?? null, (accountId, previousAccountId) => {
   }
 }, { immediate: true })
 
+/** 视图切换焦点管理（原型 layout-audit 3.4）：主导航跳转后焦点进新视图，不停留在已隐藏的导航链接上。 */
+watch(() => route.name as string, (name, previous) => {
+  if (!name || name === previous) return
+  void nextTick(() => document.getElementById('main-content')?.focus({ preventScroll: true }))
+})
+
 function nextCreationRevision(): number {
   creationRevision = Math.max(creationRevision + 1, Date.now())
   return creationRevision
@@ -321,41 +309,44 @@ function handleCreditsRefreshed(): void {
 </script>
 
 <style scoped>
+/* 顶栏（原型 2026-10-12 现代卡片版）：sticky 单栏 = 品牌 + 主导航 + 右侧动作组 */
 .ai-shell {
   position: relative;
   z-index: 1;
   width: min(var(--layout-content), calc(100% - var(--space-xl)));
   margin: 0 auto;
-  padding: calc(var(--space-xl) + env(safe-area-inset-top, 0px)) 0 var(--space-section);
+  padding: 0 0 var(--space-xl);
 }
-.page-header { position: relative; z-index: 10; display: grid; gap: var(--space-lg); margin-bottom: var(--space-xl); }
-.header-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); }
-.brand { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
-.brand-logo { width: var(--avatar-size); height: var(--avatar-size); flex-shrink: 0; }
-.brand-copy { display: grid; gap: var(--space-micro); min-width: 0; }
-.brand-title { margin: 0; font-family: var(--font-display); font-size: var(--type-display-lg); font-weight: var(--weight-heading); letter-spacing: 0; color: var(--color-text); line-height: var(--leading-display-lg); }
-.brand-subtitle { margin: 0; color: var(--color-text-secondary); font-size: var(--type-caption); line-height: var(--leading-caption); letter-spacing: 0; }
-.header-actions { display: flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; justify-content: flex-end; }
-.auth-pill { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: var(--control-height); padding: 0 var(--space-sm); border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-surface); }
-.auth-pill-label { color: var(--color-text-muted); font-size: var(--type-caption); font-weight: var(--weight-label); letter-spacing: 0; }
-.auth-pill-name { min-width: 0; max-width: 20ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); font-size: var(--type-label); font-weight: var(--weight-label); }
-.credits-badge { display: inline-flex; align-items: center; gap: var(--space-xxs); min-height: var(--control-height); padding: 0 var(--space-sm); border-radius: var(--radius-md); border: 1px solid var(--color-border-accent); background: var(--color-surface-highlight); color: var(--color-accent-2); font-size: var(--type-button); font-weight: var(--weight-heading); letter-spacing: 0; cursor: pointer; transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out); }
-.credits-badge:hover { background: var(--color-surface-strong); border-color: var(--color-accent); }
-.auth-trigger, .theme-toggle, .grassland-link { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: var(--control-height); padding: 0 var(--space-md); border-radius: var(--radius-md); border: 1px solid var(--color-border-control); background: var(--color-surface); color: var(--color-text-secondary); cursor: pointer; font-size: var(--type-button); font-weight: var(--weight-label); letter-spacing: 0; transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.app-header { position: sticky; top: 0; z-index: 30; padding-top: env(safe-area-inset-top, 0px); background: var(--color-bg); border-bottom: var(--border-width) solid var(--color-border); margin-bottom: var(--space-xl); }
+.app-bar { display: flex; align-items: center; gap: var(--space-lg); min-height: var(--header-height); }
+.brand { display: flex; align-items: center; gap: var(--space-xs); flex: none; color: inherit; text-decoration: none; }
+.brand-seal { display: grid; place-items: center; width: var(--avatar-size); height: var(--avatar-size); border-radius: var(--radius-md); background: var(--color-accent); color: var(--color-on-accent); font-family: var(--font-display); font-size: var(--type-card-title); font-weight: var(--weight-heading); }
+.brand-copy { display: grid; line-height: var(--leading-caption); }
+.brand-name { font-family: var(--font-display); font-size: var(--type-card-title); font-weight: var(--weight-heading); color: var(--color-text); }
+.brand-sub { font-size: var(--type-caption); color: var(--color-text-muted); }
+.bar-actions { display: flex; align-items: center; gap: var(--space-xs); margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+
+.credits-badge { display: inline-flex; align-items: baseline; gap: var(--space-xxs); min-height: var(--control-height); padding: 0 var(--space-md); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-card); color: var(--color-text); font-size: var(--type-body-sm); font-weight: var(--weight-label); cursor: pointer; transition: border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.credits-badge:hover { border-color: var(--color-accent); color: var(--color-accent-2); }
+.credits-badge .gl-num { font-size: var(--type-body); font-weight: var(--weight-heading); }
+.credits-unit { color: var(--color-text-muted); font-size: var(--type-caption); }
+
+.auth-pill { display: inline-flex; align-items: center; min-height: var(--control-height); padding: 0 var(--space-sm); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.auth-pill-name { min-width: 0; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text); font-size: var(--type-caption); font-weight: var(--weight-label); }
+.auth-trigger, .theme-toggle, .grassland-link { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xxs); min-height: var(--control-height); padding: 0 var(--space-sm); border: var(--border-width) solid transparent; border-radius: var(--radius-md); background: none; color: var(--color-text-secondary); cursor: pointer; font-size: var(--type-button); font-weight: var(--weight-label); letter-spacing: 0; white-space: nowrap; transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out); }
 .theme-toggle { width: var(--control-height); padding: 0; }
-.auth-trigger:hover, .theme-toggle:hover, .grassland-link:hover { background: var(--color-surface-hover); border-color: var(--color-border-hover); color: var(--color-text); }
-.auth-trigger-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); font-weight: var(--weight-heading); border-radius: var(--radius-md); }
+.auth-trigger:hover, .theme-toggle:hover, .grassland-link:hover { background: var(--color-surface-hover); color: var(--color-text); }
+.auth-trigger:focus-visible, .theme-toggle:focus-visible, .grassland-link:focus-visible, .credits-badge:focus-visible, .brand:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.auth-trigger-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); font-weight: var(--weight-heading); }
 .auth-trigger-primary:hover { background: var(--color-primary-active); color: var(--color-on-accent); }
-.auth-banner { margin: 0; padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--surface-muted); color: var(--color-text-secondary); font-size: var(--type-body-sm); animation: fade-in var(--duration-normal) var(--ease-out); }
+.auth-banner { margin: 0; padding: var(--space-sm) var(--space-md); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--surface-muted); color: var(--color-text-secondary); font-size: var(--type-body-sm); animation: fade-in var(--duration-normal) var(--ease-out); }
 .view-area { animation: slide-up var(--duration-dramatic) var(--ease-out); }
 @media (max-width: 1023px) {
-  .header-row { flex-direction: column; gap: var(--space-md); align-items: flex-start; }
-  .header-actions { width: 100%; justify-content: flex-start; }
+  .app-bar { flex-wrap: wrap; gap: var(--space-xs) var(--space-md); padding-block: var(--space-sm); min-height: 0; }
+  .ai-shell { width: calc(100% - var(--space-md) * 2); }
 }
 @media (max-width: 767px) {
-  .ai-shell { width: calc(100% - var(--space-md) * 2); padding-top: calc(var(--space-lg) + env(safe-area-inset-top, 0px)); }
-  .brand-logo { width: var(--avatar-size); height: var(--avatar-size); }
-  .brand-title { font-size: var(--type-display-lg); }
-  .brand-subtitle { font-size: var(--type-caption); }
+  .brand-sub { display: none; }
+  .grassland-link { padding: 0 var(--space-xxs); }
 }
 </style>

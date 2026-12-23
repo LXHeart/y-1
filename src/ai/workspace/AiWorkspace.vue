@@ -3,7 +3,7 @@
     <nav v-if="tabs.length" class="workspace-subnav" aria-label="当前工作区">
       <RouterLink v-for="tab in tabs" :key="tab.label" :to="tab.to" :class="{ 'is-current': tab.active }" :aria-current="tab.active ? 'page' : undefined">{{ tab.label }}</RouterLink>
     </nav>
-    <CreationHome v-if="showHome" :authenticated="authenticated" @start-workflow="emit('start-workflow', $event)" @request-login="emit('request-login')" />
+    <CreationHome v-if="showHome" :authenticated="authenticated" @start-workflow="emit('start-workflow', $event)" />
     <WorkspaceHub v-else-if="route.name === 'videos' || (route.name === 'tools' && !section)" :kind="route.name === 'videos' ? 'videos' : 'tools'" :retired="route.query.retired === 'realtime'" />
     <KeepAlive>
       <AiCreationCenter v-if="section" :authenticated="authenticated" :entry="workspaceEntry" mode="personal" :section="section" :show-navigation="false" :writing-only="route.name === 'write' && !workspaceEntry"

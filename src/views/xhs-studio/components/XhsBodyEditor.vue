@@ -7,7 +7,9 @@
       </div>
       <p class="xhs-body-stats">
         <span class="gl-num">{{ charCount }}</span> 字 ·
-        <span class="gl-num">{{ paragraphCount }}</span> 段
+        <span class="gl-num">{{ paragraphCount }}</span> 段 ·
+        <span class="gl-num">{{ emojiCount }}</span> 表情
+        <span class="badge" :class="`badge-${lengthBadge.tone}`">{{ lengthBadge.label }}</span>
       </p>
     </header>
 
@@ -62,6 +64,9 @@
  *   「校对就绪 · 去校对」入口（emit enterProof → 视图接 steps.go('proof')，
  *   go 内部先 engine.enterCheck() 幂等复查）。
  * - 「重新生成」= goToOutline() 清空后重流大纲→正文（方案 §2.3）。
+ *
+ * C4 统计增强（2026-10-12）：统计条扩「N 字 · M 段 · K 表情」+长度徽标（formatRule
+ * 真实阈值三态，规则缺失降中性不猜阈值）——#xhs-body-input 锚点与流式/大纲/校对逻辑零变化。
  */
 import { computed } from 'vue'
 import { useXhsStudioContext } from '../composables/useXhsStudioContext'
@@ -107,6 +112,27 @@ const charCount = computed(() => strippedContent.value.length)
 /** 段落数：剥图后文本的非空行数（笔记单行成段；空行与图片行不计）。 */
 const paragraphCount = computed(() =>
   strippedContent.value.split('\n').map(line => line.trim()).filter(Boolean).length)
+
+/**
+ * C4 表情计数：按 Unicode 码点计（/\p{Extended_Pictographic}/gu 于剥图后正文），
+ * 口径为「码点数」非「视觉字符数」——组合 emoji / ZWJ 序列（如家庭组合 👨‍👩‍👧）
+ * 会计为 3。仅作统计参考，不参与任何校验或合规判断。
+ */
+const emojiCount = computed(() =>
+  (strippedContent.value.match(/\p{Extended_Pictographic}/gu) ?? []).length)
+
+/**
+ * C4 长度徽标：阈值取 ctx.format.formatRule 真实契约（小红书 50-1000），不抄原型文案；
+ * 规则缺失（平台无契约数据）时降中性态并提示以左栏契约句为准，不猜阈值。
+ */
+const lengthBadge = computed<{ tone: 'neutral' | 'success' | 'warning'; label: string }>(() => {
+  const rule = ctx.format.formatRule.value
+  if (!rule) return { tone: 'neutral', label: '长度建议以左栏规范为准' }
+  if (charCount.value === 0) return { tone: 'neutral', label: '未开始' }
+  if (charCount.value > rule.maxChars) return { tone: 'warning', label: `超建议上限 ${rule.maxChars} 字` }
+  if (charCount.value < rule.minChars) return { tone: 'warning', label: `低于建议下限 ${rule.minChars} 字` }
+  return { tone: 'success', label: '符合建议长度' }
+})
 
 const contentModel = computed({
   get: () => effectiveContent.value,
@@ -166,9 +192,17 @@ function onEnterProof(): void {
 
 .xhs-body-stats {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
   margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--type-caption);
+}
+
+/* C4：长度徽标与统计同行，留出与数字区的间隔。 */
+.xhs-body-stats .badge {
+  margin-left: var(--space-xxs);
 }
 
 /* 流式时编辑区整体降透明（可读但明示「非最终态」）。 */

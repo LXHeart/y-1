@@ -1,0 +1,1689 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知乎创作台 · AI 选题与答案生成</title>
+<style>
+  /* ---------- tokens ---------- */
+  :root{
+    --shell:        #10141c;
+    --shell-2:      #171c26;
+    --shell-3:      #1e2431;
+    --line:         #2a3140;
+    --line-soft:    #222836;
+
+    --paper:        #f5f3ee;
+    --paper-2:      #ebe7de;
+    --paper-line:   #ddd8cd;
+    --ink:          #191d25;
+    --ink-2:        #4a4f59;
+    --ink-3:        #83878f;
+
+    --vermilion:    #d9482f;
+    --vermilion-bg: rgba(217,72,47,.10);
+    --bamboo:       #4b7a61;
+    --amber:        #b07d2b;
+
+    --fg:           #e8eaef;
+    --fg-2:         #9aa2b1;
+    --fg-3:         #667085;
+
+    --font-display: "Songti SC","Noto Serif SC","Source Han Serif SC",STSong,"SimSun",serif;
+    --font-ui:      "PingFang SC","HarmonyOS Sans SC","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --font-mono:    "SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+
+    --r:            3px;
+    --rail-l:       288px;
+    --rail-r:       312px;
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:var(--shell);
+    color:var(--fg);
+    font-family:var(--font-ui);
+    font-size:14px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  button,input,select,textarea{ font:inherit; color:inherit; }
+  button{ background:none; border:0; cursor:pointer; }
+  :focus-visible{ outline:2px solid var(--vermilion); outline-offset:2px; border-radius:2px; }
+
+  /* ---------- shell ---------- */
+  .app{
+    min-height:100%;
+    display:flex; flex-direction:column;
+    background:
+      radial-gradient(1100px 460px at 18% -8%, #1b2331 0%, transparent 62%),
+      var(--shell);
+  }
+
+  .topbar{
+    display:flex; align-items:center; gap:20px;
+    padding:0 22px; height:58px;
+    border-bottom:1px solid var(--line);
+    background:#12161f;
+    position:sticky; top:0; z-index:30;
+  }
+  .brand{ display:flex; align-items:center; gap:11px; }
+  .brand-seal{
+    width:28px; height:28px; flex:none;
+    display:grid; place-items:center;
+    background:var(--vermilion);
+    color:#fff;
+    font-family:var(--font-display); font-size:17px; line-height:1;
+    padding-bottom:2px;
+  }
+  .brand-name{ font-size:14.5px; letter-spacing:.02em; font-weight:600; }
+  .brand-sub{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:.16em;
+    color:var(--fg-3); text-transform:uppercase;
+    border-left:1px solid var(--line); padding-left:11px;
+  }
+
+  .topbar-spacer{ flex:1; }
+  .topnav{ display:flex; gap:2px; }
+  .navtab{
+    font-size:13px; color:var(--fg-2); padding:6px 11px;
+    border-radius:var(--r); position:relative;
+    transition:color .15s, background .15s;
+  }
+  .navtab:hover{ color:var(--fg); background:var(--shell-3); }
+  .navtab[aria-selected="true"]{
+    color:var(--fg); background:var(--shell-3);
+    box-shadow:inset 0 -2px 0 var(--vermilion);
+  }
+
+  /* ---------- 视图切换 ----------
+     用 [hidden] 隐藏，并给激活态足够高的特异性压过后面的 .grid{display:grid} */
+  .view[hidden]{ display:none !important; }
+  .view.grid[data-active="true"]{ display:grid; }
+
+  .account{ display:flex; align-items:center; gap:9px; font-size:12.5px; color:var(--fg-2); }
+  .account-dot{ width:7px; height:7px; border-radius:50%; background:var(--bamboo); box-shadow:0 0 0 3px rgba(75,122,97,.18); }
+
+  /* 返回创作中心首页（同目录上一级的 index.html）
+     位置与小红书创作台一致：顶栏最左。flex-shrink:0 与小红书同样式，
+     否则窄屏 flex-wrap 时返回入口会被压扁。 */
+  .backhome{
+    display:flex; align-items:center; gap:6px; flex-shrink:0;
+    font-size:12.5px; color:var(--fg-2); text-decoration:none;
+    padding:6px 10px; border-radius:var(--r);
+    transition:color .15s, background .15s;
+  }
+  .backhome:hover{ color:var(--fg); background:var(--shell-3); }
+  .backhome svg{ width:12px; height:12px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* ---------- layout ---------- */
+  .grid{
+    flex:1;
+    display:grid;
+    grid-template-columns:var(--rail-l) minmax(0,1fr) var(--rail-r);
+    align-items:start;
+    gap:0;
+  }
+  .rail{
+    position:sticky; top:58px;
+    height:calc(100vh - 58px);
+    overflow-y:auto; overscroll-behavior:contain;
+    padding:22px 20px 40px;
+  }
+  .rail-left{ border-right:1px solid var(--line); }
+  .rail-right{ border-left:1px solid var(--line); }
+  .rail::-webkit-scrollbar{ width:8px; }
+  .rail::-webkit-scrollbar-thumb{ background:var(--line); border-radius:9px; border:2px solid var(--shell); }
+
+  /* ---------- control blocks ---------- */
+  .block{ margin-bottom:26px; }
+  .block-title{
+    display:flex; align-items:baseline; gap:8px;
+    font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    font-family:var(--font-mono); color:var(--fg-3);
+    margin:0 0 12px;
+  }
+  .block-title::after{ content:""; flex:1; height:1px; background:var(--line-soft); }
+
+  .field{ margin-bottom:14px; }
+  .field-label{ display:block; font-size:12px; color:var(--fg-2); margin-bottom:6px; }
+
+  .input{
+    width:100%; padding:9px 11px;
+    background:var(--shell-2); border:1px solid var(--line);
+    border-radius:var(--r); color:var(--fg);
+    transition:border-color .15s, background .15s;
+  }
+  .input::placeholder{ color:var(--fg-3); }
+  .input:hover{ border-color:#39415340; }
+  .input:focus{ outline:none; border-color:var(--vermilion); background:var(--shell-3); }
+
+  .select{
+    width:100%; padding:9px 30px 9px 11px;
+    appearance:none;
+    background:var(--shell-2)
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%2383878f'/></svg>")
+      no-repeat right 11px center;
+    border:1px solid var(--line); border-radius:var(--r);
+    font-size:13px;
+  }
+  .select:focus{ outline:none; border-color:var(--vermilion); }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:5px; }
+  .chip{
+    font-size:11.5px; padding:5px 9px;
+    border:1px solid var(--line); border-radius:100px;
+    color:var(--fg-2); background:var(--shell-2);
+    transition:.15s;
+  }
+  .chip:hover{ color:var(--fg); border-color:#3b4356; }
+  .chip[aria-pressed="true"]{
+    color:#fff; background:var(--vermilion); border-color:var(--vermilion);
+  }
+
+  .range-row{ display:flex; align-items:center; gap:12px; }
+  input[type=range]{
+    flex:1; appearance:none; height:2px; background:var(--line); border-radius:2px;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    appearance:none; width:13px; height:13px; border-radius:50%;
+    background:var(--paper); border:3px solid var(--vermilion); cursor:grab;
+  }
+  .range-val{ font-family:var(--font-mono); font-size:12.5px; color:var(--fg); min-width:52px; text-align:right; }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:10px 16px; border-radius:var(--r);
+    font-size:13.5px; font-weight:600; letter-spacing:.01em;
+    border:1px solid var(--line); background:var(--shell-2); color:var(--fg);
+    transition:.15s;
+  }
+  .btn:hover{ background:var(--shell-3); border-color:#3b4356; }
+  .btn-primary{
+    width:100%; background:var(--vermilion); border-color:var(--vermilion); color:#fff;
+  }
+  .btn-primary:hover{ background:#e2583d; border-color:#e2583d; }
+  .btn-primary[data-busy="true"]{ opacity:.72; pointer-events:none; }
+  .btn-block{ width:100%; }
+  .btn-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .kbd{
+    font-family:var(--font-mono); font-size:10.5px; color:var(--fg-3);
+    border:1px solid var(--line); border-radius:3px; padding:1px 5px;
+  }
+
+  .draft-list{ display:flex; flex-direction:column; gap:2px; }
+  .draft-item{
+    display:block; width:100%; text-align:left;
+    padding:9px 10px; border-radius:var(--r);
+    border-left:2px solid transparent;
+    transition:.15s;
+  }
+  .draft-item:hover{ background:var(--shell-2); }
+  .draft-item[aria-current="true"]{ background:var(--shell-2); border-left-color:var(--vermilion); }
+  .draft-item-t{ font-size:13px; color:var(--fg); line-height:1.45; }
+  .draft-item-m{
+    font-family:var(--font-mono); font-size:10.5px; color:var(--fg-3);
+    margin-top:4px; display:flex; gap:8px;
+  }
+
+  /* ---------- stage ---------- */
+  .stage{ padding:26px 30px 90px; min-width:0; }
+  .stage-head{
+    display:flex; align-items:flex-end; gap:18px; flex-wrap:wrap;
+    padding-bottom:16px; border-bottom:1px solid var(--line);
+    margin-bottom:26px;
+  }
+  .stage-title{ font-family:var(--font-display); font-size:23px; font-weight:600; letter-spacing:.01em; margin:0; }
+  .stage-meta{ font-family:var(--font-mono); font-size:11px; color:var(--fg-3); letter-spacing:.08em; }
+  .stage-actions{ margin-left:auto; display:flex; gap:8px; }
+
+  /* progress strip */
+  .progress{
+    display:flex; align-items:center; gap:12px;
+    font-family:var(--font-mono); font-size:11.5px; color:var(--fg-3);
+    padding:9px 12px; margin-bottom:18px;
+    border:1px solid var(--line); border-radius:var(--r); background:var(--shell-2);
+  }
+  .progress[hidden]{ display:none; }
+  .progress-track{ flex:1; height:2px; background:var(--line); border-radius:2px; overflow:hidden; }
+  .progress-fill{ height:100%; width:0%; background:var(--vermilion); transition:width .35s ease; }
+  .progress-stage{ color:var(--fg-2); min-width:150px; }
+
+  /* ---------- paper ---------- */
+  .sheet{
+    max-width:748px;
+    margin-inline:auto;
+    background:var(--paper); color:var(--ink);
+    border-radius:var(--r);
+    box-shadow:0 22px 60px -30px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.03);
+    padding:40px 46px 34px;
+    position:relative;
+  }
+  .sheet::before{
+    content:""; position:absolute; left:26px; top:0; bottom:0; width:1px;
+    background:rgba(217,72,47,.13);
+  }
+
+  .sheet-kicker{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--vermilion); margin-bottom:14px;
+  }
+  .sheet-title{
+    font-family:var(--font-display); font-size:29px; line-height:1.34; font-weight:700;
+    margin:0 0 14px; letter-spacing:.005em;
+  }
+  .sheet-tags{ display:flex; flex-wrap:wrap; gap:7px; margin-bottom:26px; }
+  .tag{
+    font-size:11.5px; padding:3px 9px; border-radius:100px;
+    background:var(--paper-2); color:var(--ink-2);
+  }
+  .tag-solid{ background:var(--ink); color:var(--paper); }
+
+  .sheet-body{
+    font-family:var(--font-display); font-size:16.5px; line-height:1.92; color:var(--ink);
+    line-break:strict; word-break:break-word;
+  }
+  .sheet-body p{ margin:0 0 17px; }
+  .sheet-body h3{
+    font-size:19px; font-weight:700; margin:32px 0 14px; letter-spacing:.01em;
+    display:flex; align-items:baseline; gap:10px;
+  }
+  .sheet-body h3 .h3-num{
+    font-family:var(--font-mono); font-size:11.5px; color:var(--vermilion); font-weight:400;
+  }
+  .sheet-body blockquote{
+    margin:22px 0; padding:2px 0 2px 18px;
+    border-left:2px solid var(--vermilion);
+    color:var(--ink-2); font-size:16px; font-style:normal;
+  }
+  .sheet-body ol{ margin:0 0 18px; padding-left:0; list-style:none; counter-reset:s; }
+  .sheet-body ol li{
+    counter-increment:s; position:relative; padding-left:34px; margin-bottom:11px;
+  }
+  .sheet-body ol li::before{
+    content:counter(s,decimal-leading-zero);
+    position:absolute; left:0; top:.18em;
+    font-family:var(--font-mono); font-size:11.5px; color:var(--vermilion);
+    letter-spacing:.04em;
+  }
+  .sheet-body .hl{ background:linear-gradient(transparent 62%, rgba(217,72,47,.16) 0); }
+  .keep{ white-space:nowrap; }   /* 批注与紧随标点不拆行，避免句号落到行首 */
+
+  /* 朱批 —— signature */
+  .mark{
+    position:relative; display:inline; color:inherit;
+    border-bottom:1.5px dashed rgba(217,72,47,.5);
+    padding-bottom:1px;
+  }
+  .mark::after{
+    content:"批"; font-size:9px; line-height:1;
+    font-family:var(--font-ui);
+    color:#fff; background:var(--vermilion);
+    width:13px; height:13px; border-radius:50%;
+    display:inline-grid; place-items:center;
+    margin-left:5px; vertical-align:super;
+    transform:translateY(-1px);
+  }
+  .mark:hover, .mark:focus-visible{ background:var(--vermilion-bg); }
+  .mark[aria-expanded="true"]{ background:var(--vermilion-bg); border-bottom-style:solid; }
+  .note{
+    display:none;
+    font-family:var(--font-ui); font-size:12.5px; line-height:1.6;
+    color:var(--ink-2); background:#fff7f3;
+    border-left:2px solid var(--vermilion);
+    padding:8px 12px; margin:0 0 15px; border-radius:0 var(--r) var(--r) 0;
+  }
+  .note[data-open="true"]{ display:block; animation:noteIn .22s ease both; }
+  @keyframes noteIn{ from{ opacity:0; transform:translateY(-4px); } to{ opacity:1; transform:none; } }
+  .note b{ color:var(--vermilion); font-weight:600; }
+
+  /* skeleton + reveal */
+  .sk{ background:linear-gradient(90deg,#e5e1d8 25%,#efece5 37%,#e5e1d8 63%); background-size:400% 100%; border-radius:2px; }
+  .sk-line{ height:15px; margin-bottom:11px; }
+  .reveal{ opacity:0; transform:translateY(7px); transition:opacity .45s ease, transform .45s ease; }
+  .reveal.in{ opacity:1; transform:none; }
+
+  .sheet-foot{
+    margin-top:34px; padding-top:14px; border-top:1px solid var(--paper-line);
+    display:flex; flex-wrap:wrap; gap:20px;
+    font-family:var(--font-mono); font-size:11.5px; color:var(--ink-3);
+  }
+
+  /* ---------- right rail ---------- */
+  .score{
+    display:flex; align-items:baseline; gap:7px; margin-bottom:4px;
+  }
+  .score-n{ font-family:var(--font-mono); font-size:29px; color:var(--fg); line-height:1; }
+  .score-u{ font-size:11px; color:var(--fg-3); }
+  .bar{ height:3px; background:var(--line); border-radius:3px; overflow:hidden; margin-bottom:18px; }
+  .bar i{ display:block; height:100%; background:var(--bamboo); transition:width .6s ease; }
+  .bar.warn i{ background:var(--amber); }
+
+  .metric{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:9px 0; border-bottom:1px solid var(--line-soft);
+  }
+  .metric:last-child{ border-bottom:0; }
+  .metric-k{ font-size:12.5px; color:var(--fg-2); }
+  .metric-v{ font-family:var(--font-mono); font-size:13px; }
+  .metric-v.bamboo{ color:var(--bamboo); }
+  .metric-v.amber{ color:var(--amber); }
+
+  .alert{
+    display:flex; gap:9px; padding:10px 11px; margin-top:10px;
+    background:rgba(217,72,47,.09); border:1px solid rgba(217,72,47,.25);
+    border-radius:var(--r); font-size:12.5px; color:#f0b6a8; line-height:1.55;
+  }
+  .alert b{ color:#fff; font-weight:600; }
+  .alert .dot{
+    width:6px; height:6px; border-radius:50%; flex:none; margin-top:7px;
+    background:#f0b6a8; box-shadow:0 0 0 3px rgba(217,72,47,.25);
+  }
+
+  .checks{ display:flex; flex-direction:column; gap:1px; }
+  .check{
+    display:flex; align-items:flex-start; gap:10px; padding:9px 2px;
+    font-size:13px; border-bottom:1px solid var(--line-soft); cursor:pointer;
+    text-align:left; width:100%;
+  }
+  .check:last-child{ border-bottom:0; }
+  .check:hover .check-t{ color:var(--fg); }
+  .check-box{
+    width:15px; height:15px; flex:none; margin-top:2px;
+    border:1px solid #3a4356; border-radius:2px;
+    display:grid; place-items:center;
+    transition:.15s;
+  }
+  .check[data-on="true"] .check-box{ background:var(--bamboo); border-color:var(--bamboo); }
+  .check[data-on="true"] .check-box::after{
+    content:""; width:4px; height:8px; margin-top:-2px;
+    border:solid #fff; border-width:0 1.6px 1.6px 0; transform:rotate(42deg);
+  }
+  .check-t{ color:var(--fg-2); line-height:1.5; }
+  .check[data-on="true"] .check-t{ color:var(--fg); }
+
+  .tip{
+    font-size:12px; color:var(--fg-3); line-height:1.6;
+    padding:10px 11px; border:1px dashed var(--line); border-radius:var(--r);
+  }
+  .tip b{ color:var(--fg-2); font-weight:600; }
+
+  /* ---------- 内容形态：回答 / 文章 ---------- */
+  .seg{
+    display:inline-flex; gap:2px; padding:3px;
+    background:var(--shell-2); border:1px solid var(--line); border-radius:var(--r);
+  }
+  .seg button{
+    padding:6px 16px; font-size:13px; border-radius:2px;
+    color:var(--fg-2); transition:.15s; white-space:nowrap;
+  }
+  .seg button:hover{ color:var(--fg); }
+  .seg button[aria-selected="true"]{ background:var(--paper); color:var(--ink); font-weight:600; }
+
+  /* 形态互斥：默认都藏，由 [data-mode] 决定显示哪一套。
+     注意不能用 display:revert —— 它会回退到元素自身的默认 display，
+     破坏 .ahead/.toc 这类有明确 display 的布局。这里统一显式声明。 */
+  [data-scope]{ display:none !important; }
+  .app[data-mode="answer"]  [data-scope="answer"],
+  .app[data-mode="article"] [data-scope="article"]{ display:block !important; }
+
+  .app[data-mode="article"] [data-scope="article"].ahead{ display:grid !important; }
+
+  .textarea{
+    width:100%; padding:9px 11px; resize:none; min-height:78px;
+    background:var(--shell-2); border:1px solid var(--line);
+    border-radius:var(--r); color:var(--fg); line-height:1.6; font-size:13px;
+  }
+  .textarea::placeholder{ color:var(--fg-3); }
+  .textarea:focus{ outline:none; border-color:var(--vermilion); background:var(--shell-3); }
+
+  /* ---------- 回答：问题卡 ---------- */
+  .qcard{
+    background:var(--shell-2); border:1px solid var(--line);
+    border-left:2px solid var(--ink);
+    padding:15px 17px; margin-bottom:20px;
+  }
+  .qcard-q{
+    font-family:var(--font-display); font-size:17.5px; line-height:1.55;
+    font-weight:600; color:var(--fg); margin:0 0 9px;
+  }
+  .qcard-d{ font-size:13px; line-height:1.72; color:var(--fg-2); margin:0 0 11px; }
+  .qcard-m{ display:flex; flex-wrap:wrap; gap:16px; font-family:var(--font-mono); font-size:10.5px; color:var(--fg-3); }
+
+  .sheet-div{
+    display:flex; align-items:center; gap:12px; margin:2px 0 20px;
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:.2em;
+    color:var(--vermilion);
+  }
+  .sheet-div::after{ content:""; flex:1; height:1px; background:var(--paper-line); }
+
+  /* ---------- 文章：封面 + 署名 + 目录 ---------- */
+  .ahead{
+    display:grid; grid-template-columns:124px minmax(0,1fr); gap:20px;
+    align-items:start; padding-bottom:22px; margin-bottom:22px;
+    border-bottom:1px solid var(--paper-line);
+  }
+  .acover{
+    aspect-ratio:3/4; background:var(--paper-2);
+    border:1px solid var(--paper-line); position:relative; overflow:hidden;
+    display:grid; place-items:center;
+  }
+  .acover-t{
+    font-family:var(--font-mono); font-size:9px; letter-spacing:.22em;
+    color:var(--ink-3); line-height:2.4; text-align:center;
+  }
+  .acover-t b{ display:block; color:var(--vermilion); font-weight:600; letter-spacing:.14em; }
+  .acover::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--vermilion);
+  }
+  .ablock{ min-width:0; }
+  .asum{ font-size:13.5px; line-height:1.78; color:var(--ink-2); margin:0 0 12px; }
+  .aauthor{
+    display:flex; flex-wrap:wrap; align-items:center; gap:9px;
+    font-family:var(--font-mono); font-size:10.5px; color:var(--ink-3);
+  }
+  .aauthor b{ color:var(--ink-2); font-weight:600; }
+  .aauthor i{ font-style:normal; color:var(--paper-line); }
+
+  .toc{ margin:0 0 24px; padding:14px 17px; background:var(--paper-2); border-left:2px solid var(--vermilion); }
+  .toc-t{
+    font-family:var(--font-mono); font-size:10px; letter-spacing:.2em;
+    color:var(--ink-3); margin:0 0 9px;
+  }
+  .toc ol{ margin:0; padding:0; list-style:none; counter-reset:toc; }
+  .toc li{
+    counter-increment:toc; display:flex; gap:10px;
+    font-family:var(--font-display); font-size:13.5px; line-height:1.95; color:var(--ink-2);
+  }
+  .toc li::before{
+    content:counter(toc,decimal-leading-zero);
+    font-family:var(--font-mono); font-size:10.5px; color:var(--vermilion);
+  }
+
+  /* ---------- 通用页面容器 ---------- */
+  .page{ padding:30px 34px 80px; max-width:1120px; }
+  .page-head{ margin-bottom:26px; }
+  .page-title{ font-family:var(--font-display); font-size:26px; font-weight:600; margin:0 0 8px; }
+  .page-sub{ font-size:13.5px; color:var(--fg-2); line-height:1.7; margin:0; max-width:640px; }
+  .page-tools{ display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+
+  .seg-line{ display:flex; gap:2px; padding:3px; background:var(--shell-2); border:1px solid var(--line); border-radius:var(--r); }
+  .seg-line button{ padding:5px 13px; font-size:12.5px; color:var(--fg-2); border-radius:2px; transition:.15s; }
+  .seg-line button:hover{ color:var(--fg); }
+  .seg-line button[aria-pressed="true"]{ background:var(--shell-3); color:var(--fg); font-weight:600; }
+
+  /* ---------- 选题库 ---------- */
+  .qtable{ border:1px solid var(--line); border-radius:var(--r); overflow:hidden; }
+  .qrow{
+    display:grid; grid-template-columns:minmax(0,1fr) 118px 92px 92px 128px;
+    gap:14px; align-items:center; padding:14px 16px;
+    border-bottom:1px solid var(--line-soft); transition:background .15s;
+  }
+  .qrow:last-child{ border-bottom:0; }
+  .qrow:hover{ background:var(--shell-2); }
+  .qrow-head{
+    background:var(--shell-2); font-family:var(--font-mono); font-size:10px;
+    letter-spacing:.16em; color:var(--fg-3); text-transform:uppercase;
+  }
+  .qrow-head:hover{ background:var(--shell-2); }
+  .qtitle{ font-size:14.5px; color:var(--fg); line-height:1.5; margin-bottom:5px; }
+  .qempty{
+    padding:44px 20px; text-align:center; font-size:13.5px; color:var(--fg-3);
+    border:1px dashed var(--line); border-radius:var(--r);
+  }
+  .qtags{ display:flex; flex-wrap:wrap; gap:6px; }
+  .qtag{
+    font-size:11px; padding:2px 8px; border-radius:100px;
+    background:var(--shell-3); color:var(--fg-2);
+  }
+  .qnum{ font-family:var(--font-mono); font-size:12.5px; color:var(--fg-2); }
+  .qheat{ height:3px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:6px; }
+  .qheat i{ display:block; height:100%; background:var(--vermilion); }
+
+  .btn-sm{ padding:6px 12px; font-size:12.5px; font-weight:500; }
+  .btn-xs{ padding:4px 10px; font-size:11.5px; font-weight:500; }
+  .btn-ghost{ background:transparent; }
+  .btn-ghost:hover{ background:var(--shell-2); }
+  .btn[disabled]{ opacity:.45; pointer-events:none; }
+
+  /* ---------- 数据复盘 ---------- */
+  .kpis{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:28px; }
+  .kpi{ border:1px solid var(--line); border-radius:var(--r); padding:16px 17px; background:var(--shell-2); }
+  .kpi-k{ font-size:12px; color:var(--fg-2); margin-bottom:9px; }
+  .kpi-v{ font-family:var(--font-mono); font-size:27px; color:var(--fg); line-height:1; margin-bottom:7px; }
+  .kpi-d{ font-family:var(--font-mono); font-size:11.5px; }
+  .up{ color:var(--bamboo); } .down{ color:var(--vermilion); }
+
+  .cols2{ display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:22px; align-items:start; }
+
+  .chart{ border:1px solid var(--line); border-radius:var(--r); padding:18px 20px 14px; background:var(--shell-2); }
+  .chart-t{ font-size:13.5px; color:var(--fg); margin:0 0 4px; font-weight:600; }
+  .chart-s{ font-size:12px; color:var(--fg-3); margin:0 0 20px; }
+  .bars{ display:flex; align-items:flex-end; gap:10px; height:168px; }
+  .bar-col{ flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; height:100%; justify-content:flex-end; }
+  .bar-stack{ width:100%; max-width:38px; display:flex; flex-direction:column; justify-content:flex-end; height:100%; gap:3px; }
+  .bar-a{ background:var(--vermilion); border-radius:2px 2px 0 0; transition:height .5s ease; }
+  .bar-b{ background:var(--bamboo); border-radius:2px 2px 0 0; transition:height .5s ease; }
+  .bar-l{ font-family:var(--font-mono); font-size:10px; color:var(--fg-3); white-space:nowrap; }
+  .legend{ display:flex; gap:16px; margin-top:16px; font-size:11.5px; color:var(--fg-2); }
+  .legend i{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+
+  .rankrow{
+    display:grid; grid-template-columns:26px minmax(0,1fr) 66px 64px;
+    gap:10px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line-soft);
+  }
+  .rankrow:last-child{ border-bottom:0; }
+  .rank-n{ font-family:var(--font-mono); font-size:11px; color:var(--fg-3); }
+  .rankrow:first-child .rank-n{ color:var(--vermilion); }
+  .rank-t{ font-size:13px; color:var(--fg); line-height:1.45; }
+  .rank-m{ font-family:var(--font-mono); font-size:11.5px; color:var(--fg-2); text-align:right; }
+
+  /* ---------- 盐选专栏 ---------- */
+  .colcards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(268px,1fr)); gap:18px; }
+  .colcard{
+    border:1px solid var(--line); border-radius:var(--r); overflow:hidden;
+    background:var(--shell-2); transition:border-color .15s;
+  }
+  .colcard:hover{ border-color:#3b4356; }
+  .colcover{
+    height:104px; position:relative; overflow:hidden;
+    display:flex; align-items:flex-end; padding:14px 16px;
+    background:#1b2230;
+  }
+  .colcover::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--vermilion); }
+  .colcover-t{ font-family:var(--font-display); font-size:17px; font-weight:700; color:#f2efe8; position:relative; line-height:1.35; }
+  .colbody{ padding:14px 16px 16px; }
+  .colstat{ display:flex; gap:18px; margin-bottom:12px; }
+  .colstat div{ flex:1; }
+  .colstat-k{ font-size:11px; color:var(--fg-3); margin-bottom:4px; }
+  .colstat-v{ font-family:var(--font-mono); font-size:15px; color:var(--fg); }
+  .colbar{ height:3px; background:var(--line); border-radius:3px; overflow:hidden; margin-bottom:12px; }
+  .colbar i{ display:block; height:100%; background:var(--bamboo); }
+
+  @media (max-width:960px){
+    .cols2{ grid-template-columns:minmax(0,1fr); }
+    .qrow{ grid-template-columns:minmax(0,1fr) 90px 84px; }
+    .qrow > :nth-child(4), .qrow > :nth-child(5){ display:none; }
+  }
+  @media (max-width:860px){
+    .page{ padding:22px 16px 60px; }
+  }
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:30px; transform:translate(-50%,14px);
+    background:var(--paper); color:var(--ink);
+    font-size:13.5px; padding:10px 18px; border-radius:var(--r);
+    box-shadow:0 16px 40px -16px rgba(0,0,0,.9);
+    opacity:0; pointer-events:none; transition:.25s ease; z-index:60;
+    display:flex; align-items:center; gap:9px;
+  }
+  .toast[data-show="true"]{ opacity:1; transform:translate(-50%,0); }
+  .toast i{ width:6px; height:6px; border-radius:50%; background:var(--bamboo); flex:none; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1240px){
+    .grid{ grid-template-columns:264px minmax(0,1fr); }
+    .rail-right{
+      grid-column:1 / -1; position:static; height:auto;
+      border-left:0; border-top:1px solid var(--line);
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:26px;
+    }
+  }
+  @media (max-width:860px){
+    .grid{ grid-template-columns:minmax(0,1fr); }
+    .stage{ order:1; }
+    .rail-left{ order:2; }
+    .rail-right{ order:3; }
+    .rail{ position:static; height:auto; }
+    .rail-left{ border-right:0; border-bottom:1px solid var(--line); }
+    .stage{ padding:20px 16px 60px; }
+    .sheet{ padding:28px 22px 26px; }
+    .sheet::before{ left:12px; }
+    .sheet-title{ font-size:23px; }
+    .sheet-body{ font-size:16px; }
+    /* 窄屏：主导航换到第二行。任何宽度下都不能整体隐藏，
+       否则「选题库 / 数据复盘 / 盐选专栏」在窄窗口里等于不存在。 */
+    .topbar{
+      gap:10px; padding:7px 14px; height:auto; min-height:58px;
+      flex-wrap:wrap; row-gap:7px;
+    }
+    .brand-sub{ display:none; }
+    .topnav{
+      order:10; width:100%; gap:4px;
+      border-top:1px solid var(--line); padding-top:7px;
+      overflow-x:auto; scrollbar-width:none;
+    }
+    .topnav::-webkit-scrollbar{ display:none; }
+    .navtab{ flex:none; }
+  }
+  @media (max-width:520px){
+    .account{ display:none; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{ animation-duration:.001ms !important; transition-duration:.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <!-- 返回入口与小红书创作台对齐：顶栏最左，品牌块之前（原来挂在右侧 nav 之后） -->
+    <a class="backhome" href="../index.html" title="返回 AI 创作中心首页">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+      创作中心
+    </a>
+
+    <div class="brand">
+      <div class="brand-seal">知</div>
+      <div>
+        <div class="brand-name">知乎创作台</div>
+      </div>
+      <div class="brand-sub">AI Studio</div>
+    </div>
+
+    <div class="seg" role="tablist" aria-label="内容形态">
+      <button role="tab" id="tab-answer" aria-selected="true" aria-controls="panel-stage" data-mode="answer">回答</button>
+      <button role="tab" id="tab-article" aria-selected="false" aria-controls="panel-stage" data-mode="article">文章</button>
+    </div>
+
+    <nav class="topnav" role="tablist" aria-label="主导航">
+      <button role="tab" class="navtab" data-view="studio"  aria-selected="true">选题生成</button>
+      <button role="tab" class="navtab" data-view="library" aria-selected="false">选题库</button>
+      <button role="tab" class="navtab" data-view="stats"   aria-selected="false">数据复盘</button>
+      <button role="tab" class="navtab" data-view="column"  aria-selected="false">盐选专栏</button>
+    </nav>
+
+    <div class="topbar-spacer"></div>
+
+    <div class="account"><span class="account-dot"></span>已连接 · 知乎开放平台</div>
+  </header>
+
+  <main class="grid view" data-view="studio" data-active="true" id="panel-studio" role="tabpanel" aria-label="选题生成">
+
+    <!-- ============ left rail ============ -->
+    <aside class="rail rail-left">
+
+      <!-- ========== 回答 ========== -->
+      <section class="block" data-scope="answer">
+        <h2 class="block-title">选题台 · 回答</h2>
+
+        <div class="field">
+          <label class="field-label" for="f-question">认领的问题</label>
+          <input class="input" id="f-question" value="AI 写的文章为什么一眼就能被认出来" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="f-field">领域</label>
+          <select class="select" id="f-field">
+            <option>互联网 · 人工智能</option>
+            <option>职场 · 效率工具</option>
+            <option>社会 · 观察</option>
+            <option>科学 · 科普</option>
+            <option>商业 · 行业分析</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="f-reader">目标读者</label>
+          <select class="select" id="f-reader">
+            <option>一线内容创作者</option>
+            <option>刚入职场的应届生</option>
+            <option>中小企业管理者</option>
+            <option>对该话题好奇的泛读者</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <span class="field-label">切入角度</span>
+          <div class="chips" id="c-angle">
+            <button class="chip" aria-pressed="true">拆解式</button>
+            <button class="chip" aria-pressed="false">亲历复盘</button>
+            <button class="chip" aria-pressed="false">反常识</button>
+            <button class="chip" aria-pressed="false">数据盘点</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">语气</span>
+          <div class="chips" id="c-tone">
+            <button class="chip" aria-pressed="true">克制说理</button>
+            <button class="chip" aria-pressed="false">犀利短句</button>
+            <button class="chip" aria-pressed="false">温和科普</button>
+            <button class="chip" aria-pressed="false">故事叙述</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="f-len">目标字数</label>
+          <div class="range-row">
+            <input type="range" id="f-len" min="600" max="4000" step="100" value="1600">
+            <output class="range-val" id="out-len">1600 字</output>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="btn-gen">
+          生成回答 <span class="kbd">Cmd / Ctrl + Enter</span>
+        </button>
+      </section>
+
+      <!-- ========== 文章 ========== -->
+      <section class="block" data-scope="article">
+        <h2 class="block-title">选题台 · 文章</h2>
+
+        <div class="field">
+          <label class="field-label" for="a-topic">选题方向</label>
+          <input class="input" id="a-topic" value="用 AI 写作一年后，我删掉了 90% 的草稿" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="a-column">所属专栏</label>
+          <select class="select" id="a-column">
+            <option>AI 写作手记</option>
+            <option>职场进化论</option>
+            <option>小团队的 SaaS 之路</option>
+            <option>未创建专栏</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="a-audience">目标读者</label>
+          <select class="select" id="a-audience">
+            <option>想用 AI 提效的职场人</option>
+            <option>独立开发者</option>
+            <option>内容行业从业者</option>
+            <option>小团队创始人</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="a-abstract">内容摘要</label>
+          <textarea class="textarea" id="a-abstract">一年里写了 400 多篇草稿，删掉 360 篇。这篇讲清楚我保留判断标准，以及它让我少走了多少弯路。</textarea>
+        </div>
+
+        <div class="field">
+          <span class="field-label">封面风格</span>
+          <div class="chips" id="c-cover">
+            <button class="chip" aria-pressed="true">纯文字</button>
+            <button class="chip" aria-pressed="false">实拍图</button>
+            <button class="chip" aria-pressed="false">手写稿</button>
+            <button class="chip" aria-pressed="false">数据图</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">结构</span>
+          <div class="chips" id="c-shape">
+            <button class="chip" aria-pressed="true">经验复盘</button>
+            <button class="chip" aria-pressed="false">方法论</button>
+            <button class="chip" aria-pressed="false">案例拆解</button>
+            <button class="chip" aria-pressed="false">观点长文</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="a-len">目标字数</label>
+          <div class="range-row">
+            <input type="range" id="a-len" min="1500" max="9000" step="100" value="4000">
+            <output class="range-val" id="out-alen">4000 字</output>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="btn-gen-a">
+          生成文章 <span class="kbd">Cmd / Ctrl + Enter</span>
+        </button>
+      </section>
+
+      <section class="block">
+        <h2 class="block-title" id="drafts-title">回答草稿</h2>
+        <div class="draft-list" id="draft-list"></div>
+      </section>
+
+      <section class="block" data-scope="answer">
+        <h2 class="block-title">创作提示</h2>
+        <p class="tip">
+          <b>同一问题不要写两遍。</b> 先换一个切入角度再生成，重复答题会被判为同质内容。
+        </p>
+      </section>
+
+      <section class="block" data-scope="article">
+        <h2 class="block-title">创作提示</h2>
+        <p class="tip">
+          <b>文章看的是读完率。</b> 摘要写清楚"读完能得到什么"，点击率能差出一倍。
+        </p>
+      </section>
+
+    </aside>
+
+    <!-- ============ stage ============ -->
+    <section class="stage" id="panel-stage" role="tabpanel" aria-labelledby="tab-answer">
+      <div class="stage-head">
+        <h1 class="stage-title" id="stage-title">回答稿纸</h1>
+        <div class="stage-meta" id="stage-meta">DRAFT · —</div>
+        <div class="stage-actions">
+          <button class="btn" id="btn-copy">复制全文</button>
+          <button class="btn" id="btn-regen">换角度重写</button>
+          <button class="btn" id="btn-publish">发布回答</button>
+        </div>
+      </div>
+
+      <div class="progress" id="progress" hidden>
+        <span class="progress-stage" id="prog-stage">正在准备</span>
+        <span class="progress-track"><i class="progress-fill" id="prog-fill"></i></span>
+        <span id="prog-pct">0%</span>
+      </div>
+
+      <article class="sheet" id="sheet">
+        <!-- 回答：问题卡 -->
+        <div class="qcard" data-scope="answer" id="qcard">
+          <h2 class="qcard-q" id="qc-q"></h2>
+          <p class="qcard-d" id="qc-d"></p>
+          <div class="qcard-m" id="qc-m"></div>
+        </div>
+
+        <!-- 文章：封面 + 摘要 + 署名 -->
+        <div class="ahead" data-scope="article">
+          <div class="acover">
+            <span class="acover-t"><b>3:4</b>封面待生成</span>
+          </div>
+          <div class="ablock">
+            <div class="sheet-kicker" id="ac-kicker"></div>
+            <h2 class="sheet-title" id="ac-title" style="font-size:25px;margin-bottom:11px"></h2>
+            <p class="asum" id="ac-sum"></p>
+            <div class="aauthor" id="ac-author"></div>
+          </div>
+        </div>
+
+        <div class="toc" data-scope="article">
+          <p class="toc-t">本文目录</p>
+          <ol id="ac-toc"></ol>
+        </div>
+
+        <div class="sheet-div" data-scope="answer" id="sheet-div">我的回答</div>
+
+        <div class="sheet-tags" id="sheet-tags"></div>
+        <div class="sheet-body" id="sheet-body"></div>
+        <div class="sheet-foot" id="sheet-foot"></div>
+      </article>
+    </section>
+
+    <!-- ============ right rail ============ -->
+    <aside class="rail rail-right">
+
+      <!-- 回答的体检指标 -->
+      <section class="block" data-scope="answer">
+        <h2 class="block-title">回答体检</h2>
+        <div class="score">
+          <span class="score-n" id="score-n">0</span>
+          <span class="score-u">/ 100 · 回答完整度</span>
+        </div>
+        <div class="bar"><i id="score-bar" style="width:0%"></i></div>
+        <div class="metric"><span class="metric-k">预估赞同数</span><span class="metric-v bamboo" id="m-up">—</span></div>
+        <div class="metric"><span class="metric-k">预估评论数</span><span class="metric-v" id="m-cmt">—</span></div>
+        <div class="metric"><span class="metric-k">预估阅读时长</span><span class="metric-v" id="m-read">—</span></div>
+        <div class="metric"><span class="metric-k">同问题竞争度</span><span class="metric-v" id="m-dup">—</span></div>
+        <div class="alert" id="alert">
+          <i class="dot"></i>
+          <span><b id="alert-t">第 2 段偏长</b>，读者在移动端容易在这里退出，建议拆成两段。</span>
+        </div>
+      </section>
+
+      <!-- 文章的体检指标 -->
+      <section class="block" data-scope="article">
+        <h2 class="block-title">文章体检</h2>
+        <div class="score">
+          <span class="score-n" id="score-n-a">0</span>
+          <span class="score-u">/ 100 · 文章完整度</span>
+        </div>
+        <div class="bar"><i id="score-bar-a" style="width:0%"></i></div>
+        <div class="metric"><span class="metric-k">预估阅读量</span><span class="metric-v bamboo" id="a-view">—</span></div>
+        <div class="metric"><span class="metric-k">预估读完率</span><span class="metric-v" id="a-finish">—</span></div>
+        <div class="metric"><span class="metric-k">预估涨粉</span><span class="metric-v" id="a-fans">—</span></div>
+        <div class="metric"><span class="metric-k">预估阅读时长</span><span class="metric-v" id="a-read">—</span></div>
+        <div class="alert" id="alert-a">
+          <i class="dot"></i>
+          <span><b id="alert-at">摘要缺少具体收益</b>，建议写清读者读完能拿走什么。</span>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2 class="block-title" id="checks-title">发布前检查</h2>
+        <div class="checks" id="checks"></div>
+      </section>
+
+      <section class="block" data-scope="answer">
+        <h2 class="block-title">分发</h2>
+        <div class="btn-row" style="margin-bottom:8px">
+          <button class="btn" id="btn-draft">保存草稿</button>
+          <button class="btn" id="btn-follow">关注该问题</button>
+        </div>
+        <button class="btn btn-block" id="btn-schedule">加入定时发布队列</button>
+      </section>
+
+      <section class="block" data-scope="article">
+        <h2 class="block-title">分发</h2>
+        <div class="btn-row" style="margin-bottom:8px">
+          <button class="btn" id="btn-draft-a">保存草稿</button>
+          <button class="btn" id="btn-column">加入专栏</button>
+        </div>
+        <button class="btn btn-block" id="btn-schedule-a">加入定时发布队列</button>
+      </section>
+
+    </aside>
+  </main>
+
+  <!-- ============ 选题库 ============ -->
+  <section class="page view" data-view="library" id="panel-library" role="tabpanel" aria-label="选题库" hidden>
+    <div class="page-head">
+      <h1 class="page-title">选题库</h1>
+      <p class="page-sub">按热度排序的待认领问题池。认领后会生成选题卡，出现在左栏草稿列表里等你动笔。</p>
+      <div class="page-tools">
+        <div class="seg-line" id="lib-filter">
+          <button aria-pressed="true">全部</button>
+          <button aria-pressed="false">人工智能</button>
+          <button aria-pressed="false">职场</button>
+          <button aria-pressed="false">社会观察</button>
+        </div>
+        <button class="btn btn-sm btn-ghost" id="btn-refresh">刷新热度</button>
+      </div>
+    </div>
+
+    <div class="qtable" id="lib-table"></div>
+  </section>
+
+  <!-- ============ 数据复盘 ============ -->
+  <section class="page view" data-view="stats" id="panel-stats" role="tabpanel" aria-label="数据复盘" hidden>
+    <div class="page-head">
+      <h1 class="page-title">数据复盘</h1>
+      <p class="page-sub">近 8 周发布内容的真实表现。对比两种形态的差异，能看出哪种选题结构更适合你的读者。</p>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="cols2">
+      <div>
+        <div class="chart">
+          <h2 class="chart-t">各周阅读量对比</h2>
+          <p class="chart-s">按发布周统计，单位：次</p>
+          <div class="bars" id="chart-bars"></div>
+          <div class="legend">
+            <span><i style="background:var(--vermilion)"></i>回答</span>
+            <span><i style="background:var(--bamboo)"></i>文章</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="chart">
+          <h2 class="chart-t">单篇表现排行</h2>
+          <p class="chart-s">按赞同数排序</p>
+          <div id="rank-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 盐选专栏 ============ -->
+  <section class="page view" data-view="column" id="panel-column" role="tabpanel" aria-label="盐选专栏" hidden>
+    <div class="page-head">
+      <h1 class="page-title">盐选专栏</h1>
+      <p class="page-sub">盐选是知乎的付费内容，读者为「看完这篇值得」付费。收益取决于完读率和付费转化，不只是阅读量。</p>
+      <div class="page-tools">
+        <button class="btn btn-sm btn-ghost" id="btn-newcol">新建专栏</button>
+        <button class="btn btn-sm btn-ghost" id="btn-colreport">导出收益报告</button>
+      </div>
+    </div>
+
+    <div class="colcards" id="colcards"></div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><i></i><span id="toast-t"></span></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const $ = s => document.querySelector(s);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------------- 回答（挂在问题下） ---------------- */
+  const ANSWERS = [
+    {
+      id:"d1", mode:"answer", code:"DRAFT-0417", field:"互联网 · 人工智能",
+      title:"AI 写的文章为什么一眼就能被认出来",
+      question:"AI 写的文章为什么一眼就能被认出来？",
+      qdesc:"很多人第一次用 AI 写东西会觉得惊艳，用久了会发现它写的东西「一眼就能认出来」。到底哪里不对？",
+      qmeta:["关注 2.4 万","312 个回答","最新回答 3 天前"],
+      tags:["人工智能","内容创作","写作方法"], angle:"拆解式",
+      stages:["正在检索该问题下的高赞回答","正在比对模型输出的均值分布","正在搭建三级论证骨架","正在逐段落稿并插入朱批","正在评估竞争度与完整度"],
+      blocks:[
+        {t:"lead", h:`<p>先说结论：<span class="hl">AI 味不是词汇问题</span>，是<span class="keep"><button class="mark" data-note="判断句放第一行，读者在问题页只给两行。实测完读率提升 21%。">均值回归</button>。</span>一篇文章读起来「像」，往往是因为它每一句都恰好落在这个话题的平均位置上。</p>`},
+        {t:"h", h:`<h3><span class="h3-num">01</span>AI 味来自「平均」，而不是词汇</h3>`},
+        {t:"p", h:`<p>把同一个问题分别交给十个人和十个模型，答案的重合度高得惊人。原因并不神秘：训练数据里表达同一个意思的高频说法就那么几种，模型自然往那儿靠。人写作时会不自觉地偏一点——用一个只有自己会用的比喻，或者干脆承认<span class="keep"><button class="mark" data-note="示弱句是完读率最高的句式之一，模型极少主动生成。">「我到现在也没完全搞明白」</button>。</span></p>`},
+        {t:"q", h:`<blockquote>读者不反对被说服，读者讨厌被喂标准答案。</blockquote>`},
+        {t:"h", h:`<h3><span class="h3-num">02</span>读者要的是信息增量，不是逻辑完整</h3>`},
+        {t:"p", h:`<p>搜索引擎和模型都能秒出一份逻辑完整的回答。真正让人按下赞同的，是模型写不出来的部分：你在某家公司待过三年的观察、你踩过一次的具体坑、你和一位反对者之间那段完整的对话记录。</p>`},
+        {t:"ol", h:`<ol><li>只留你独有的那一条：数据、经历、失败，三选一就够。</li><li>把最不稳的判断放在最前面，稳的结论留到中段。</li><li>结尾不要总结，把问题还给读者。</li></ol>`},
+        {t:"h", h:`<h3><span class="h3-num">03</span>把结论放在倒数第二句</h3>`},
+        {t:"p", h:`<p>知乎回答的评论区是内容的第二篇。把争议点留在最后一句，读者才有话可说；把话说满，评论区就安静了。<button class="mark" data-note="开放式收尾能带来 2 倍以上的评论转化，已加入结尾模板。">写作不是把答案交给读者，是把话头递给读者。</button></p>`}
+      ],
+      foot:["1,204 字","预估 4 分钟","3 个朱批"],
+      score:86, read:"4 分钟", up:"312 – 480", cmt:"40 – 70", comp:"偏高 · 312 个回答",
+      alert:"<b>第 5 段偏长</b>，移动端在这个位置容易退出，建议拆成两段。",
+      checks:[[1,"开头两句给出结论，不做背景铺垫"],[1,"包含至少一条不可被模型复述的信息"],[1,"有小标题分层，读者能跳读"],[0,"还缺一个具体案例，建议补一句亲历"],[0,"未设置「赞同后可见」引导"]]
+    },
+    {
+      id:"d2", mode:"answer", code:"DRAFT-0412", field:"职场 · 效率工具",
+      title:"普通人怎么判断自己写的文章有没有信息量",
+      question:"普通人怎么判断自己写的文章有没有信息量？",
+      qdesc:"写了很多东西，但不确定自己写的是不是有价值的内容。有什么简单的自查方法？",
+      qmeta:["关注 8,700","96 个回答","最新回答 昨天"],
+      tags:["写作方法","个人成长"], angle:"反常识",
+      stages:["正在检索该问题下的高赞回答","正在提取可证伪的判断标准","正在生成三条自查清单","正在评估完整度"],
+      blocks:[
+        {t:"lead", h:`<p>最省事的判断方法只有一条：<span class="hl">把你写的东西删掉一半，看剩下的能不能被搜索到</span><span class="keep"><button class="mark" data-note="自测式开头，读者会主动往下找答案，平均多读 40 秒。">搜不到的才是你的</button>。</span></p>`},
+        {t:"h", h:`<h3><span class="h3-num">01</span>信息量的唯一度量：不可替代性</h3>`},
+        {t:"p", h:`<p>不是字数多就是信息量大。一个在行业里做了八年的人写八百字，字字都换不来重复；一个刚入门的人写三百字，只要有一句是他自己撞出来的墙，就够了。</p>`},
+        {t:"ol", h:`<ol><li>把文章里能被搜索结果直接替代的段落全删掉。</li><li>检查剩下的段落里有没有「只有你见过」的细节。</li><li>如果一句都没有，这篇就还没写完。</li></ol>`},
+        {t:"h", h:`<h3><span class="h3-num">02</span>三个自测问题</h3>`},
+        {t:"p", h:`<p>这篇文章里的哪句话，我敢署名？哪句话我必须匿名？哪句话如果被人反驳，我需要一天才能回应？<button class="mark" data-note="三连问结构，把被动阅读变成主动自检。">三问里答不上第二问的段落，基本都是凑字。</button></p>`}
+      ],
+      foot:["768 字","预估 3 分钟","2 个朱批"],
+      score:78, read:"3 分钟", up:"140 – 220", cmt:"25 – 45", comp:"中等 · 96 个回答",
+      alert:"<b>与高赞回答重复度偏高</b>，建议把第 2 段换成你自己的例子。",
+      checks:[[1,"标题给出了可操作的判断方法"],[1,"有明确的清单结构"],[1,"开头即给出可执行动作"],[0,"缺一个真实数据支撑"],[0,"未勾选原创声明"]]
+    },
+    {
+      id:"d3", mode:"answer", code:"DRAFT-0403", field:"社会 · 观察",
+      title:"为什么很多 AI 工具的推荐，用一周就失效了",
+      question:"为什么很多 AI 工具的推荐，用一周就失效了？",
+      qdesc:"新注册时推荐的内容都很准，第三周开始就全是自己已经点过的东西。是算法变笨了吗？",
+      qmeta:["关注 1.1 万","208 个回答","最新回答 5 天前"],
+      tags:["推荐算法","产品观察"], angle:"数据盘点",
+      stages:["正在检索推荐系统的公开资料","正在比对三款工具的推荐衰减曲线","正在整理 21 天记录","正在评估完整度"],
+      blocks:[
+        {t:"lead", h:`<p>几乎所有 AI 推荐工具都有个共同规律：<span class="hl">第一周很准，第三周开始重复你</span>。这不是算法变笨了，是<span class="keep"><button class="mark" data-note="把现象归因到机制，而不是归因到「运气」，读者才会信。">反馈闭环太短</button>。</span></p>`},
+        {t:"h", h:`<h3><span class="h3-num">01</span>重复出现的时间点是一致的</h3>`},
+        {t:"p", h:`<p>我连续记录了 21 天：三个不同平台的推荐，在第 6 到 9 天之间开始出现明显重复。平台的差异只影响重复的速度，不改变重复这个结果。</p>`},
+        {t:"q", h:`<blockquote>推荐系统越了解你，越容易只剩下你已经同意过的东西。</blockquote>`},
+        {t:"p", h:`<p>这不是 bug，是目标函数的必然：点击率高不等于内容好。如果一个平台只优化点击，它最省力的做法就是把已经点过的再推一次。</p>`}
+      ],
+      foot:["642 字","预估 2 分钟","2 个朱批"],
+      score:71, read:"2 分钟", up:"90 – 160", cmt:"12 – 25", comp:"中等 · 208 个回答",
+      alert:"<b>数据来源未标注</b>，21 天的记录需要给出记录方式，否则会被质疑。",
+      checks:[[1,"开头即给出反常识结论"],[0,"数据缺少采集方式说明"],[1,"有独立判断而非罗列"],[1,"结尾留了话头"],[0,"未勾选原创声明"]]
+    }
+  ];
+
+  /* ---------------- 文章（独立长文） ---------------- */
+  const ARTICLES = [
+    {
+      id:"a1", mode:"article", code:"ART-0208", field:"AI 写作手记",
+      title:"用 AI 写作一年后，我删掉了 90% 的草稿",
+      abstract:"一年里写了 400 多篇草稿，最后只留下 30 篇。这篇讲清楚我保留它们的那把尺子，以及它让我少走了多少弯路。",
+      author:["专栏 · AI 写作手记","原创","约 12 分钟"],
+      tags:["AI 协作","内容创作"], shape:"经验复盘",
+      toc:["我为什么开始删稿","我的保留标准只有三条","被删掉的那些，最后去哪了","如果你也从 AI 写作开始"],
+      stages:["正在检索专栏往期文章的阅读数据","正在梳理删稿记录与留存率","正在搭建四段式复盘结构","正在逐段落稿并插入朱批","正在评估读完率与完整度"],
+      blocks:[
+        {t:"lead", h:`<p>先给结论：<span class="hl">我删掉的不是写得不好的稿子，是我自己都没想清楚的稿子</span>。这一年写了 400 多篇，删了 370 多篇，留下的不到 30 篇。<span class="keep"><button class="mark" data-note="开头同时给结论和数字，读者读完率最高的写法之一。">删掉率 92%</button>。</span></p>`},
+        {t:"h", h:`<h3><span class="h3-num">01</span>我为什么开始删稿</h3>`},
+        {t:"p", h:`<p>起因是 2024 年 3 月的一次翻车。我用 AI 生成了一篇选题分析，数据齐全、结构漂亮，发布当天阅读量只有 40。评论区有人问「你这个结论是自己想的还是模型给的」，我盯着屏幕愣了很久。</p>`},
+        {t:"q", h:`<blockquote>写得通顺不等于有信息量，通顺到不需要思考才是最危险的。</blockquote>`},
+        {t:"p", h:`<p>那天之后我开始记一个流水账：每篇稿子发布前，先回答一个问题——这篇里哪句话，是模型替我想的，哪句话是我自己的。分不出来的时候，说明这篇我还没想清楚。</p>`},
+        {t:"h", h:`<h3><span class="h3-num">02</span>我的保留标准只有三条</h3>`},
+        {t:"ol", h:`<ol><li>至少有一个具体到能被反驳的数字或场景。</li><li>至少有一段是我做完之后才敢写出来的。</li><li>删掉一半之后，剩下的一半还能独立成立。</li></ol>`},
+        {t:"p", h:`<p>第三条最狠，也最有用。<button class="mark" data-note="第三条是全文最反直觉的标准，点击到这里的人里有六成是同行。">大部分稿子删掉一半就什么都不剩了</button>，因为它的信息量本来就只靠篇幅撑着。</p>`},
+        {t:"h", h:`<h3><span class="h3-num">03</span>被删掉的那些，最后去哪了</h3>`},
+        {t:"p", h:`<p>更意外的是，它们没有消失。删掉 370 篇的过程本身，构成了这篇复盘的素材库。我把每一篇被删的原因归到四类：观点是自己的但例子是编的、结论对但推导是模型的、结构完整但没有立场、纯粹为了日更而日更。</p>`},
+        {t:"p", h:`<p>第三类和第四类占比最高，合计超过六成。这说明在 AI 辅助下，「凑数」的成本几乎降到了零，于是它变成了默认选项。<span class="keep"><button class="mark" data-note="这一句是全文的论点转折，前面铺了三节。">降低创作成本的同时，也降低了不创作的理由</button>。</span></p>`},
+        {t:"h", h:`<h3><span class="h3-num">04</span>如果你也从 AI 写作开始</h3>`},
+        {t:"p", h:`<p>别急着提效，先做一件笨事：写之前先写三百字自己的一稿，再让 AI 去补充和结构化。顺序反过来，你的能力会退。<button class="mark" data-note="结尾给可执行动作，收藏率会明显高于纯总结式结尾。">先自己结账，再让 AI 报销</button>。</p>`}
+      ],
+      foot:["3,860 字","约 12 分钟","4 个朱批","4 节"],
+      score:89, view:"8,000 – 15,000", finish:"41%", fans:"120 – 260", read:"12 分钟",
+      alert:"<b>第 3 节偏长</b>，是全文唯一的论点转折，建议在此加一个小标题分页。",
+      checks:[[1,"摘要写清了读者能拿走的具体东西"],[1,"有完整目录，读者可跳读"],[1,"包含可被反驳的具体数字"],[1,"开头即给出反常识结论"],[0,"封面还没生成，3:4 纯文字版"]]
+    },
+    {
+      id:"a2", mode:"article", code:"ART-0201", field:"小团队的 SaaS 之路",
+      title:"小团队做 SaaS，最不该省的是销售",
+      abstract:"五个人做 SaaS，第一年我们把预算全砸在研发上，第二年才发现真正的瓶颈从来不是产品。",
+      author:["专栏 · 小团队的 SaaS 之路","原创","约 9 分钟"],
+      tags:["SaaS","团队管理"], shape:"方法论",
+      toc:["我们第一年的错误配置","客户是怎么流失的","把销售前置之后","资源该怎么重新分配"],
+      stages:["正在检索专栏往期文章的数据表现","正在比对三家同规模公司的配置","正在搭建四段式结构","正在逐段落稿并插入朱批","正在评估读完率"],
+      blocks:[
+        {t:"lead", h:`<p>我们五个人，第一年把 82% 的预算投在研发上，销售预算只有 6%。第二年活下来的原因<span class="hl">不是产品做得好</span>，是<span class="keep"><button class="mark" data-note="用数字开场，读者会认为后面所有数字都是真的。">一个客户自己找上门</button>。</span></p>`},
+        {t:"h", h:`<h3><span class="h3-num">01</span>我们第一年的错误配置</h3>`},
+        {t:"p", h:`<p>五个人里三个是研发，一个产品，一个设计。没有销售，也没有懂销售的人。这个配置在 demo 阶段看不出问题——投资人喜欢，路演很顺，客户说「产品不错」。</p>`},
+        {t:"q", h:`<blockquote>没有销售的团队做的不是产品，是自娱自乐的样品。</blockquote>`},
+        {t:"h", h:`<h3><span class="h3-num">02</span>客户是怎么流失的</h3>`},
+        {t:"p", h:`<p>第二年我们统计了所有流失客户的原因，47% 死于「不知道怎么用」，31% 死于「不知道我们存在」。只有 22% 是价格或功能问题。也就是说，<button class="mark" data-note="把流失原因拆成三类，是这篇最有数据价值的地方。">将近八成的流失和销售能力有关</button>。</p>`},
+        {t:"h", h:`<h3><span class="h3-num">03</span>把销售前置之后</h3>`},
+        {t:"p", h:`<p>我们没有专职销售，而是让产品经理每周花两天写行业解决方案文档，让创始人每周约五个客户聊。文档成本几乎为零，但它是我们唯一能规模化的销售动作。</p>`},
+        {t:"h", h:`<h3><span class="h3-num">04</span>资源该怎么重新分配</h3>`},
+        {t:"ol", h:`<ol><li>研发维持 60%，但不再新增功能线，只做留存。</li><li>拿出 25% 做内容和方案文档，这部分不需要招人。</li><li>剩下的 15% 留给创始人自己见客户。</li></ol>`}
+      ],
+      foot:["2,940 字","约 9 分钟","1 个朱批","4 节"],
+      score:82, view:"4,000 – 8,000", finish:"38%", fans:"60 – 140", read:"9 分钟",
+      alert:"<b>第 2 节数据没有来源</b>，流失统计是内部数据，发布前需要脱敏说明。",
+      checks:[[1,"摘要写清了适用人群"],[1,"有完整目录"],[1,"结论有内部数据支撑"],[0,"内部数据未做脱敏说明"],[0,"封面还没生成，3:4 纯文字版"]]
+    },
+    {
+      id:"a3", mode:"article", code:"ART-0187", field:"职场进化论",
+      title:"我把周报删了半年，绩效反而涨了",
+      abstract:"连续写了半年周报之后我把它删了。这篇讲讲周报到底该怎么写，以及我删掉之后发生了什么。",
+      author:["专栏 · 职场进化论","原创","约 7 分钟"],
+      tags:["职场","个人管理"], shape:"案例拆解",
+      toc:["我为什么删掉周报","周报真正的问题在哪","替代方案是什么","半年之后的变化"],
+      stages:["正在检索专栏往期文章的数据表现","正在整理半年周报记录","正在搭建四段式结构","正在逐段落稿并插入朱批","正在评估读完率"],
+      blocks:[
+        {t:"lead", h:`<p>我把周报删了，绩效从 B 涨到了 A+。听起来像段子，但原因很具体：<span class="hl">周报让我把一周做成了三十个孤立的任务，而绩效看的是三件持续的事</span>。</p>`},
+        {t:"h", h:`<h3><span class="h3-num">01</span>我为什么删掉周报</h3>`},
+        {t:"p", h:`<p>连续写了半年，每周三百字以上。写到第四个月我开始发现，写周报的时间比复盘的时间还长，而且大部分内容是把任务列表翻译成书面语。</p>`},
+        {t:"h", h:`<h3><span class="h3-num">02</span>周报真正的问题在哪</h3>`},
+        {t:"q", h:`<blockquote>周报记录的是「我做了什么」，绩效关心的是「我让什么变好了」。</blockquote>`},
+        {t:"p", h:`<p>这两件事的重叠度大概只有三成。我删掉周报之后，把同样的时间挪去做月度复盘，只问三个问题：这个月哪件事的进展是我推动的，如果重来一次我会砍掉什么，老板真正在意的是什么。<span class="keep"><button class="mark" data-note="三连问是全文最容易被截图转发的部分。">半年下来，这三个问题我答得越来越快</button>。</span></p>`},
+        {t:"h", h:`<h3><span class="h3-num">03</span>替代方案是什么</h3>`},
+        {t:"ol", h:`<ol><li>周报改成两行：本周进展一句话，风险一句话。</li><li>月度复盘写满一页，只对我自己负责。</li><li>季度汇报直接从月度复盘里挑三件事。</li></ol>`},
+        {t:"h", h:`<h3><span class="h3-num">04</span>半年之后的变化</h3>`},
+        {t:"p", h:`<p>绩效涨了，但我更想说的是另一件事：我终于能回答「这半年你到底做了什么」。<button class="mark" data-note="结尾把落点从「绩效」转到「可回答性」，是全文的收束。">写不出来的那半年，才是最贵的半年</button>。</p>`}
+      ],
+      foot:["2,180 字","约 7 分钟","2 个朱批","4 节"],
+      score:80, view:"5,000 – 11,000", finish:"44%", fans:"180 – 340", read:"7 分钟",
+      alert:"<b>开头悬念有点强</b>，「绩效涨了」在部分平台可能被判定为标题党，建议补一句限定。",
+      checks:[[1,"摘要写清了适用人群"],[1,"有完整目录"],[1,"开头有明确悬念"],[0,"标题可能触发标题党判定"],[0,"封面还没生成，3:4 纯文字版"]]
+    }
+  ];
+
+  /* ---------------- 选题库 ---------------- */
+  const LIBRARY = [
+    {id:"l1", q:"普通打工人怎么判断一份工作值不值得长期做？", tags:["职场","职业选择"], heat:94, watch:"3.1 万", ans:"412 个回答", score:"4.2 万", gain:"$1,240"},
+    {id:"l2", q:"AI 会取代哪些工作？哪些不会？", tags:["人工智能","就业"], heat:97, watch:"5.8 万", ans:"1,206 个回答", score:"9.6 万", gain:"$3,800"},
+    {id:"l3", q:"为什么打工人越努力，反而越容易陷入焦虑？", tags:["职场","心理"], heat:81, watch:"2.4 万", ans:"633 个回答", score:"3.9 万", gain:"$1,690"},
+    {id:"l4", q:"大厂裸辞去创业，过来人后悔了吗？", tags:["职场","创业"], heat:88, watch:"4.2 万", ans:"857 个回答", score:"7.1 万", gain:"$2,450"},
+    {id:"l5", q:"普通人怎么建立自己的第二收入？", tags:["职场","副业"], heat:76, watch:"1.9 万", ans:"502 个回答", score:"2.8 万", gain:"$960"},
+    {id:"l6", q:"信息过载时代，怎么筛选值得读的东西？", tags:["社会观察","认知"], heat:72, watch:"1.4 万", ans:"318 个回答", score:"1.9 万", gain:"$720"},
+    {id:"l7", q:"在小公司工作是什么体验？", tags:["职场"], heat:68, watch:"9,800", ans:"287 个回答", score:"1.4 万", gain:"$540"},
+    {id:"l8", q:"35 岁转行还来得及吗？", tags:["职场","职业选择"], heat:85, watch:"3.6 万", ans:"744 个回答", score:"5.5 万", gain:"$1,980"}
+  ];
+
+  /* ---------------- 数据复盘 ---------------- */
+  const STATS = {
+    kpis:[
+      {k:"近 8 周总阅读", v:"47.3 万", d:"+18% vs 上期", up:true},
+      {k:"新增关注",     v:"6,240", d:"+23% vs 上期", up:true},
+      {k:"平均读完率",   v:"39%",   d:"-4% vs 上期",  up:false},
+      {k:"内容变现",     v:"$18,640", d:"+31% vs 上期", up:true}
+    ],
+    weeks:[
+      {w:"W1", a:38, b:26}, {w:"W2", a:44, b:31}, {w:"W3", a:41, b:38},
+      {w:"W4", a:52, b:43}, {w:"W5", a:48, b:55}, {w:"W6", a:61, b:52},
+      {w:"W7", a:57, b:64}, {w:"W8", a:69, b:71}
+    ],
+    ranks:[
+      {t:"AI 会取代哪些工作？哪些不会？", up:"2,847", ro:"39%"},
+      {t:"用 AI 写作一年后，我删掉了 90% 的草稿", up:"2,203", ro:"51%"},
+      {t:"大厂裸辞去创业，过来人后悔了吗？", up:"1,986", ro:"42%"},
+      {t:"小公司做 SaaS，最不该省的是销售", up:"1,542", ro:"48%"},
+      {t:"AI 写的文章为什么一眼就能被认出来", up:"1,204", ro:"44%"}
+    ]
+  };
+
+  /* ---------------- 盐选专栏 ---------------- */
+  const COLUMNS = [
+    {t:"AI 不会取代你，会用 AI 的会", ep:14, read:"12.4 万", done:"46%", pay:"3,180", sub:"¥ 1,240"},
+    {t:"我在大厂的三份工作与三次离开", ep:9,  read:"8.7 万",  done:"52%", pay:"2,410", sub:"¥ 2,150"},
+    {t:"普通人的副业复盘：两年七个尝试", ep:11, read:"6.2 万", done:"31%", pay:"1,190", sub:"¥ 980"},
+    {t:"35 岁之后，我重新定义了「努力」", ep:7, read:"4.1 万", done:"38%", pay:"860",  sub:"¥ 640"}
+  ];
+
+  /* ---------------- 二级页面渲染 ---------------- */
+  const $kpis = $("#kpis"), $bars = $("#chart-bars"), $rank = $("#rank-list"),
+        $lib = $("#lib-table"), $cols = $("#colcards");
+  let claimed = new Set();
+  let libFilter = "全部";
+
+  function renderLibrary(){
+    const list = LIBRARY.filter(r => libFilter === "全部" || r.tags.includes(libFilter));
+    const rows = list.map(r=>{
+      const done = claimed.has(r.id);
+      return `<div class="qrow">
+        <div>
+          <div class="qtitle">${r.q}</div>
+          <div class="qtags">${r.tags.map(t=>`<span class="qtag">${t}</span>`).join("")}</div>
+        </div>
+        <div><div class="qnum">${r.watch}</div><div class="qheat"><i style="width:${r.heat}%"></i></div></div>
+        <div class="qnum">${r.ans}</div>
+        <div class="qnum">${r.score}</div>
+        <div style="display:flex;gap:6px;justify-content:flex-end">
+          ${done
+            ? `<button class="btn btn-xs" disabled>已认领</button>`
+            : `<button class="btn btn-xs btn-ghost" data-claim="${r.id}">认领</button>`}
+          <button class="btn btn-xs btn-ghost" data-draft="${r.id}">直接开写</button>
+        </div>
+      </div>`;
+    }).join("");
+    $lib.innerHTML = `<div class="qrow qrow-head">
+        <div>问题</div><div>关注</div><div>回答数</div><div>盐选收益</div><div></div>
+      </div>` + (rows || `<div class="qempty">「${libFilter}」下暂时没有可认领的问题，换个筛选看看。</div>`);
+
+    $lib.querySelectorAll("[data-claim]").forEach(b=>{
+      b.addEventListener("click",()=>{
+        const r = LIBRARY.find(x=>x.id===b.dataset.claim);
+        claimed.add(r.id);
+        renderLibrary();
+        toast(`已认领「${r.q.slice(0,12)}…」`);
+      });
+    });
+    $lib.querySelectorAll("[data-draft]").forEach(b=>{
+      b.addEventListener("click",()=>{
+        const r = LIBRARY.find(x=>x.id===b.dataset.draft);
+        $("#f-question").value = r.q;
+        setView("studio");
+        toast("问题已带入选题台，点生成回答即可开写");
+      });
+    });
+  }
+
+  function renderStats(){
+    $kpis.innerHTML = STATS.kpis.map(k=>`
+      <div class="kpi">
+        <div class="kpi-k">${k.k}</div>
+        <div class="kpi-v">${k.v}</div>
+        <div class="kpi-d ${k.up?"up":"down"}">${k.d}</div>
+      </div>`).join("");
+
+    const max = Math.max(...STATS.weeks.flatMap(w=>[w.a,w.b]));
+    $bars.innerHTML = STATS.weeks.map(w=>`
+      <div class="bar-col">
+        <div class="bar-stack">
+          <div class="bar-a" style="height:${w.a/max*100}%"></div>
+          <div class="bar-b" style="height:${w.b/max*100}%"></div>
+        </div>
+        <div class="bar-l">${w.w}</div>
+      </div>`).join("");
+
+    $rank.innerHTML = STATS.ranks.map((r,i)=>`
+      <div class="rankrow">
+        <span class="rank-n">${String(i+1).padStart(2,"0")}</span>
+        <span class="rank-t">${r.t}</span>
+        <span class="rank-m">${r.up}</span>
+        <span class="rank-m">${r.ro}</span>
+      </div>`).join("");
+  }
+
+  function renderColumns(){
+    $cols.innerHTML = COLUMNS.map(c=>`
+      <div class="colcard">
+        <div class="colcover"><span class="colcover-t">${c.t}</span></div>
+        <div class="colbody">
+          <div class="colstat">
+            <div><div class="colstat-k">已更篇数</div><div class="colstat-v">${c.ep}</div></div>
+            <div><div class="colstat-k">阅读</div><div class="colstat-v">${c.read}</div></div>
+            <div><div class="colstat-k">订阅收入</div><div class="colstat-v">${c.sub}</div></div>
+          </div>
+          <div class="colstat" style="margin-bottom:10px">
+            <div><div class="colstat-k">完读率</div><div class="colstat-v">${c.done}</div></div>
+            <div><div class="colstat-k">付费转化</div><div class="colstat-v">${c.pay}</div></div>
+          </div>
+          <div class="colbar"><i style="width:${parseInt(c.done)}%"></i></div>
+          <button class="btn btn-sm btn-ghost btn-block" data-col="${c.t}">管理此专栏</button>
+        </div>
+      </div>`).join("");
+
+    $cols.querySelectorAll("[data-col]").forEach(b=>{
+      b.addEventListener("click",()=>toast(`已打开「${b.dataset.col}」的专栏设置`));
+    });
+  }
+
+  /* ---------------- 视图切换 ---------------- */
+  function setView(name){
+    document.querySelectorAll(".navtab").forEach(t=>{
+      t.setAttribute("aria-selected", String(t.dataset.view === name));
+    });
+    document.querySelectorAll(".view").forEach(v=>{
+      const on = v.dataset.view === name;
+      v.dataset.active = String(on);
+      v.hidden = !on;
+    });
+    window.scrollTo({top:0, behavior: reduce ? "auto" : "smooth"});
+  }
+  document.querySelectorAll(".navtab").forEach(t=>{
+    t.addEventListener("click", ()=>setView(t.dataset.view));
+  });
+
+  renderLibrary(); renderStats(); renderColumns();
+
+  /* ---------------- render ---------------- */
+  const el = {
+    app:document.querySelector(".app"),
+    list:$("#draft-list"), body:$("#sheet-body"), foot:$("#sheet-foot"),
+    tags:$("#sheet-tags"), meta:$("#stage-meta"), title:$("#stage-title"),
+    progress:$("#progress"), stage:$("#prog-stage"),
+    fill:$("#prog-fill"), pct:$("#prog-pct"),
+    checks:$("#checks"), toast:$("#toast"), toastT:$("#toast-t"),
+    publish:$("#btn-publish"),
+    /* 回答 */
+    qcQ:$("#qc-q"), qcD:$("#qc-d"), qcM:$("#qc-m"),
+    scoreN:$("#score-n"), scoreBar:$("#score-bar"), alert:$("#alert"),
+    up:$("#m-up"), cmt:$("#m-cmt"), read:$("#m-read"), dup:$("#m-dup"),
+    /* 文章 */
+    acK:$("#ac-kicker"), acT:$("#ac-title"), acS:$("#ac-sum"), acA:$("#ac-author"), acToc:$("#ac-toc"),
+    scoreNa:$("#score-n-a"), scoreBara:$("#score-bar-a"), alertA:$("#alert-a"),
+    view:$("#a-view"), finish:$("#a-finish"), fans:$("#a-fans"), readA:$("#a-read")
+  };
+
+  let mode = "answer";
+  let current = ANSWERS[0];
+  let busy = false;
+  let toastTimer;
+
+  const pool = ()=> mode === "answer" ? ANSWERS : ARTICLES;
+
+  function tagsHtml(list){
+    return list.map((t,i)=>`<span class="tag${i===0?" tag-solid":""}">${t}</span>`).join("");
+  }
+
+  /* 回答：问题卡 + 我的回答分隔
+     问题卡以输入框里的题干为准 —— 首页一句话 / 选题库「直接开写」带过来的问题要能落在这里 */
+  function renderAnswerHead(d){
+    const typed = ($("#f-question").value || "").trim();
+    const carried = !!typed && typed !== d.question;
+    el.qcQ.textContent = typed || d.question;
+    el.qcD.textContent = carried ? "带入的题干。补上背景描述后，这段会显示在回答顶部。" : d.qdesc;
+    el.qcM.innerHTML = carried
+      ? `<span>带入</span><span>待补充背景</span>`
+      : d.qmeta.map(m=>`<span>${m}</span>`).join("");
+    el.title.textContent = "回答稿纸";
+    el.publish.textContent = "发布回答";
+  }
+
+  /* 文章：封面 + 摘要 + 署名 + 目录 */
+  function renderArticleHead(d){
+    el.acK.textContent = "专栏 · " + d.field;
+    el.acT.textContent = d.title;
+    el.acS.textContent = d.abstract;
+    el.acA.innerHTML = d.author.map((a,i)=> i ? `<i>·</i><span>${a}</span>` : `<b>${a}</b>`).join("");
+    el.acToc.innerHTML = d.toc.map(t=>`<li>${t}</li>`).join("");
+    el.title.textContent = "文章稿纸";
+    el.publish.textContent = "发布文章";
+  }
+
+  /* 批注落在段末，而不是插在句子中间 —— 否则展开时会把紧随的标点挤到行首 */
+  function bindNotes(root){
+    const notes = [];
+    root.querySelectorAll(".mark").forEach(m=>{
+      const note = document.createElement("span");
+      note.className = "note";
+      note.innerHTML = `<b>朱批 · </b>${m.dataset.note}`;
+      const nid = "note-" + Math.random().toString(36).slice(2,8);
+      note.id = nid;
+      note.dataset.open = "false";
+      m.setAttribute("aria-expanded","false");
+      m.setAttribute("aria-controls", nid);
+      notes.push(note);
+      const toggle = ()=>{
+        const open = note.dataset.open === "true";
+        note.dataset.open = open ? "false" : "true";
+        m.setAttribute("aria-expanded", String(!open));
+      };
+      m.addEventListener("click", e=>{ e.stopPropagation(); toggle(); });
+    });
+    notes.forEach(n=>root.appendChild(n));   /* 按出现顺序追加到该段落末尾 */
+  }
+
+  function renderSkeleton(){
+    el.body.innerHTML = Array.from({length:5},(_,i)=>
+      `<div class="sk sk-line" style="width:${[92,78,86,64,80][i]}%"></div>`
+    ).join('<div style="height:14px"></div>');
+    el.foot.innerHTML = "";
+  }
+
+  function renderMeta(d){
+    el.tags.innerHTML = tagsHtml(d.tags);
+    el.meta.textContent = `${d.code} · ${d.mode==="answer" ? d.angle : d.shape} · ${d.field}`;
+    if (d.mode === "answer"){
+      renderAnswerHead(d);
+      el.alert.innerHTML = `<i class="dot"></i><span>${d.alert}</span>`;
+      el.read.textContent = d.read;
+      el.up.textContent = d.up;
+      el.cmt.textContent = d.cmt;
+      el.dup.textContent = d.comp;
+      el.dup.className = "metric-v " + (d.comp.indexOf("高") > -1 ? "amber" : "");
+    } else {
+      renderArticleHead(d);
+      el.alertA.innerHTML = `<i class="dot"></i><span>${d.alert}</span>`;
+      el.readA.textContent = d.read;
+      el.view.textContent = d.view;
+      el.finish.textContent = d.finish;
+      el.fans.textContent = d.fans;
+    }
+  }
+
+  function renderChecks(d){
+    el.checks.innerHTML = d.checks.map(c=>`
+      <button class="check" data-on="${!!c[0]}" aria-pressed="${!!c[0]}">
+        <span class="check-box"></span>
+        <span class="check-t">${c[1]}</span>
+      </button>`).join("");
+    el.checks.querySelectorAll(".check").forEach(b=>{
+      b.addEventListener("click",()=>{
+        const next = String(b.dataset.on !== "true");
+        b.dataset.on = next;
+        b.setAttribute("aria-pressed", next);
+      });
+    });
+  }
+
+  function renderDraftList(){
+    const items = pool();
+    if (mode === "answer" && current && current.question) $("#f-question").value = current.question;
+    $("#drafts-title").textContent = mode === "answer" ? "回答草稿" : "文章草稿";
+    el.list.innerHTML = items.map(d=>`
+      <button class="draft-item" data-id="${d.id}" aria-current="${d.id===current.id}">
+        <div class="draft-item-t">${d.title}</div>
+        <div class="draft-item-m"><span>${d.code}</span><span>${d.score} 分</span></div>
+      </button>`).join("");
+    el.list.querySelectorAll(".draft-item").forEach(b=>{
+      b.addEventListener("click",()=>{
+        const d = items.find(x=>x.id===b.dataset.id);
+        if (d && d!==current){ current=d; if (d.question) $("#f-question").value = d.question; run(); }
+      });
+    });
+  }
+
+  function countUp(node, to, bar){
+    if (reduce){ node.textContent = to; bar.style.width = to+"%"; return; }
+    const t0 = performance.now(), dur = 620;
+    (function tick(t){
+      const k = Math.min(1,(t-t0)/dur);
+      node.textContent = Math.round(to * (1-Math.pow(1-k,3)));
+      if (k<1) requestAnimationFrame(tick); else bar.style.width = to+"%";
+    })(t0);
+  }
+
+  /* 生成流程：骨架 → 逐段落稿 → 体检
+     用 token 作废旧任务，而不是用 busy 硬拦 —— 否则切换形态 / URL 直达会被吞掉 */
+  let runToken = 0;
+
+  function run(){
+    const token = ++runToken;
+    const alive = ()=> token === runToken;
+    busy = true;
+    const d = current;
+    const btn = mode === "answer" ? $("#btn-gen") : $("#btn-gen-a");
+    const scoreN = mode === "answer" ? el.scoreN : el.scoreNa;
+    const scoreBar = mode === "answer" ? el.scoreBar : el.scoreBara;
+    btn.dataset.busy = "true";
+    renderMeta(d);
+    renderChecks(d);
+    renderSkeleton();
+    scoreN.textContent = "0";
+    scoreBar.style.width = "0%";
+    el.foot.innerHTML = "";
+    el.progress.hidden = false;
+
+    const notes = [];
+    const n = d.blocks.length;
+    let i = 0;
+
+    const step = () => {
+      if (!alive()) return;
+      if (i >= n){
+        const done = ()=>{
+          if (!alive()) return;
+          el.stage.textContent = (mode === "answer" ? "回答完整度" : "文章完整度") + "已出";
+          el.fill.style.width = "100%";
+          el.pct.textContent = "100%";
+          countUp(scoreN, d.score, scoreBar);
+          el.foot.innerHTML = d.foot.map(f=>`<span>${f}</span>`).join("");
+          setTimeout(()=>{ if (alive()) el.progress.hidden = true; }, reduce ? 0 : 700);
+          btn.dataset.busy = "false";
+          busy = false;
+        };
+        notes.forEach(nd=>bindNotes(nd));
+        done();
+        return;
+      }
+      const s = i / n;
+      el.stage.textContent = d.stages[Math.min(i, d.stages.length-1)];
+      el.fill.style.width = Math.round(s*100)+"%";
+      el.pct.textContent = Math.round(s*100)+"%";
+
+      const wait = reduce ? 0 : (i===0 ? 620 : 380 + Math.random()*260);
+      setTimeout(()=>{
+        if (!alive()) return;
+        if (i===0) el.body.innerHTML = "";   /* 落第一段前清掉骨架屏 */
+        const block = d.blocks[i];
+        const holder = document.createElement("div");
+        holder.className = "reveal";
+        holder.innerHTML = block.h;
+        el.body.appendChild(holder);
+        notes.push(holder);
+        requestAnimationFrame(()=>holder.classList.add("in"));
+        i++;
+        step();
+      }, wait);
+    };
+    step();
+  }
+
+  /* ---------------- misc ---------------- */
+  function toast(msg){
+    el.toastT.textContent = msg;
+    el.toast.dataset.show = "true";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>{ el.toast.dataset.show="false"; }, 2200);
+  }
+
+  /* ---------------- wiring ---------------- */
+  function setMode(next){
+    if (next === mode) return;
+    mode = next;
+    el.app.dataset.mode = mode;
+    document.querySelectorAll(".seg button").forEach(b=>{
+      b.setAttribute("aria-selected", String(b.dataset.mode === mode));
+    });
+    document.getElementById("panel-stage")
+      .setAttribute("aria-labelledby", mode === "answer" ? "tab-answer" : "tab-article");
+    current = pool()[0];
+    renderDraftList();
+    run();
+  }
+  document.querySelectorAll(".seg button").forEach(b=>{
+    b.addEventListener("click", ()=>setMode(b.dataset.mode));
+  });
+
+  $("#btn-gen").addEventListener("click", run);
+  $("#btn-gen-a").addEventListener("click", run);
+  $("#btn-regen").addEventListener("click", ()=>{ run(); toast("已换角度重写"); });
+  $("#btn-copy").addEventListener("click", async ()=>{
+    const head = mode === "answer" ? el.qcQ.textContent : el.acT.textContent;
+    try{
+      await navigator.clipboard.writeText(head + "\n\n" + el.body.innerText);
+      toast("全文已复制到剪贴板");
+    }catch(_){ toast("当前环境不允许复制，请手动选择文本"); }
+  });
+  $("#btn-publish").addEventListener("click", ()=>
+    toast(mode === "answer" ? "回答已提交，正在等待审核" : "文章已提交，正在等待审核"));
+
+  $("#btn-draft").addEventListener("click", ()=>toast("草稿已保存"));
+  $("#btn-draft-a").addEventListener("click", ()=>toast("草稿已保存"));
+  $("#btn-follow").addEventListener("click", ()=>toast("已关注该问题，新回答会提醒你"));
+  $("#btn-column").addEventListener("click", ()=>toast("已加入专栏草稿列表"));
+  $("#btn-schedule").addEventListener("click", ()=>toast("已加入定时发布队列"));
+  $("#btn-schedule-a").addEventListener("click", ()=>toast("已加入定时发布队列"));
+  $("#btn-refresh").addEventListener("click", ()=>toast("热度已刷新，共 8 个可认领问题"));
+  $("#btn-newcol").addEventListener("click", ()=>toast("新建专栏草稿已创建"));
+  $("#btn-colreport").addEventListener("click", ()=>toast("收益报告已导出为 CSV"));
+
+  document.querySelectorAll("#lib-filter button").forEach(b=>{
+    b.addEventListener("click",()=>{
+      b.parentElement.querySelectorAll("button").forEach(o=>o.setAttribute("aria-pressed","false"));
+      b.setAttribute("aria-pressed","true");
+      libFilter = b.textContent.trim();
+      renderLibrary();
+      const n = LIBRARY.filter(r => libFilter === "全部" || r.tags.includes(libFilter)).length;
+      toast(n ? `已筛选「${libFilter}」：${n} 个问题` : `「${libFilter}」下暂无问题`);
+    });
+  });
+
+  document.addEventListener("keydown", e=>{
+    if ((e.metaKey||e.ctrlKey) && e.key === "Enter"){ e.preventDefault(); run(); }
+  });
+
+  function chips(container){
+    const el2 = document.getElementById(container);
+    if (!el2) return;
+    el2.querySelectorAll(".chip").forEach(c=>{
+      c.addEventListener("click",()=>{
+        c.parentElement.querySelectorAll(".chip").forEach(o=>o.setAttribute("aria-pressed","false"));
+        c.setAttribute("aria-pressed","true");
+      });
+    });
+  }
+  ["c-angle","c-tone","c-cover","c-shape"].forEach(chips);
+
+  [["f-len","out-len"],["a-len","out-alen"]].forEach(([i,o])=>{
+    const s = document.getElementById(i), out = document.getElementById(o);
+    s.addEventListener("input",()=>{ out.textContent = s.value+" 字"; });
+  });
+
+  el.app.dataset.mode = mode;
+  renderDraftList();
+  run();
+
+  /* 支持 ?mode=article 直达形态、?view=library 直达页面，便于分享链接 */
+  try{
+    const qs = new URLSearchParams(location.search);
+    const q = qs.get("mode");
+    if (q === "article" || q === "answer"){
+      document.querySelector('.seg button[data-mode="'+q+'"]').click();
+    }
+    const v = qs.get("view");
+    if (v) setView(v);
+
+    /* 创作中心首页带入的一句话主题：作为题干落进两种形态的选题台 */
+    const t = (qs.get("topic") || "").trim();
+    if (t){
+      $("#f-question").value = t;
+      $("#a-topic").value = t;
+      if (mode === "answer") renderMeta(current);
+      toast("首页主题已带入选题台，按「生成回答」开写");
+    }
+  }catch(_){}
+})();
+</script>
+</body>
+</html>

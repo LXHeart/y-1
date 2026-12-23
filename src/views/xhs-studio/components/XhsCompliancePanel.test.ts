@@ -153,6 +153,61 @@ describe("check 模式（proof 步）：ArticleCheckStage 透传", () => {
   })
 })
 
+describe('【C5】状态 pill（safetyReport 真实派生，判据顺序与 C2 gstrip 统一）', () => {
+  const CLEAN_REPORT: SafetyReport = { findings: [], lexiconVersion: 'lex-v1', deepCheck: false }
+
+  function pillOf(wrapper: ReturnType<typeof mountPanel>) {
+    return wrapper.get('[data-test="xhs-compliance-pill"]')
+  }
+
+  test('check 模式：报告 null → 中性「待检测」（无报告永不显示为无风险）', () => {
+    const { context } = mockContext({ content: BODY, safetyReport: null })
+    const pill = pillOf(mountPanel({ mode: 'check' }, context))
+    expect(pill.classes()).toContain('badge-neutral')
+    expect(pill.text()).toBe('待检测')
+  })
+
+  test('check 模式：safetyChecking → 中性「检测中…」（报告存在后的复查瞬态）', () => {
+    const { context } = mockContext({ content: BODY, safetyReport: REPORT, safetyChecking: true })
+    const pill = pillOf(mountPanel({ mode: 'check' }, context))
+    expect(pill.classes()).toContain('badge-neutral')
+    expect(pill.text()).toBe('检测中…')
+  })
+
+  test('check 模式：报告无 findings → success「✓ 无风险发现」（报告真实结论）', () => {
+    const { context } = mockContext({ content: BODY, safetyReport: CLEAN_REPORT })
+    const pill = pillOf(mountPanel({ mode: 'check' }, context))
+    expect(pill.classes()).toContain('badge-success')
+    expect(pill.text()).toBe('✓ 无风险发现')
+  })
+
+  test('check 模式：有 findings → warning 真实计数（无演示数字）', () => {
+    const { context } = mockContext({ content: BODY, safetyReport: REPORT })
+    const pill = pillOf(mountPanel({ mode: 'check' }, context))
+    expect(pill.classes()).toContain('badge-warning')
+    expect(pill.text()).toBe('1 项提醒')
+    expect(pill.text()).not.toContain('12,400')
+  })
+
+  test('inline 模式：null 时整块不渲染（F-D 保持，无 pill 可见）；报告两态 pill', () => {
+    // null → 整块不渲染（既有 F-D 行为，pill 随之不出现）。
+    const { context: nullCtx } = mockContext({ content: BODY, safetyReport: null })
+    const hidden = mountPanel({ mode: 'inline' }, nullCtx)
+    expect(hidden.find('section').exists()).toBe(false)
+
+    // 报告存在且无发现 → success。
+    const { context: cleanCtx } = mockContext({ content: BODY, safetyReport: CLEAN_REPORT })
+    const clean = pillOf(mountPanel({ mode: 'inline' }, cleanCtx))
+    expect(clean.classes()).toContain('badge-success')
+
+    // 报告存在且有发现 → warning 计数。
+    const { context } = mockContext({ content: BODY, safetyReport: REPORT })
+    const warn = pillOf(mountPanel({ mode: 'inline' }, context))
+    expect(warn.classes()).toContain('badge-warning')
+    expect(warn.text()).toBe('1 项提醒')
+  })
+})
+
 describe('【F-D】inline 模式（generate 步）：挂载条件=safetyReport 存在且正文非空', () => {
   test('标题期报告 + 空正文 → 整个区块不渲染（避免错配报告与静默无效复查）', () => {
     const { context } = mockContext({ content: '', safetyReport: REPORT })

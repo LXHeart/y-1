@@ -82,6 +82,7 @@
         type="button"
         class="gl-btn-primary xhs-config-generate"
         :disabled="generating || !canGenerate"
+        :aria-busy="generating"
         @click="onGenerate"
       >{{ generating ? '生成中…' : generateLabel }}</button>
 
@@ -109,6 +110,9 @@
  *   request-login 由壳层拉起登录；余额经 useCredits 真实展示（null=未加载，不伪造 0）；
  * - 平台规范常读卡=真实契约句（formatRuleSummary）+ emojiHint 静态提示
  *   （正文长度/表情密度滑杆 defer：无生成参数通路，不渲染假控件）。
+ *
+ * C3 视觉精修（2026-10-12）：分组节奏/生成按钮禁用中性面/aria-busy，仅样式层——
+ * 四组 radiogroup aria-label、chips 单选与人群可清空语义（再点取消）零变化。
  */
 import { computed } from 'vue'
 import { useAuth } from '../../../composables/useAuth'
@@ -196,6 +200,12 @@ function onGenerate(): void {
   line-height: var(--leading-body-sm);
 }
 
+/* C3 分组节奏：组间距在卡内 gap 之上叠一档（12+4=16px，对齐原型 .grp+.grp 15px 的松紧），
+   h2/note/按钮等非分组项仍走卡内 gap，卡头与卡体保持分区感。 */
+.xhs-config-card .gl-form-field + .gl-form-field {
+  margin-top: var(--space-xxs);
+}
+
 .xhs-config-error {
   display: flex;
   flex-wrap: wrap;
@@ -215,8 +225,18 @@ function onGenerate(): void {
   cursor: pointer;
 }
 
+/* C3 生成主按钮：与分组区稍作分离（原型生成按钮独立分组，上距略大于组间）；
+   禁用态中性表面对齐 DESIGN.md 按钮状态规范（中性表面与文字、不半透明置灰）。 */
 .xhs-config-generate {
   min-height: var(--control-height);
+  margin-top: var(--space-xxs);
+}
+
+.xhs-config-generate:disabled {
+  background: var(--surface-muted);
+  color: var(--color-text-muted);
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .xhs-config-credits {

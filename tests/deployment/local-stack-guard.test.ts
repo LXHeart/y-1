@@ -2,7 +2,13 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// 本文件 38 例均 spawn 真实 node CLI（冷启动 + git 盘点 + 多次 fake-docker 调用），
+// 空机最大 ~3.5s、贴近 vitest 默认 testTimeout 5s——全量门禁并行负载下会超时击杀
+// （2026-10-12 vitest-full 第 2 轮实录）。抬到与 run() 的 spawnSync 120s 上限同量级，
+// 断言零改动。
+vi.setConfig({ testTimeout: 120_000 })
 
 const root = resolve(import.meta.dirname, '../..')
 const cli = resolve(root, 'scripts/local-stack.mjs')
@@ -26,7 +32,9 @@ const calls = (): string[][] => existsSync(`${statePath}.log`) ? readFileSync(`$
 const mutations = () => calls().filter((a) => ['stop', 'rm'].includes(a[0]!) || a.some((v) => ['up', 'build', 'start', 'restart', 'run'].includes(v)))
 const compose = (args: string[], project = 'guard-test') => ['compose', '-p', project, '-f', resolve(root, 'docker-compose.yml'), '--', ...args]
 function run(args: string[], extra = {}) {
-  return spawnSync(process.execPath, [cli, ...args], { cwd: root, env: { ...env, ...extra }, encoding: 'utf8', timeout: 20000 })
+  // 20s→120s（2026-10-12）：vitest-full 全量并行时 spawnSync 的 CLI 冷启动+守卫盘点
+  // 在共享开发机上可超 20s 被 timeout 击杀（status=null 假失败）；断言本身不变。
+  return spawnSync(process.execPath, [cli, ...args], { cwd: root, env: { ...env, ...extra }, encoding: 'utf8', timeout: 120000 })
 }
 function session(command: string[], flags: string[] = []) {
   return ['run', '--project', 'guard-test', ...flags, '--', ...command]

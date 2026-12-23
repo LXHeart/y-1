@@ -26,6 +26,9 @@
  * 知乎创作台四步条（对位 xhs-studio StepsBar）：current 高亮、超 reached 步 disabled、
  * 浅于 current 的步可点回看（emit select → steps.go）。首步文案按形态分叉：
  * 回答=「问题」、文章=「选题」（与左栏选题台口径一致）。
+ *
+ * 嵌槽场景（C2 预备，C6 接线入顶栏 #steps 槽）：容器底改半透明 color-mix，
+ * 避免实色药丸压在顶栏毛玻璃上双重结壳；选中态维持 --gradient-accent 不变。
  */
 import type { ZhihuStudioStep } from '../types'
 
@@ -61,8 +64,8 @@ function onSelect(step: ZhihuStudioStep): void {
   gap: var(--space-xxs);
   padding: var(--space-xxs);
   border-radius: var(--radius-pill);
-  background: var(--surface-page);
-  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--surface-page) 84%, transparent);
+  border: var(--border-width) solid var(--color-border);
 }
 
 .zhihu-step-dot {
@@ -72,7 +75,7 @@ function onSelect(step: ZhihuStudioStep): void {
   min-height: 38px;
   padding: 0 var(--space-md);
   border-radius: var(--radius-pill);
-  border: 1px solid transparent;
+  border: var(--border-width) solid transparent;
   color: var(--color-text-muted);
   cursor: pointer;
   transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
@@ -91,7 +94,7 @@ function onSelect(step: ZhihuStudioStep): void {
 
 .zhihu-step-active {
   background: var(--gradient-accent);
-  border: 1px solid transparent;
+  border: var(--border-width) solid transparent;
   color: var(--color-on-accent);
 }
 
@@ -100,12 +103,12 @@ function onSelect(step: ZhihuStudioStep): void {
 }
 
 .zhihu-step-num {
-  width: 20px;
-  height: 20px;
+  width: var(--icon-size);
+  height: var(--icon-size);
   display: grid;
   place-items: center;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--color-border);
+  border: var(--border-width) solid var(--color-border);
   background: var(--surface-card);
   font-size: var(--type-caption);
   font-weight: var(--weight-heading);

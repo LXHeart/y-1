@@ -23,7 +23,7 @@
         class="gl-btn-secondary"
         data-test="zhihu-publish-copy"
         :disabled="copying"
-        @click="onCopy"
+        @click="copy(copyText)"
       >{{ copying ? '复制中…' : copyLabel }}</button>
       <p class="zhihu-publish-copy-hint">复制后可粘贴到知乎的回答/文章编辑器继续编辑。</p>
     </div>
@@ -38,11 +38,13 @@
  * - 复制文本按形态分叉：回答=问题+正文；文章=标题+正文+话题（交付字段同源）；
  * - DeliveryPanel 原样复用（modelValue/platform/disabled/mediaExpected/draftId/
  *   draftVersion/before-export/export-title）；
- * - 复制走双路径剪贴板（clipboard API → execCommand 兜底），失败如实报错；
+ * - 复制文本派生（copyText 形态分叉）留在本组件，双路径写入走 useZhihuClipboard
+ *   （C3 与舞台工具栏同源，clipboard API → execCommand 兜底，失败如实报错）；
  * - 发布账号/定时发布/加入专栏 defer：无数据通路，不渲染假控件。
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useZhihuStudioContext } from '../composables/useZhihuStudioContext'
+import { useZhihuClipboard } from '../composables/useZhihuClipboard'
 import DeliveryPanel from '../../ai-center/components/DeliveryPanel.vue'
 
 const { engine, autosave, beforeExport, notify } = useZhihuStudioContext()
@@ -72,38 +74,8 @@ const copyText = computed(() => {
   ].filter(Boolean).join('\n\n')
 })
 
-const copying = ref(false)
-
-/** 双路径剪贴板（ArticleCreationView.copyContent 同款）；兜底失败如实抛错。 */
-async function copyWithFallback(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return
-  } catch {
-    // 剪贴板 API 不可用/被拒 → execCommand 兜底。
-  }
-  const textarea = document.createElement('textarea')
-  textarea.value = text
-  textarea.style.cssText = 'position:fixed;opacity:0'
-  document.body.appendChild(textarea)
-  textarea.select()
-  const copied = document.execCommand('copy')
-  document.body.removeChild(textarea)
-  if (!copied) throw new Error('copy failed')
-}
-
-async function onCopy(): Promise<void> {
-  if (copying.value) return
-  copying.value = true
-  try {
-    await copyWithFallback(copyText.value)
-    notify('已复制内容')
-  } catch {
-    notify('复制失败，请手动选择文本复制')
-  } finally {
-    copying.value = false
-  }
-}
+/** 双路径剪贴板同源（C3 useZhihuClipboard，与舞台工具栏共用）；文本派生在上方 copyText。 */
+const { copying, copy } = useZhihuClipboard(notify)
 </script>
 
 <style scoped>

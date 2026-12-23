@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -78,10 +78,11 @@ describe('hypit studio 入口装配（TC107-23-03 nginx 面）', () => {
     }
     expect(server80).toContain('add_header X-Frame-Options "DENY" always')
     expect(server81).toContain('add_header X-Frame-Options "DENY" always')
-    // DH 片段仍存在且不含 studio 放宽（互不覆盖 overlay）。
-    const dh = read('deploy/digital-human/nginx.locations.conf')
-    expect(dh).not.toContain('hypit_frame_options')
-    expect(dh).not.toContain('SAMEORIGIN')
+    // DH 片段已随数字人退役删除（deploy/digital-human 整目录，2026-10-11）：此处守护
+    // 退役不产生悬空装配——nginx 不得再 include 已删除的 dh-locations.conf（缺失 include
+    // 会拖垮三入口启动），studio 放宽也不得借退役残留泄漏到 80/81。
+    expect(existsSync(resolve(REPOSITORY_ROOT, 'deploy/digital-human/nginx.locations.conf')), 'DH 片段应已退役').toBe(false)
+    expect(nginx).not.toContain('dh-locations.conf')
   })
 })
 

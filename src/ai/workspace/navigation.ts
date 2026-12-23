@@ -2,12 +2,12 @@ import type { RouteLocationRaw } from 'vue-router'
 import type { AiCenterSection } from '../../views/ai-center/components/AiCenterNavigation.vue'
 
 export const WORKSPACE_LINKS = [
-  { name: 'create', label: '创作首页' },
-  { name: 'projects', label: '我的项目' },
-  { name: 'assets', label: '素材库' },
-  { name: 'assistant', label: '创作助手' },
-  { name: 'tools', label: '工具箱' },
-  { name: 'settings', label: '设置与用量' },
+  { name: 'create', label: '创作' },
+  { name: 'projects', label: '项目' },
+  { name: 'assets', label: '素材' },
+  { name: 'assistant', label: '助手' },
+  { name: 'tools', label: '工具' },
+  { name: 'settings', label: '设置' },
 ] as const
 
 export const SECTION_DESTINATIONS: Record<AiCenterSection, RouteLocationRaw> = {

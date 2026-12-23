@@ -421,8 +421,10 @@ components:
 | `--border-width` / `--workflow-track-height` | 1 / 4px | 分隔线 / 阶段线 |
 | `--xhs-rail-left` | 288px | 小红书创作台左栏（创作配置）宽；≤1339px 三栏回落单栏 |
 | `--xhs-rail-right` | 300px | 小红书创作台右栏（手机预览）宽 |
+| `--xhs-phone-hero-max` | 420px | 小红书创作台 hero 手机预览最大宽；调整尺寸只改此 token，组件内不写 max-width 字面值 |
 | `--zhihu-rail-left` | 300px | 知乎创作台左栏（选题台）宽；≤1339px 三栏回落单栏 |
 | `--zhihu-rail-right` | 336px | 知乎创作台右栏（页面预览）宽 |
+| `--zhihu-sheet-max` | 748px | 知乎创作台稿纸最大宽；调整尺寸只改此 token，组件内不写 max-width 字面值 |
 
 CSS 媒体查询使用固定断点：移动 `<768px`、平板 `768–1023px`、桌面 `≥1024px`、宽屏 `≥1440px`。这些是布局常量，不用不存在的 CSS 自定义变量驱动媒体查询。
 
@@ -442,11 +444,13 @@ AI 创作：   应用导航 → 来源与项目 → 素材/参数 | 编辑/结�
 
 ## Elevation & Depth
 
-工作区以实色表面、间距和分隔线区分层级。同一业务对象最多一层有框容器，容器内部用列表或分区。默认卡片无阴影，悬浮层才使用阴影。
+工作区以实色表面、间距和分隔线区分层级。同一业务对象最多一层有框容器，容器内部用列表或分区。默认卡片无阴影，悬浮层才使用阴影；AI 创作首页（2026-10-12 现代卡片版）起，平台目录/行/热点卡使用一级浅浮起阴影 `--shadow-raise`，交互悬浮升到 `--shadow-raise-hover`，不叠加 `--shadow-elevated` 以上的浮层。
 
 | 目标 token | 亮色 | 暗色 |
 |---|---|---|
 | `--shadow-card` | `none` | `none` |
+| `--shadow-raise` | `0 1px 2px rgba(13, 37, 61, 0.07)` | `0 1px 2px rgba(0, 0, 0, 0.45)` |
+| `--shadow-raise-hover` | `0 2px 6px rgba(13, 37, 61, 0.07), 0 8px 20px rgba(13, 37, 61, 0.08)` | `0 2px 6px rgba(0, 0, 0, 0.45), 0 8px 20px rgba(0, 0, 0, 0.4)` |
 | `--shadow-elevated` | `0 8px 24px rgba(13, 37, 61, 0.12)` | `0 16px 48px rgba(0, 0, 0, 0.36)` |
 | `--focus-color` | `{colors.link}` | `{colors.link-dark}` |
 

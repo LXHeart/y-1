@@ -1,7 +1,7 @@
 <template>
-  <aside class="zhihu-preview" aria-label="知乎页面预览">
+  <aside class="zhihu-paper-preview" :class="sizeClass" :aria-label="isHero ? '知乎页面大预览' : '知乎页面预览'">
     <div class="zhihu-preview-head">
-      <h2>页面预览</h2>
+      <h2>{{ isHero ? '页面大预览' : '页面预览' }}</h2>
       <p class="zhihu-preview-hint">按知乎页面版式渲染当前草稿。</p>
     </div>
 
@@ -46,11 +46,29 @@
  * - 纸面走 --zhihu-paper-* 固定浅色 token（媒体画布不随主题，与 --xhs-phone-* 同策略）。
  * - 规范体检=useArticleFormatRule 的 formatIssues 实时结果（字数/标题/必须词）；
  *   预估赞同数/读完率/涨粉等无预测模型，不渲染（defer）。
+ * C5（2026-10-12）：① size 变体 prop（rail 默认/hero=proof 步大预览，对齐 XhsPhonePreview
+ * 先例）——仅样式层派生：hero 正文全文不截断、max-height 放开、字号沿 type scale 升一级。
+ * ② 本件纯展示零动作：不渲染任何卡脚动作组、不新增 copy/save emit——卡脚归视图层右栏
+ * aside（.zhihu-preview-actions，C6 接线；xhs 先例卡脚在视图层），proof 步 hero 变体无卡脚。
+ * ③ 根类 .zhihu-preview→.zhihu-paper-preview（消除与视图外层 aside 同类双嵌套；
+ * sticky 布局职责留视图层 .zhihu-preview，C6 同步），子类维持原名。
  */
 import { computed } from 'vue'
 import { useZhihuStudioContext } from '../composables/useZhihuStudioContext'
 
+const props = defineProps<{
+  /**
+   * C5 预览变体：'rail'=右栏窄栏（默认，零影响）；'hero'=proof 步大预览——
+   * 正文全文渲染（rail 600 字截断）+max-height 放开，字号沿 type scale 升一级。
+   */
+  size?: 'rail' | 'hero'
+}>()
+
 const ctx = useZhihuStudioContext()
+
+/** size 缺省回落 'rail'（对齐 XhsPhonePreview 先例：可选 prop 未传为 undefined，显式归一保类名稳定）。 */
+const isHero = computed(() => props.size === 'hero')
+const sizeClass = computed(() => `zhihu-paper-${props.size ?? 'rail'}`)
 
 const answerMode = computed(() => ctx.engine.contentMode.value === 'answer')
 const question = computed(() => ctx.engine.question.value.trim())
@@ -61,9 +79,10 @@ const formatIssues = computed(() => ctx.format.formatIssues.value)
 
 const empty = computed(() => content.value.trim() === '')
 
-/** 预览正文截断（预览画布有限；完整正文在稿纸编辑器）。 */
+/** 预览正文截断：rail 600 字（预览画布有限）；hero 全文（proof 步完整校对阅读，与稿纸编辑器同源）。 */
 const bodyPreview = computed(() => {
   const text = content.value.trim()
+  if (isHero.value) return text
   return text.length > 600 ? `${text.slice(0, 600)}…` : text
 })
 
@@ -77,7 +96,8 @@ const checkCount = computed(() => formatIssues.value.length)
 </script>
 
 <style scoped>
-.zhihu-preview {
+/* 根类（③改名）：仅布局栅格；sticky/让位职责在视图层 .zhihu-preview（C6 同步）。 */
+.zhihu-paper-preview {
   display: grid;
   gap: var(--space-sm);
 }
@@ -212,5 +232,25 @@ const checkCount = computed(() => formatIssues.value.length)
   color: var(--color-text-secondary);
   font-size: var(--type-caption);
   line-height: var(--leading-caption);
+}
+
+/* C5 hero 变体（proof 步大预览）：正文全文渲染、max-height 放开、字号沿 type scale
+   各升一级（q/title 与稿纸纸头同档 --type-page-title）；仍全程 --zhihu-paper-*
+   固定浅色 token（亮暗同值）；静态非 sticky，高度策略 C7 截图复核。 */
+.zhihu-paper-hero .zhihu-preview-q,
+.zhihu-paper-hero .zhihu-preview-title {
+  font-size: var(--type-page-title);
+}
+
+.zhihu-paper-hero .zhihu-preview-body {
+  font-size: var(--type-body);
+  max-height: none;
+  overflow-y: visible;
+}
+
+.zhihu-paper-hero .zhihu-preview-topic,
+.zhihu-paper-hero .zhihu-preview-foot,
+.zhihu-paper-hero .zhihu-preview-empty {
+  font-size: var(--type-body-sm);
 }
 </style>

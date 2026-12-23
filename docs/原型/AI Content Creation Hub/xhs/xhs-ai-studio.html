@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书 AI 创作工作台 · 产品设计稿</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafafa;
+  --card:#ffffff;
+  --line:rgba(9,9,11,.09);
+  --line-soft:#f1f1f2;
+  --text:#18181b;
+  --muted:#71717a;
+  --faint:#a1a1aa;
+  --accent:#ff2e4d;
+  --accent-soft:rgba(255,46,77,.07);
+  --accent-line:rgba(255,46,77,.18);
+  --ok:#0d9f6e;
+  --ok-soft:rgba(13,159,110,.09);
+  --warn:#d97706;
+  --warn-soft:rgba(217,119,6,.10);
+  --sh-1:0 1px 3px rgba(0,0,0,.04);
+  --sh-2:0 6px 24px -6px rgba(0,0,0,.09);
+  --sh-3:0 14px 40px -12px rgba(0,0,0,.14);
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Outfit','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  font-size:14px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+svg{display:block}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,textarea{font-family:inherit;font-size:inherit;color:inherit;background:none;border:none;outline:none}
+input:focus,textarea:focus{outline:none}
+::selection{background:rgba(255,46,77,.16)}
+
+/* ---------- shell ---------- */
+.wrap{max-width:1560px;margin:0 auto;padding:0 24px 56px}
+
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(250,250,250,.86);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1560px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.brand-mk{
+  width:30px;height:30px;border-radius:9px;
+  background:var(--accent);color:#fff;
+  display:grid;place-items:center;
+  box-shadow:0 3px 10px -2px rgba(255,46,77,.5);
+}
+.brand-nm{font-size:14.5px;font-weight:600;letter-spacing:-.01em}
+.brand-sub{font-size:10.5px;color:var(--faint);letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+
+/* steps */
+.steps{display:flex;align-items:center;gap:2px;margin-left:8px;flex:1;overflow-x:auto;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.step{
+  display:flex;align-items:center;gap:7px;
+  padding:6px 12px 6px 8px;border-radius:99px;
+  color:var(--faint);white-space:nowrap;
+  transition:.18s;
+}
+.step:hover{color:var(--muted);background:rgba(9,9,11,.035)}
+.step.on{color:var(--text);background:#fff;box-shadow:var(--sh-1)}
+.step-n{
+  width:19px;height:19px;border-radius:50%;flex-shrink:0;
+  display:grid;place-items:center;
+  font-size:10.5px;font-weight:600;
+  background:rgba(9,9,11,.07);color:var(--faint);
+  transition:.18s;
+}
+.step.on .step-n{background:var(--accent);color:#fff}
+.step.done .step-n{background:var(--ok-soft);color:var(--ok)}
+.step.done .step-n svg{width:11px;height:11px}
+.step-n svg{width:11px;height:11px;display:none}
+.step.done .step-n span{display:none}
+.step.done .step-n svg{display:block}
+.step-lb{font-size:13px;font-weight:500}
+.step-div{width:14px;height:1px;background:var(--line);flex-shrink:0}
+
+.acc{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 4px;border-radius:99px;border:1px solid var(--line);background:#fff;flex-shrink:0}
+.acc-av{width:24px;height:24px;border-radius:50%;background:linear-gradient(140deg,#ffd9c0,#ffb3a0);display:grid;place-items:center;font-size:10.5px;font-weight:600;color:#7c3a20}
+.acc-nm{font-size:12.5px;font-weight:500}
+.acc-st{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2.5px var(--ok-soft)}
+
+/* 返回创作中心首页（同目录上一级的 index.html） */
+.backhome{display:flex;align-items:center;gap:6px;flex-shrink:0;padding:6px 10px;border-radius:8px;font-size:12.5px;color:var(--muted);text-decoration:none;transition:.16s}
+.backhome:hover{color:var(--text);background:rgba(9,9,11,.035)}
+.backhome svg{width:13px;height:13px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- layout ---------- */
+.board{display:grid;grid-template-columns:302px minmax(0,1fr) 336px;gap:18px;margin-top:18px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.side-col{position:sticky;top:66px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-1)}
+.card-hd{display:flex;align-items:center;gap:8px;padding:13px 15px 0}
+.card-hd h3{font-size:13px;font-weight:600;letter-spacing:-.005em}
+.card-hd .hint{margin-left:auto;font-size:11px;color:var(--faint)}
+.card-bd{padding:13px 15px 15px}
+.ic{width:15px;height:15px;stroke:var(--muted);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+/* ---------- left: config ---------- */
+.lbl{display:block;font-size:11.5px;font-weight:500;color:var(--muted);margin-bottom:7px;letter-spacing:.01em}
+.grp+.grp{margin-top:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  padding:5px 10px;border-radius:8px;border:1px solid var(--line);
+  font-size:12.5px;color:var(--muted);background:#fff;
+  transition:.16s;
+}
+.chip:hover{border-color:rgba(9,9,11,.2);color:var(--text);transform:translateY(-.5px)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+
+.sw{display:flex;border:1px solid var(--line);border-radius:9px;padding:2.5px;gap:2px;background:#fff}
+.sw button{flex:1;padding:5px 0;border-radius:6px;font-size:12.5px;color:var(--muted);transition:.16s}
+.sw button:hover{color:var(--text);background:rgba(9,9,11,.03)}
+.sw button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+.sld{width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:99px;background:var(--line-soft);outline:none;cursor:pointer}
+.sld::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);border:2.5px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.22);cursor:pointer;transition:.15s}
+.sld::-webkit-slider-thumb:hover{transform:scale(1.15)}
+.sld-row{display:flex;align-items:center;gap:10px}
+.sld-row .mono{font-size:11.5px;color:var(--accent);font-weight:500;min-width:44px;text-align:right}
+.sld-row .ticks{margin-left:auto;font-size:11px;color:var(--faint)}
+
+.btn{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px;border-radius:10px;font-size:13.5px;font-weight:600;
+  background:var(--accent);color:#fff;
+  box-shadow:0 4px 14px -4px rgba(255,46,77,.5);
+  transition:.18s;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:0 7px 20px -4px rgba(255,46,77,.58)}
+.btn:active{transform:translateY(0)}
+.btn[disabled]{opacity:.6;pointer-events:none}
+.btn.ghost{background:#fff;color:var(--text);border:1px solid var(--line);box-shadow:none;font-weight:500}
+.btn.ghost:hover{background:var(--line-soft);transform:none;box-shadow:none}
+.ic-w{width:15px;height:15px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* trend */
+.trend{display:flex;align-items:flex-end;gap:8px;height:78px;margin-top:2px}
+.tcol{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2.5px;height:100%}
+.tcol i{width:44%;border-radius:3px 3px 1px 1px;transition:.2s}
+.tcol i.a{background:linear-gradient(180deg,#ff5c74,#ff2e4d)}
+.tcol i.b{background:#d4d4d8}
+.tcol:hover i.a{filter:brightness(1.08)}
+.trend-x{display:flex;gap:8px;margin-top:6px}
+.trend-x span{flex:1;text-align:center;font-size:10px;color:var(--faint)}
+.trend-x span.pk{color:var(--accent);font-weight:600}
+
+/* ---------- mid: stage ---------- */
+.stage{min-height:640px}
+.view{display:none;animation:fu .28s cubic-bezier(.2,.7,.3,1)}
+.view.on{display:block}
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:11px 15px;border-bottom:1px solid var(--line);background:linear-gradient(#fff,#fcfcfc);border-radius:var(--r) var(--r) 0 0}
+.tool{
+  display:flex;align-items:center;gap:5.5px;padding:5.5px 10px;border-radius:8px;
+  font-size:12.5px;color:var(--muted);border:1px solid transparent;transition:.16s;
+}
+.tool:hover{background:var(--line-soft);color:var(--text)}
+.tool .ic{width:13.5px;height:13.5px}
+.tool.pri{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft);font-weight:500}
+.tool.pri:hover{background:rgba(255,46,77,.12)}
+.tb-div{width:1px;height:18px;background:var(--line)}
+.tb-sp{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--faint)}
+
+/* gen summary strip */
+.gstrip{display:flex;align-items:center;gap:10px;padding:10px 15px;background:linear-gradient(90deg,var(--accent-soft),rgba(255,46,77,0));border-bottom:1px solid var(--line)}
+.gstrip-ic{width:26px;height:26px;border-radius:8px;background:#fff;display:grid;place-items:center;box-shadow:var(--sh-1);flex-shrink:0}
+.gstrip-tx{font-size:12.5px;color:var(--muted);line-height:1.4}
+.gstrip-tx b{color:var(--text);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:500;background:var(--ok-soft);color:var(--ok)}
+.pill.n{background:rgba(9,9,11,.05);color:var(--muted)}
+
+/* titles */
+.tit-list{display:flex;flex-direction:column;gap:7px}
+.tit{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;
+  text-align:left;width:100%;transition:.18s;
+}
+.tit:hover{border-color:rgba(9,9,11,.2);transform:translateX(2px);box-shadow:var(--sh-1)}
+.tit.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px rgba(255,46,77,.07)}
+.tit-pick{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--line);flex-shrink:0;margin-top:2.5px;display:grid;place-items:center;transition:.18s}
+.tit.on .tit-pick{border-color:var(--accent);background:var(--accent)}
+.tit.on .tit-pick svg{width:9px;height:9px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
+.tit-pick svg{display:none}
+.tit-bx{flex:1;min-width:0}
+.tit-tx{font-size:13.5px;font-weight:500;line-height:1.5;letter-spacing:-.005em}
+.tit.on .tit-tx{font-weight:600}
+.tit-meta{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:11px;color:var(--faint)}
+.tit-sc{display:inline-flex;align-items:center;gap:3px;font-weight:500}
+.tit-sc svg{width:11px;height:11px;stroke:currentColor;stroke-width:2;fill:none}
+
+/* editor */
+.ed{width:100%;min-height:196px;resize:vertical;font-size:13.5px;line-height:1.75;color:var(--text)}
+.ed-meta{display:flex;align-items:center;gap:10px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--faint);flex-wrap:wrap}
+.ed-meta .m-warn{color:var(--warn);font-weight:500}
+.ok-k{color:var(--ok);font-weight:500}
+
+/* tags */
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{
+  display:inline-flex;align-items:center;gap:4px;padding:4.5px 9px;border-radius:8px;
+  background:rgba(9,9,11,.045);font-size:12.5px;color:var(--muted);transition:.16s;
+}
+.tag button{display:grid;place-items:center;opacity:.42;transition:.16s}
+.tag button:hover{opacity:1;color:var(--accent)}
+.tag button svg{width:11px;height:11px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
+.tag.add{border:1px dashed var(--line);background:none;color:var(--faint)}
+
+/* cover tone (used by phone preview) */
+.cov-a{background:linear-gradient(145deg,#fff4ec,#ffe0d2)}
+
+/* score */
+.score-wrap{display:flex;gap:16px;align-items:center}
+.ring{position:relative;width:88px;height:88px;flex-shrink:0}
+.ring svg{transform:rotate(-90deg)}
+.ring-in{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring-n{font-size:25px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.ring-l{font-size:10px;color:var(--faint);margin-top:2px}
+.bench{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.brow{display:grid;grid-template-columns:66px 1fr 30px;gap:9px;align-items:center}
+.brow-l{font-size:11.5px;color:var(--muted)}
+.btrack{height:5px;background:var(--line-soft);border-radius:99px;overflow:hidden}
+.bfill{height:100%;border-radius:99px;background:var(--accent);transition:width .7s cubic-bezier(.2,.7,.3,1)}
+.bfill.g{background:var(--ok)}
+.bval{font-size:11px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+
+/* compliance */
+.cmp{display:flex;flex-direction:column;gap:1px}
+.cmp-r{display:flex;align-items:center;gap:9px;padding:8px 0;font-size:12.5px;border-bottom:1px dashed var(--line)}
+.cmp-r:last-child{border-bottom:none}
+.cmp-i{width:17px;height:17px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:var(--ok-soft);color:var(--ok)}
+.cmp-i svg{width:10px;height:10px;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cmp-i.w{background:var(--warn-soft);color:var(--warn)}
+.cmp-t{flex:1;color:var(--text)}
+.cmp-n{font-size:11px;color:var(--faint)}
+.note{
+  display:flex;gap:8px;margin-top:11px;padding:9px 10px;border-radius:9px;
+  background:var(--warn-soft);font-size:11.5px;color:#8a5407;line-height:1.55;
+}
+.note svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;fill:none;flex-shrink:0;margin-top:2px}
+
+/* ---------- view: topics ---------- */
+.tp{
+  display:flex;align-items:center;gap:12px;padding:12px 13px;
+  border:1px solid var(--line);border-radius:11px;background:#fff;text-align:left;width:100%;transition:.18s;
+}
+.tp:hover{border-color:rgba(9,9,11,.2);box-shadow:var(--sh-2);transform:translateY(-1px)}
+.tp-bar{width:3px;align-self:stretch;border-radius:99px;background:var(--line);flex-shrink:0}
+.tp.hot .tp-bar{background:var(--accent)}
+.tp-bx{flex:1;min-width:0}
+.tp-tx{font-size:13.5px;font-weight:500;line-height:1.45;letter-spacing:-.005em}
+.tp-meta{display:flex;align-items:center;gap:10px;margin-top:5px;font-size:11px;color:var(--faint);flex-wrap:wrap}
+.tp-m{display:inline-flex;align-items:center;gap:3px}
+.tp-m svg{width:11px;height:11px;stroke:currentColor;stroke-width:2;fill:none}
+.tp-fit{padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-weight:600;flex-shrink:0}
+.tp-fit.mid{background:rgba(13,159,110,.1);color:var(--ok)}
+.tp-use{flex-shrink:0;display:flex;align-items:center;gap:4px;padding:5px 9px;border-radius:8px;border:1px solid var(--line);font-size:11.5px;color:var(--muted);transition:.16s}
+.tp:hover .tp-use{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+.tp-use svg{width:11px;height:11px;stroke:currentColor;stroke-width:2.2;fill:none}
+
+.spark{width:100%;height:52px;overflow:visible}
+.legend{display:flex;gap:14px;margin-top:9px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:3px}
+
+/* ---------- view: preview ---------- */
+.prev-grid{display:grid;grid-template-columns:1fr 260px;gap:16px;align-items:start}
+.prev-hero{display:flex;justify-content:center;padding:6px 0 0}
+.chk{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.chk:last-child{border-bottom:none}
+.chk-i{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;flex-shrink:0;background:var(--ok-soft);color:var(--ok)}
+.chk-i.w{background:var(--warn-soft);color:var(--warn)}
+.chk-i svg{width:9.5px;height:9.5px;stroke:currentColor;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.chk-t{flex:1;color:var(--text)}
+.chk-v{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.adv{display:flex;gap:8px;padding:9px 10px;border-radius:9px;background:var(--line-soft);font-size:12px;color:var(--muted);line-height:1.5}
+.adv-i{width:15px;height:15px;border-radius:5px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex-shrink:0;margin-top:2px;font-size:10px;font-weight:700}
+
+/* ---------- view: publish ---------- */
+.acct{width:100%;display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left;transition:.16s}
+.acct:hover{border-color:rgba(9,9,11,.2)}
+.acct.on{border-color:var(--accent);background:var(--accent-soft)}
+.radio{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;flex-shrink:0}
+.acct.on .radio{border-color:var(--accent)}
+.acct.on .radio i{width:7.5px;height:7.5px;border-radius:50%;background:var(--accent)}
+.radio i{display:none}
+.acct.on .radio i{display:block}
+.tl{display:flex;gap:5px;flex-wrap:wrap}
+.tl-b{flex:1;min-width:62px;padding:8px 4px;border-radius:9px;border:1px solid var(--line);text-align:center;transition:.16s;background:#fff}
+.tl-b:hover{border-color:rgba(9,9,11,.2);transform:translateY(-1px)}
+.tl-b.on{border-color:var(--accent);background:var(--accent-soft)}
+.tl-h{font-size:10.5px;color:var(--faint)}
+.tl-h.on-t{color:var(--accent)}
+.tl-v{font-size:14px;font-weight:600;letter-spacing:-.01em;margin-top:2px}
+.slot{display:flex;align-items:center;gap:10px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:#fff;transition:.16s}
+.slot+.slot{margin-top:7px}
+.slot:hover{box-shadow:var(--sh-1);border-color:rgba(9,9,11,.18)}
+.slot-grip{color:var(--faint);cursor:grab}
+.slot-grip svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;fill:none}
+.slot-th{width:38px;height:38px;border-radius:8px;flex-shrink:0;position:relative;overflow:hidden}
+.slot-tx{flex:1;min-width:0;font-size:12.5px}
+.slot-tx small{display:block;font-size:10.5px;color:var(--faint);margin-top:2px}
+.slot-no{font-size:10.5px;color:var(--faint);font-family:'JetBrains Mono',monospace}
+.drop{border:1px dashed var(--line);border-radius:11px;padding:14px;text-align:center;font-size:12px;color:var(--faint);margin-top:8px;transition:.16s}
+.drop:hover{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+.pub-sum{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;background:var(--line-soft);font-size:12px;color:var(--muted);line-height:1.5}
+.pub-sum svg{width:16px;height:16px;stroke:var(--muted);stroke-width:1.9;fill:none;flex-shrink:0}
+
+/* publish: risk notice + link binding */
+.risk{display:flex;gap:9px;margin:14px 15px 0;padding:11px 12px;border-radius:10px;background:var(--warn-soft);font-size:11.5px;line-height:1.55;color:#8a5407}
+.risk svg{width:15px;height:15px;stroke:#8a5407;stroke-width:2;fill:none;flex-shrink:0;margin-top:2px}
+.risk b{display:block;font-size:12.5px;font-weight:600;margin-bottom:2px}
+.risk span{color:#96591f}
+.inp{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:12.5px;background:#fff;transition:.16s}
+.inp:hover{border-color:rgba(9,9,11,.2)}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,46,77,.09)}
+.inp::placeholder{color:var(--faint)}
+.inp.bad{border-color:var(--accent);background:var(--accent-soft)}
+.linkrow{display:flex;gap:8px;margin-top:10px}
+.linkrow .btn{flex:1}
+.pubmark{margin-top:4px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fcfcfc}
+.pubmark-hd{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.bound{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;background:var(--ok-soft);border:1px solid rgba(13,159,110,.18)}
+.bound-i{width:24px;height:24px;border-radius:7px;background:var(--ok);display:grid;place-items:center;flex-shrink:0}
+.bound-i svg{width:13px;height:13px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.bound-t{font-size:12.5px;font-weight:600;color:#08694a}
+.bound-l{display:block;font-size:11px;color:var(--ok);text-decoration:none;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bound-l:hover{text-decoration:underline}
+
+/* image card generator */
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.imgc{border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden;text-align:left;transition:.18s}
+.imgc:hover{border-color:rgba(9,9,11,.2);box-shadow:var(--sh-2);transform:translateY(-2px)}
+.imgc-art{height:150px;position:relative;overflow:hidden;display:flex;flex-direction:column;padding:9px 9px 7px}
+.imgc-no{position:absolute;right:7px;top:7px;z-index:2;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.85);font-size:10px;font-weight:500;color:var(--muted)}
+.imgc-k{font-size:8.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.55;margin-bottom:5px}
+.imgc-t{font-size:11.5px;font-weight:var(--wt,700);line-height:1.32;color:inherit;position:relative;z-index:1}
+/* ---- 风格渲染特征（对齐 baoyu style semantics）---- */
+.imgc-art.k-caps   .imgc-t{letter-spacing:.02em}
+.imgc-art.k-block  .imgc-t{letter-spacing:-.02em;line-height:1.18}
+.imgc-art.k-serif  .imgc-t{font-family:'DM Serif Display',Georgia,serif;font-weight:400;letter-spacing:0}
+.imgc-art.k-rounded .imgc-t{border-radius:7px;display:inline-block;padding:1px 7px;background:rgba(255,255,255,.55)}
+.imgc-l span{color:var(--sub,#7c4a2d)}
+/* 装饰：none 无 / bar 色块 / dot 圆点 / frame 描边 / blob 圆斑 / line 细线 / chalk 粉笔 / hand 手写 / halftone 网点 / star 星标 / wobble 抖动 */
+.imgc-art::before{content:'';position:absolute;pointer-events:none;z-index:0}
+.imgc-art.st-none::before{display:none}
+.imgc-art.st-bar::before{left:0;top:0;width:100%;height:5px;background:var(--t,currentColor);opacity:.85}
+.imgc-art.st-dot::before{right:8px;top:9px;width:26px;height:26px;border-radius:50%;
+  background:radial-gradient(circle at 3px 3px,currentColor 1.4px,transparent 1.6px) 0 0/7px 7px;opacity:.28}
+.imgc-art.st-frame::before{inset:7px;border:1.5px solid currentColor;opacity:.3;border-radius:5px}
+.imgc-art.st-blob::before{right:-14px;bottom:-18px;width:62px;height:62px;border-radius:50%;background:currentColor;opacity:.13}
+.imgc-art.st-line::before{left:9px;right:9px;bottom:7px;height:1px;background:currentColor;opacity:.4}
+.imgc-art.st-chalk::before{inset:6px;border:1.5px dashed currentColor;opacity:.26;border-radius:7px}
+.imgc-art.st-hand::before{left:9px;bottom:26px;width:34px;height:11px;background:#fde68a;opacity:.55;border-radius:2px}
+.imgc-art.st-halftone::before{right:8px;bottom:8px;width:40px;height:30px;
+  background:radial-gradient(circle,currentColor 1.1px,transparent 1.3px) 0 0/5px 5px;opacity:.3}
+.imgc-art.st-star::before{right:10px;top:10px;width:0;height:0;border:7px solid transparent;
+  border-bottom-color:currentColor;opacity:.5;transform:rotate(-18deg)}
+.imgc-art.st-wobble::before{inset:5px;border:1.5px solid currentColor;opacity:.26;border-radius:14px 8px 13px 9px}
+/* ---- 布局形态（对照 8 种 layout 的信息结构）---- */
+.imgc-art.ly-sparse .imgc-t{font-size:14px;line-height:1.28}
+.imgc-art.ly-dense .imgc-l{gap:4px}
+.imgc-art.ly-dense .imgc-l span{font-size:8.5px;padding:2px 6px}
+.imgc-art.ly-list .imgc-l{flex-direction:column;align-items:flex-start;gap:4px}
+.imgc-art.ly-list .imgc-l span{border-radius:4px}
+.imgc-dual{position:absolute;left:9px;right:9px;bottom:7px;display:flex;gap:4px;z-index:0;opacity:.3}
+.imgc-dual i{flex:1;height:14px;border:1.2px solid currentColor;border-radius:3px}
+.imgc-art.ly-comparison .imgc-t{max-width:62%}
+.imgc-art.ly-flow .imgc-l{flex-wrap:nowrap;overflow:hidden}
+.imgc-fl{position:absolute;left:9px;right:9px;bottom:8px;display:flex;align-items:center;gap:3px;z-index:0;opacity:.32}
+.imgc-fl i{flex:1;height:9px;border-radius:99px;background:currentColor;position:relative}
+.imgc-fl i:not(:last-child)::after{content:'';position:absolute;right:-5px;top:3px;border:2px solid transparent;border-left-color:currentColor}
+.imgc-mm{position:absolute;left:50%;top:52%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:currentColor;opacity:.28;z-index:0}
+.imgc-mm i{position:absolute;width:2px;height:26px;background:currentColor;opacity:.6;left:8px;top:-17px;transform-origin:bottom}
+.imgc-mm i:nth-child(2){transform:rotate(90deg)}
+.imgc-mm i:nth-child(3){transform:rotate(180deg)}
+.imgc-mm i:nth-child(4){transform:rotate(270deg)}
+.imgc-qd{position:absolute;right:8px;top:26px;width:38px;height:38px;display:grid;grid-template-columns:1fr 1fr;gap:2px;z-index:0;opacity:.26}
+.imgc-qd i{border:1.2px solid currentColor;border-radius:2px}
+/* 兼容度标记 */
+.warnc{font-style:normal;color:var(--warn);font-weight:600}
+.okc{font-style:normal;color:var(--ok);font-weight:600}
+.imgc-l{margin-top:auto;display:flex;flex-wrap:wrap;gap:3px;position:relative;z-index:1}
+.imgc-l span{font-size:8px;padding:1.5px 5px;border-radius:99px;background:rgba(255,255,255,.78);color:#7c4a2d;font-weight:500}
+.imgc-bd{padding:8px 9px 9px;border-top:1px solid var(--line)}
+.imgc-tx{font-size:11.5px;color:var(--text);line-height:1.4;font-weight:500}
+.imgc-sub{font-size:10px;color:var(--faint);margin-top:3px;display:flex;align-items:center;gap:4px}
+.imgc-sub svg{width:10px;height:10px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.imgc-empty{height:150px;display:grid;place-content:center;gap:6px;text-align:center;font-size:10.5px;color:var(--faint);background:repeating-linear-gradient(45deg,#fafafa,#fafafa 8px,#f5f5f5 8px,#f5f5f5 16px)}
+.imgc-empty svg{width:19px;height:19px;stroke:#d4d4d8;stroke-width:1.6;fill:none;margin:0 auto}
+.imgs-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:11px}
+.imgs-bar .fld{display:flex;align-items:center;gap:6px}
+.imgs-bar .fld span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.sel{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--text);background:#fff;transition:.16s}
+.sel:hover{border-color:rgba(9,9,11,.22)}
+.pal{display:flex;gap:5px}
+.pal button{width:26px;height:26px;border-radius:8px;border:2px solid transparent;transition:.16s;position:relative}
+.pal button:hover{transform:scale(1.08)}
+.pal button.on{border-color:var(--accent);box-shadow:0 0 0 2.5px rgba(255,46,77,.16)}
+.pal i{position:absolute;inset:3px;border-radius:5px}
+
+/* custom topic */
+.cytc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cytc .full{grid-column:1/-1}
+@media (max-width:640px){.cytc{grid-template-columns:1fr}}
+
+/* ---------- right: phone preview ---------- */
+.phone{
+  width:100%;max-width:302px;margin:0 auto;
+  border:8px solid #18181b;border-radius:34px;
+  background:#fff;overflow:hidden;
+  box-shadow:var(--sh-3);
+}
+.ph-status{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 6px;font-size:11px;font-weight:600}
+.ph-status svg{width:13px;height:13px;fill:currentColor;stroke:none}
+.ph-nav{display:flex;align-items:center;justify-content:space-between;padding:4px 14px 9px;border-bottom:.5px solid rgba(0,0,0,.06)}
+.ph-nav-l{font-size:12px;color:var(--muted)}
+.ph-nav-b{display:flex;gap:10px}
+.ph-nav-b svg{width:17px;height:17px;stroke:#333;stroke-width:1.8;fill:none;stroke-linecap:round}
+.ph-scroll{max-height:520px;overflow-y:auto}
+.ph-scroll::-webkit-scrollbar{width:0}
+.ph-cover{height:296px;position:relative;overflow:hidden}
+.ph-cover .ph-ct{
+  position:absolute;left:16px;right:16px;bottom:16px;
+  font-size:17px;font-weight:700;line-height:1.42;color:#2b1a12;letter-spacing:-.01em;
+  text-shadow:0 1px 12px rgba(255,255,255,.55);
+}
+.ph-cover .ph-badge{position:absolute;left:14px;top:14px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.8);font-size:10.5px;font-weight:500;color:#7c4a2d}
+.ph-body{padding:13px 15px 4px}
+.ph-au{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.ph-av{width:30px;height:30px;border-radius:50%;background:linear-gradient(140deg,#ffd9c0,#ffb3a0);flex-shrink:0}
+.ph-au-tx{flex:1}
+.ph-nm{font-size:13px;font-weight:600}
+.ph-fo{font-size:10.5px;color:var(--faint)}
+.ph-follow{padding:4px 12px;border-radius:99px;border:.8px solid var(--accent);color:var(--accent);font-size:11.5px;font-weight:600}
+.ph-tx{font-size:13.5px;line-height:1.72;color:#26262b;white-space:pre-wrap;word-break:break-word}
+.ph-tx .hl{color:var(--accent)}
+.ph-tagm{margin-top:9px;font-size:12.5px;color:#2f6bb5;font-weight:500;line-height:1.6;word-break:break-all}
+.ph-time{margin-top:9px;font-size:11px;color:var(--faint)}
+.ph-meta{display:flex;align-items:center;justify-content:space-between;padding:11px 15px 4px;font-size:11px;color:#5b5b63}
+.ph-meta-r{display:flex;align-items:center;gap:13px}
+.ph-meta-r span{display:inline-flex;align-items:center;gap:4px}
+.ph-meta-r svg{width:14px;height:14px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ph-act{display:flex;align-items:center;justify-content:space-between;padding:7px 15px 16px;border-top:.5px solid rgba(0,0,0,.06);margin-top:5px}
+.ph-act-l{display:flex;gap:17px}
+.ph-act-l svg{width:22px;height:22px;stroke:#26262b;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ph-act-r{display:flex;align-items:center;gap:5px;padding:4px 12px;border-radius:99px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:600}
+.ph-act-r svg{width:13px;height:13px;stroke:#fff;stroke-width:2.2;fill:none}
+
+/* live badge */
+.live{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ok);font-weight:500}
+.live i{width:5.5px;height:5.5px;border-radius:50%;background:var(--ok);animation:bl 1.9s ease-in-out infinite}
+@keyframes bl{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(13,159,110,.45)}50%{opacity:.75;box-shadow:0 0 0 4px rgba(13,159,110,0)}}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);
+  background:#18181b;color:#fff;padding:9px 15px;border-radius:10px;
+  font-size:13px;box-shadow:var(--sh-3);
+  display:flex;align-items:center;gap:7px;
+  opacity:0;pointer-events:none;transition:.24s cubic-bezier(.2,.7,.3,1);z-index:60;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast svg{width:14px;height:14px;stroke:var(--ok);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* skeleton */
+.sk{background:linear-gradient(90deg,var(--line-soft) 25%,#fafafa 50%,var(--line-soft) 75%);background-size:200% 100%;animation:sh 1.25s linear infinite;border-radius:6px}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ---------- footer note ---------- */
+.fnote{
+  margin-top:22px;padding-top:16px;border-top:1px solid var(--line);
+  display:flex;align-items:flex-start;gap:9px;font-size:11.5px;color:var(--faint);line-height:1.6;
+}
+.fnote svg{width:14px;height:14px;stroke:var(--faint);stroke-width:2;fill:none;flex-shrink:0;margin-top:2px}
+
+/* ---------- responsive ---------- */
+@media (max-width:1340px){
+  .board{grid-template-columns:284px minmax(0,1fr)}
+  .side-col{position:static;grid-column:1/-1}
+  .side-col .board-r{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+}
+@media (max-width:980px){
+  .board{grid-template-columns:1fr}
+  .prev-grid{grid-template-columns:1fr}
+  .imgs{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+  .steps{gap:0}
+  .step-lb{display:none}
+  .step{padding:6px}
+  .side-col .board-r{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:0 14px 40px}
+  .topbar-in{padding:10px 14px;gap:12px}
+  .brand-sub{display:none}
+  .acc-nm{display:none}
+  .acc{padding:4px}
+  .imgs{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+  .score-wrap{flex-direction:column;align-items:flex-start}
+  .ring{align-self:center}
+  .bench{width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ TOPBAR ============ -->
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="backhome" href="../index.html" title="返回 AI 创作中心首页">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+      创作中心
+    </a>
+    <div class="brand">
+      <div class="brand-mk">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><path d="M12 18v3"/><path d="m5.6 5.6 2.1 2.1"/><path d="m16.3 16.3 2.1 2.1"/><path d="M3 12h3"/><path d="M18 12h3"/><path d="m5.6 18.4 2.1-2.1"/><path d="m16.3 7.7 2.1-2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+      </div>
+      <div>
+        <div class="brand-nm">小红书 AI 创作台</div>
+        <div class="brand-sub">Creator Studio</div>
+      </div>
+    </div>
+
+    <nav class="steps" id="steps">
+      <button class="step done" data-v="0"><span class="step-n"><span>1</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span><span class="step-lb">选题灵感</span></button>
+      <span class="step-div"></span>
+      <button class="step on" data-v="1"><span class="step-n"><span>2</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span><span class="step-lb">AI 生成</span></button>
+      <span class="step-div"></span>
+      <button class="step" data-v="2"><span class="step-n"><span>3</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span><span class="step-lb">预览校对</span></button>
+      <span class="step-div"></span>
+      <button class="step" data-v="3"><span class="step-n"><span>4</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span><span class="step-lb">发布</span></button>
+    </nav>
+
+    <div class="acc">
+      <div class="acc-av">木</div>
+      <div>
+        <div class="acc-nm">木木的生活笔记</div>
+      </div>
+      <span class="acc-st"></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ BOARD ============ -->
+<div class="board">
+
+  <!-- ---------- LEFT ---------- -->
+  <div class="col">
+    <section class="card">
+      <div class="card-hd">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a1.7 1.7 0 0 1-.9 1.5l-.4.2a1.7 1.7 0 0 1-1.8-.3l-.2-.2a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.2a1.7 1.7 0 0 1 .3 1.8l-.2.4a1.7 1.7 0 0 1-1.5.9H2a2 2 0 0 0-2 2v.4a2 2 0 0 0 2 2h.2a1.7 1.7 0 0 1 1.5.9l.2.4a1.7 1.7 0 0 1-.3 1.8l-.2.2a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.2a1.7 1.7 0 0 1 1.8.3l.4.2a1.7 1.7 0 0 1 .9 1.5v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a1.7 1.7 0 0 1 .9-1.5l.4-.2a1.7 1.7 0 0 1 1.8.3l.2.2a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.2a1.7 1.7 0 0 1-.3-1.8l.2-.4a1.7 1.7 0 0 1 1.5-.9h.2a2 2 0 0 0 2-2v-.4a2 2 0 0 0-2-2h-.2a1.7 1.7 0 0 1-1.5-.9l-.2-.4a1.7 1.7 0 0 1 .3-1.8l.2-.2a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.2a1.7 1.7 0 0 1-1.8.3l-.4-.2a1.7 1.7 0 0 1-.9-1.5V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <h3>创作配置</h3>
+      </div>
+      <div class="card-bd">
+
+        <div class="grp">
+          <label class="lbl">内容赛道</label>
+          <div class="chips" data-multi="track">
+            <button class="chip on">美妆护肤</button>
+            <button class="chip">穿搭</button>
+            <button class="chip">美食</button>
+            <button class="chip">家居</button>
+            <button class="chip">数码</button>
+            <button class="chip">职场</button>
+          </div>
+        </div>
+
+        <div class="grp">
+          <label class="lbl">笔记类型</label>
+          <div class="sw" data-single="type">
+            <button class="on">图文</button>
+            <button>视频</button>
+            <button>长文</button>
+          </div>
+        </div>
+
+        <div class="grp">
+          <label class="lbl">内容语气</label>
+          <div class="chips" data-single="tone">
+            <button class="chip on">闺蜜种草</button>
+            <button class="chip">专业测评</button>
+            <button class="chip">干货教程</button>
+            <button class="chip">故事叙述</button>
+          </div>
+        </div>
+
+        <div class="grp">
+          <label class="lbl">目标人群</label>
+          <div class="sw" data-single="aud">
+            <button class="on">学生党</button>
+            <button>职场人</button>
+            <button>宝妈</button>
+          </div>
+        </div>
+
+        <div class="grp">
+          <label class="lbl">正文长度 <span class="mono" id="lenV">380 字</span></label>
+          <div class="sld-row">
+            <input type="range" class="sld" id="len" min="150" max="800" step="10" value="380">
+            <span class="ticks">150 → 800</span>
+          </div>
+        </div>
+
+        <div class="grp">
+          <label class="lbl">表情密度</label>
+          <div class="sld-row">
+            <input type="range" class="sld" id="emo" min="0" max="5" step="1" value="3">
+            <span class="mono" id="emoV">适中</span>
+          </div>
+        </div>
+
+        <div class="grp" style="margin-top:17px">
+          <button class="btn" id="gen">
+            <svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.6L4.5 10l5.6 1.9L12 17.5l1.9-5.6L19.5 10l-5.6-1.4Z"/><path d="M18.5 16.5 18 19l-2.5.5 2.5.5.5 2.5.5-2.5 2.5-.5-2.5-.5Z"/></svg>
+            AI 生成内容
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 3.5-4 3 3L21 6"/></svg>
+        <h3>关键词热度</h3>
+        <span class="hint">近 7 天</span>
+      </div>
+      <div class="card-bd">
+        <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:10px">
+          <span class="mono" style="font-size:20px;font-weight:600;letter-spacing:-.03em">84</span>
+          <span style="font-size:11.5px;color:var(--faint)">周日峰值 · 环比 <b style="color:var(--accent);font-weight:600">+38%</b></span>
+        </div>
+        <div class="trend" id="trend"></div>
+        <div class="trend-x" id="trendX"></div>
+        <div class="legend" style="margin-top:11px">
+          <span><i style="background:#ff2e4d"></i>关键词搜索指数</span>
+          <span><i style="background:#d4d4d8"></i>同赛道均值</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ---------- MIDDLE ---------- -->
+  <div class="col">
+    <section class="card stage">
+      <div class="toolbar">
+        <button class="tool pri" id="regen">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.8 9.8 0 0 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.8 9.8 0 0 1-6.7-2.7L3 16"/><path d="M3 21v-5h5"/></svg>
+          重新生成
+        </button>
+        <button class="tool">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg>
+          换一批标题
+        </button>
+        <span class="tb-div"></span>
+        <button class="tool" id="copy">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          复制全文
+        </button>
+        <button class="tool">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          导出草稿
+        </button>
+        <div class="tb-sp">
+          <span class="live"><i></i>实时同步预览</span>
+        </div>
+      </div>
+
+      <!-- ======= VIEW 1: 生成 ======= -->
+      <div class="view on" data-view="1">
+        <div class="gstrip">
+          <div class="gstrip-ic">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff2e4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.6L4.5 10l5.6 1.9L12 17.5l1.9-5.6L19.5 10l-5.6-1.4Z"/></svg>
+          </div>
+          <div class="gstrip-tx">
+            已基于 <b>384 篇</b> 同赛道爆款笔记的结构特征生成 · 模型 <b class="mono">Nova-3.2</b>
+          </div>
+          <span class="pill" style="margin-left:auto">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+            合规通过
+          </span>
+        </div>
+
+        <!-- 标题 -->
+        <div style="padding:15px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+            <h3 style="font-size:13px;font-weight:600">标题候选</h3>
+            <span class="hint" style="margin-left:auto;font-size:11px;color:var(--faint)">点击选用 · 爆款分越高越稳</span>
+          </div>
+          <div class="tit-list">
+            <button class="tit on" data-score="94">
+              <span class="tit-pick"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>
+              <span class="tit-bx">
+                <span class="tit-tx">换季爆皮别乱买！这罐油皮面霜我回购了 8 次</span>
+                <span class="tit-meta">
+                  <span class="tit-sc" style="color:var(--accent)">
+                    <svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>
+                    94 爆款分
+                  </span>
+                  <span>数字型 · 悬念钩子</span>
+                  <span class="mono">22 字</span>
+                </span>
+              </span>
+            </button>
+            <button class="tit" data-score="89">
+              <span class="tit-pick"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>
+              <span class="tit-bx">
+                <span class="tit-tx">油皮姐妹的救命面霜，200 块用出千元效果</span>
+                <span class="tit-meta">
+                  <span class="tit-sc" style="color:var(--accent)">
+                    <svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>
+                    89 爆款分
+                  </span>
+                  <span>对比型 · 人群定位</span>
+                  <span class="mono">21 字</span>
+                </span>
+              </span>
+            </button>
+            <button class="tit" data-score="86">
+              <span class="tit-pick"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>
+              <span class="tit-bx">
+                <span class="tit-tx">烂脸自救指南｜换季必囤的 3 罐面霜，第 2 罐封神</span>
+                <span class="tit-meta">
+                  <span class="tit-sc" style="color:var(--accent)">
+                    <svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>
+                    86 爆款分
+                  </span>
+                  <span>清单型 · 悬念排序</span>
+                  <span class="mono">22 字</span>
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 正文 -->
+        <div style="padding:0 15px 15px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+            <h3 style="font-size:13px;font-weight:600">正文</h3>
+            <span class="hint" style="margin-left:auto;font-size:11px;color:var(--faint)">可直接编辑，预览同步更新</span>
+          </div>
+          <div class="card" style="padding:12px 13px;background:#fcfcfc;border-radius:11px">
+            <textarea class="ed" id="body" spellcheck="false">姐妹们，换季第三天我的脸又开始泛红起皮了…试了七八款面霜之后，只想把这罐留下来。
+
+▫️ 质地：轻盈乳霜，上脸就化开，不粘腻
+▫️ 吸收：30 秒完全吸收，妆前打底也不搓泥
+▫️ 成分：神经酰胺 + 角鲨烷，成分表干净
+
+最惊喜的是熬夜第二天摸上去还是软软的，不闷痘。
+油皮姐妹不用担心夏天糊脸，我夏天用也不闷。
+
+价格 200 出头，学生党攒两顿火锅就能拿下。</textarea>
+            <div class="ed-meta">
+              <span id="cnt">约 <b class="mono">176</b> 字</span>
+              <span>·</span>
+              <span>段落 <b class="mono">5</b> 段</span>
+              <span>·</span>
+              <span>表情 <b class="mono">6</b> 个</span>
+              <span style="margin-left:auto" class="ok-k">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:-1px"><path d="m5 12 5 5L20 7"/></svg>
+                长度适中
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 标签 -->
+        <div style="padding:0 15px 15px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.6 2.6H5a2 2 0 0 0-2 2v7.6a2 2 0 0 0 .6 1.4l7.8 7.8a2 2 0 0 0 2.8 0l7.6-7.6a2 2 0 0 0 0-2.8l-7.8-7.8a2 2 0 0 0-1.4-.6Z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>
+            <h3 style="font-size:13px;font-weight:600">话题标签</h3>
+            <span class="hint" style="margin-left:auto;font-size:11px;color:var(--faint)">建议 5–8 个，混合大中小词</span>
+          </div>
+          <div class="tags" id="tags">
+            <span class="tag">#油皮护肤<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+            <span class="tag">#换季护肤<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+            <span class="tag">#面霜测评<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+            <span class="tag">#平价好物<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+            <span class="tag">#学生党必看<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+            <span class="tag">#烂脸自救<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+            <button class="tag add">+ 添加标签</button>
+          </div>
+        </div>
+
+        <!-- 配图生成 -->
+        <div style="padding:0 15px 15px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.6-4.6a2 2 0 0 0-2.8 0L3 21"/></svg>
+            <h3 style="font-size:13px;font-weight:600">配图生成</h3>
+            <span class="hint" style="margin-left:auto;font-size:11px;color:var(--faint)">信息卡片系列 · 3:4 竖版</span>
+          </div>
+
+          <div class="card" style="padding:14px;border-radius:11px;background:#fcfcfc">
+            <div class="imgs-bar">
+              <div class="fld">
+                <span>风格</span>
+                <select class="sel" id="imgStyle">
+                  <option value="sketch-notes">sketch-notes 手绘</option>
+                  <option value="notion">notion 极简线稿</option>
+                  <option value="fresh" selected>fresh 清新自然</option>
+                  <option value="cute">cute 甜美可爱</option>
+                  <option value="warm">warm 温暖治愈</option>
+                  <option value="bold">bold 醒目冲击</option>
+                  <option value="minimal">minimal 高级极简</option>
+                  <option value="pop">pop 活力撞色</option>
+                  <option value="retro">retro 复古怀旧</option>
+                  <option value="chalkboard">chalkboard 黑板手绘</option>
+                  <option value="study-notes">study-notes 真实笔记</option>
+                  <option value="screen-print">screen-print 海报丝印</option>
+                </select>
+              </div>
+              <div class="fld">
+                <span>布局</span>
+                <select class="sel" id="imgLayout">
+                  <option value="auto" selected>auto 自动</option>
+                  <option value="sparse">sparse 极简冲击</option>
+                  <option value="balanced">balanced 均衡</option>
+                  <option value="dense">dense 干货密排</option>
+                  <option value="list">list 清单</option>
+                  <option value="comparison">comparison 对比</option>
+                  <option value="flow">flow 流程</option>
+                  <option value="mindmap">mindmap 中心辐射</option>
+                  <option value="quadrant">quadrant 四象限</option>
+                </select>
+              </div>
+              <div class="fld">
+                <span>张数</span>
+                <select class="sel" id="imgCount">
+                  <option>3</option><option selected>6</option><option>9</option>
+                </select>
+              </div>
+              <div class="fld">
+                <span>配色</span>
+                <div class="pal" id="imgPal">
+                  <button class="on" data-p="fresh" title="清新"><i style="background:linear-gradient(135deg,#e8f4ec,#bfe3d0)"></i></button>
+                  <button data-p="warm" title="温暖"><i style="background:linear-gradient(135deg,#ffecd2,#f6c99b)"></i></button>
+                  <button data-p="macaron" title="马卡龙"><i style="background:linear-gradient(135deg,#f5f0e8,#d5c6e0)"></i></button>
+                </div>
+              </div>
+              <button class="btn" id="imgGen" style="width:auto;margin-left:auto;padding:7px 14px;font-size:12.5px">
+                <svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.6L4.5 10l5.6 1.9L12 17.5l1.9-5.6L19.5 10l-5.6-1.4Z"/><path d="M18.5 16.5 18 19l-2.5.5 2.5.5.5 2.5.5-2.5 2.5-.5-2.5-.5Z"/></svg>
+                生成配图
+              </button>
+            </div>
+
+            <div class="imgs" id="imgs"></div>
+
+            <div class="note" style="background:var(--ok-soft);color:#08694a">
+              <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ok)"><path d="M20 6 9 17l-5-5"/></svg>
+              <span style="color:#08694a">封面用 sparse 抢视觉，内容用 balanced 承载信息，结尾回 sparse 做收束。首图会作为系列锚点，后续图以它为参照保持风格统一。</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 评分 -->
+        <div style="padding:0 15px 15px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 3.5-4 3 3L21 6"/></svg>
+            <h3 style="font-size:13px;font-weight:600">爆款指数预测</h3>
+            <span class="hint" style="margin-left:auto;font-size:11px;color:var(--faint)">基于同赛道 Top 1% 基线</span>
+          </div>
+          <div class="card" style="padding:15px;border-radius:11px">
+            <div class="score-wrap">
+              <div class="ring">
+                <svg width="88" height="88" viewBox="0 0 88 88">
+                  <circle cx="44" cy="44" r="37" fill="none" stroke="#f1f1f2" stroke-width="8"/>
+                  <circle id="ringArc" cx="44" cy="44" r="37" fill="none" stroke="#ff2e4d" stroke-width="8" stroke-linecap="round" stroke-dasharray="232.5" stroke-dashoffset="232.5" style="transition:stroke-dashoffset 1.1s cubic-bezier(.2,.7,.3,1)"/>
+                </svg>
+                <div class="ring-in">
+                  <div class="ring-n mono" id="ringN">0</div>
+                  <div class="ring-l">爆款指数</div>
+                </div>
+              </div>
+              <div class="bench">
+                <div class="brow"><span class="brow-l">标题吸引力</span><div class="btrack"><div class="bfill" data-w="95"></div></div><span class="bval">95</span></div>
+                <div class="brow"><span class="brow-l">开头钩子</span><div class="btrack"><div class="bfill" data-w="91"></div></div><span class="bval">91</span></div>
+                <div class="brow"><span class="brow-l">内容信息量</span><div class="btrack"><div class="bfill" data-w="86"></div></div><span class="bval">86</span></div>
+                <div class="brow"><span class="brow-l">关键词覆盖</span><div class="btrack"><div class="bfill" data-w="93"></div></div><span class="bval">93</span></div>
+                <div class="brow"><span class="brow-l">互动潜力</span><div class="btrack"><div class="bfill g" data-w="88"></div></div><span class="bval">88</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 合规 -->
+        <div style="padding:0 15px 16px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5Z"/><path d="m9 12 2 2 4-4"/></svg>
+            <h3 style="font-size:13px;font-weight:600">平台合规检测</h3>
+            <span class="pill" style="margin-left:auto">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+              无风险
+            </span>
+          </div>
+          <div class="card" style="padding:4px 14px 10px;border-radius:11px">
+            <div class="cmp">
+              <div class="cmp-r">
+                <span class="cmp-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span>
+                <span class="cmp-t">互动引导话术</span>
+                <span class="cmp-n">未检测到「评论 / 点赞 / 关注」引导</span>
+              </div>
+              <div class="cmp-r">
+                <span class="cmp-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span>
+                <span class="cmp-t">站外引流</span>
+                <span class="cmp-n">无微信 / 二维码 / 外链</span>
+              </div>
+              <div class="cmp-r">
+                <span class="cmp-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span>
+                <span class="cmp-t">违禁词库</span>
+                <span class="cmp-n">比对 12,400 条规则 · 0 命中</span>
+              </div>
+              <div class="cmp-r">
+                <span class="cmp-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span>
+                <span class="cmp-t">重复度</span>
+                <span class="cmp-n">与历史笔记重复 6.2%</span>
+              </div>
+            </div>
+            <div class="note">
+              <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+              <span>已自动规避「评论区扣 1」「点赞收藏关注」等引流话术，这类内容会被判定为重复垃圾并触发限流。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======= VIEW 0: 选题 ======= -->
+      <div class="view" data-view="0">
+        <div class="gstrip">
+          <div class="gstrip-ic">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff2e4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>
+          </div>
+          <div class="gstrip-tx">「美妆护肤 · 换季」赛道实时热榜 · <b>每 30 分钟</b>刷新</div>
+        </div>
+
+        <div style="padding:15px 15px 0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:11px">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L12 14.6l-4 1 1-4Z"/></svg>
+            <h3 style="font-size:13px;font-weight:600">自定义选题</h3>
+            <span class="hint" style="margin-left:auto;font-size:11px;color:var(--faint)">不想用热榜？直接写</span>
+          </div>
+          <div class="cytc">
+            <div>
+              <label class="lbl" for="cTitle">题目</label>
+              <input class="inp" id="cTitle" type="text" placeholder="例如：换季护肤我只做这 3 件事" maxlength="40">
+            </div>
+            <div>
+              <label class="lbl" for="cAngle">切入角度</label>
+              <input class="inp" id="cAngle" type="text" placeholder="例如：踩坑复盘 / 学生党平价" maxlength="20">
+            </div>
+            <div class="full">
+              <label class="lbl" for="cBrief">内容概要</label>
+              <textarea class="inp" id="cBrief" rows="3" style="resize:vertical;line-height:1.65;font-family:inherit" placeholder="写下你想讲的核心内容、必带的信息点、要避开的坑…AI 会围绕这段概要生成标题与正文。"></textarea>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap">
+                <span style="font-size:11px;color:var(--faint)"><b class="mono" id="cBriefN">0</b> 字 · 建议 30 字以上效果更稳</span>
+                <button class="btn" id="cUse" style="width:auto;margin-left:auto;padding:8px 16px">
+                  <svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.6L4.5 10l5.6 1.9L12 17.5l1.9-5.6L19.5 10l-5.6-1.4Z"/></svg>
+                  用此选题生成
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding:15px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 7.5l10 4.5 10-4.5Z"/><path d="m2 12 10 4.5L22 12"/><path d="m2 16.5 10 4.5 10-4.5"/></svg>
+            <h3 style="font-size:13px;font-weight:600">热榜选题</h3>
+            <span class="hint" style="margin-left:auto;font-size:11px;color:var(--faint)">按近 24 小时互动增速排序</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            <button class="tp hot">
+              <span class="tp-bar"></span>
+              <span class="tp-bx">
+                <span class="tp-tx">换季烂脸自救！这 5 个护肤动作我劝你别做</span>
+                <span class="tp-meta">
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>8.6 万赞</span>
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>4.1 千评</span>
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>6.2 千藏</span>
+                  <span>3 小时前</span>
+                </span>
+              </span>
+              <span class="tp-fit">匹配度 96%</span>
+              <span class="tp-use">用此选题<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </button>
+
+            <button class="tp">
+              <span class="tp-bar"></span>
+              <span class="tp-bx">
+                <span class="tp-tx">油皮姐妹的秋天面霜，我只推这 3 罐</span>
+                <span class="tp-meta">
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>5.2 万赞</span>
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>3.3 千评</span>
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>7.8 千藏</span>
+                  <span>6 小时前</span>
+                </span>
+              </span>
+              <span class="tp-fit">匹配度 93%</span>
+              <span class="tp-use">用此选题<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </button>
+
+            <button class="tp">
+              <span class="tp-bar"></span>
+              <span class="tp-bx">
+                <span class="tp-tx">成分党拆给你看：学生党面霜怎么挑不踩雷</span>
+                <span class="tp-meta">
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>3.4 万赞</span>
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>2.8 千评</span>
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>5.1 千藏</span>
+                  <span>昨天</span>
+                </span>
+              </span>
+              <span class="tp-fit mid">匹配度 81%</span>
+              <span class="tp-use">用此选题<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </button>
+
+            <button class="tp">
+              <span class="tp-bar"></span>
+              <span class="tp-bx">
+                <span class="tp-tx">烂脸期间千万别做的 3 件事，我全踩过</span>
+                <span class="tp-meta">
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>2.9 万赞</span>
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>2.2 千评</span>
+                  <span class="tp-m"><svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>4.4 千藏</span>
+                  <span>2 天前</span>
+                </span>
+              </span>
+              <span class="tp-fit mid">匹配度 74%</span>
+              <span class="tp-use">用此选题<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </button>
+          </div>
+        </div>
+
+        <div style="padding:0 15px 16px">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 3.5-4 3 3L21 6"/></svg>
+            <h3 style="font-size:13px;font-weight:600">赛道热度走势</h3>
+            <span class="hint" style="margin-left:auto;font-size:11px;color:var(--faint)">你 vs 同赛道均值</span>
+          </div>
+          <div class="card" style="padding:14px 15px;border-radius:11px">
+            <svg class="spark" viewBox="0 0 560 52" preserveAspectRatio="none" style="height:96px">
+              <defs>
+                <linearGradient id="gf" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ff2e4d" stop-opacity=".16"/>
+                  <stop offset="100%" stop-color="#ff2e4d" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <g stroke="rgba(0,0,0,.05)" stroke-width="1">
+                <line x1="0" y1="13" x2="560" y2="13"/><line x1="0" y1="31" x2="560" y2="31"/><line x1="0" y1="49" x2="560" y2="49"/>
+              </g>
+              <path d="M0,42 L80,38 L160,40 L240,30 L320,26 L400,29 L480,16 L560,11 L560,52 L0,52 Z" fill="url(#gf)"/>
+              <polyline points="0,42 80,38 160,40 240,30 320,26 400,29 480,16 560,11" fill="none" stroke="#ff2e4d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="0,46 80,45 160,44 240,42 320,41 400,40 480,39 560,38" fill="none" stroke="#a1a1aa" stroke-width="1.8" stroke-dasharray="4 4" stroke-linecap="round"/>
+              <circle cx="560" cy="11" r="3.5" fill="#ff2e4d"/>
+            </svg>
+            <div class="legend">
+              <span><i style="background:#ff2e4d"></i>你的账号 · 换季护肤</span>
+              <span><i style="background:#a1a1aa"></i>同赛道均值</span>
+              <span style="margin-left:auto;color:var(--ok);font-weight:500">高于均值 32%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======= VIEW 2: 预览校对 ======= -->
+      <div class="view" data-view="2">
+        <div class="gstrip">
+          <div class="gstrip-ic">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff2e4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+          </div>
+          <div class="gstrip-tx">校对 <b>6 项</b> · 全部通过 · <b>2 条</b>优化建议可采纳</div>
+        </div>
+
+        <div class="prev-grid" style="padding:16px">
+          <div class="prev-hero">
+            <div class="phone">
+              <div class="ph-status"><span>9:41</span><span style="display:flex;gap:4px;align-items:center"><svg viewBox="0 0 24 24"><path d="M2 20h3V9H2zM7 20h3V4H7zM12 20h3v-8h-3zM17 20h3V2h-3z"/></svg><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg></span></div>
+              <div class="ph-nav">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                <span class="ph-nav-l">笔记</span>
+                <span class="ph-nav-b"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="12" r="1.6"/></svg></span>
+              </div>
+              <div class="ph-scroll">
+                <div class="ph-cover cov-a"><span class="ph-badge">方案 A</span><div class="ph-ct" id="phTitle">换季爆皮别乱买！这罐油皮面霜我回购了 8 次</div></div>
+                <div class="ph-body">
+                  <div class="ph-au">
+                    <div class="ph-av"></div>
+                    <div class="ph-au-tx"><div class="ph-nm">木木的生活笔记</div><div class="ph-fo">2 小时前</div></div>
+                    <button class="ph-follow">关注</button>
+                  </div>
+                  <div class="ph-tx" id="phBody"></div>
+                  <div class="ph-tagm" id="phTags"></div>
+                  <div class="ph-time">编辑于 10 月 10 日 · 广东</div>
+                </div>
+              </div>
+              <div class="ph-meta">
+                <span>2 小时前</span>
+                <span class="ph-meta-r">
+                  <span><svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>8.6 万</span>
+                  <span><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>4.1 千</span>
+                  <span><svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>6.2 千</span>
+                </span>
+              </div>
+              <div class="ph-act">
+                <span class="ph-act-l">
+                  <svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>
+                  <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+                  <svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
+                </span>
+                <span class="ph-act-r"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>收藏</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="card" style="padding:13px 15px">
+              <div style="font-size:12.5px;font-weight:600;margin-bottom:6px">发布前检查</div>
+              <div class="chk"><span class="chk-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><span class="chk-t">标题长度</span><span class="chk-v">22 / 20 字</span></div>
+              <div class="chk"><span class="chk-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><span class="chk-t">正文字数</span><span class="chk-v">176 字</span></div>
+              <div class="chk"><span class="chk-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><span class="chk-t">话题标签</span><span class="chk-v">6 个</span></div>
+              <div class="chk"><span class="chk-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><span class="chk-t">配图数量</span><span class="chk-v">6 张</span></div>
+              <div class="chk"><span class="chk-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><span class="chk-t">配图规格</span><span class="chk-v">1080×1440</span></div>
+              <div class="chk"><span class="chk-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><span class="chk-t">封面比例</span><span class="chk-v">3:4</span></div>
+              <div class="chk"><span class="chk-i w"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17h.01"/></svg></span><span class="chk-t">段落长度</span><span class="chk-v">首段 34 字，建议 ≤40</span></div>
+            </div>
+
+            <div class="card" style="padding:13px 15px">
+              <div style="font-size:12.5px;font-weight:600;margin-bottom:8px">优化建议</div>
+              <div class="adv" style="margin-bottom:6px"><span class="adv-i">1</span><span>首段可再加 1 个痛点细节，点击率通常提升 8–12%。</span></div>
+              <div class="adv" style="margin-bottom:6px"><span class="adv-i">2</span><span>标签可再加 1 个大词（#护肤）拉曝光面。</span></div>
+              <div class="adv"><span class="adv-i">3</span><span>配图 3 张偏少，补一张成分表特写收藏率更好。</span></div>
+            </div>
+
+            <button class="btn" style="background:#18181b;box-shadow:0 4px 14px -4px rgba(0,0,0,.4)">
+              <svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+              一键采纳全部建议
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======= VIEW 3: 发布 ======= -->
+      <div class="view" data-view="3">
+        <div class="gstrip">
+          <div class="gstrip-ic">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff2e4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>
+          </div>
+          <div class="gstrip-tx">内容已就绪 · 关联账号后导出到小红书 App 手动发布</div>
+          <span class="pill" style="margin-left:auto">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+            合规通过
+          </span>
+        </div>
+
+        <div class="risk">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5Z"/><path d="M12 8v5M12 16h.01"/></svg>
+          <div>
+            <b>不做站外自动发布</b>
+            <span>小红书未开放内容发布 API，逆向其发布链路存在封号与违规风险。本工具只负责「生成 + 校对 + 导出」，最终发布请在小红书官方 App 内完成，随后回填笔记链接用于数据追踪。</span>
+          </div>
+        </div>
+
+        <div style="padding:15px;display:flex;flex-direction:column;gap:16px">
+          <div>
+            <label class="lbl">发布账号</label>
+            <div style="display:flex;flex-direction:column;gap:7px">
+              <button class="acct on">
+                <span class="radio"><i></i></span>
+                <span class="acc-av" style="width:26px;height:26px">木</span>
+                <span style="flex:1;text-align:left">
+                  <span style="display:block;font-size:13px;font-weight:500">木木的生活笔记</span>
+                  <small style="display:block;font-size:11px;color:var(--faint)">12.4 万粉 · 简介已设置</small>
+                </span>
+                <span class="pill">已授权</span>
+              </button>
+              <button class="acct">
+                <span class="radio"><i></i></span>
+                <span class="acc-av" style="width:26px;height:26px;background:linear-gradient(140deg,#d9e6ff,#bcd2f7);color:#1e3a8a">木</span>
+                <span style="flex:1;text-align:left">
+                  <span style="display:block;font-size:13px;font-weight:500">木木测评室</span>
+                  <small style="display:block;font-size:11px;color:var(--faint)">3.1 万粉 · 简介已设置</small>
+                </span>
+                <span class="pill">已授权</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="lbl">发布时间</label>
+            <div class="tl">
+              <button class="tl-b on"><div class="tl-h on-t">现在</div><div class="tl-v">立即</div></button>
+              <button class="tl-b"><div class="tl-h">AI 推荐</div><div class="tl-v">19:30</div></button>
+              <button class="tl-b"><div class="tl-h">晚间高峰</div><div class="tl-v">20:00</div></button>
+              <button class="tl-b"><div class="tl-h">午间</div><div class="tl-v">12:15</div></button>
+              <button class="tl-b"><div class="tl-h">早通勤</div><div class="tl-v">07:40</div></button>
+            </div>
+            <p style="font-size:11.5px;color:var(--faint);margin-top:8px;line-height:1.5">
+              AI 推荐 <b style="color:var(--accent);font-weight:600">19:30</b>：该账号近 30 篇笔记中，19:00–20:30 发布的笔记平均曝光高出 43%。
+            </p>
+          </div>
+
+          <div>
+            <label class="lbl">配图顺序 · 拖拽调整</label>
+            <div id="slots">
+              <div class="slot">
+                <span class="slot-grip"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></svg></span>
+                <span class="slot-th" style="background:linear-gradient(150deg,#eef6f2,#dceee5)"></span>
+                <span class="slot-tx">封面 · 换季爆皮别乱买<small>sparse · 首图决定 80% 点击</small></span>
+                <span class="slot-no">01</span>
+              </div>
+              <div class="slot">
+                <span class="slot-grip"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></svg></span>
+                <span class="slot-th" style="background:linear-gradient(150deg,#eef6f2,#dceee5)"></span>
+                <span class="slot-tx">踩过的 3 个坑<small>balanced · 3:4 · 1080×1440</small></span>
+                <span class="slot-no">02</span>
+              </div>
+              <div class="slot">
+                <span class="slot-grip"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></svg></span>
+                <span class="slot-th" style="background:linear-gradient(150deg,#eef6f2,#dceee5)"></span>
+                <span class="slot-tx">成分表干净到放心<small>dense · 收藏率高</small></span>
+                <span class="slot-no">03</span>
+              </div>
+              <div class="drop">+ 添加图片（支持 JPG / PNG，最多 9 张）</div>
+            </div>
+          </div>
+
+          <div>
+            <label class="lbl">参与话题</label>
+            <div class="tags">
+              <span class="tag">#油皮护肤<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+              <span class="tag">#换季护肤<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+              <span class="tag">#面霜测评<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+              <span class="tag">#平价好物<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+              <span class="tag">#学生党必看<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+              <span class="tag">#烂脸自救<button data-x><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>
+            </div>
+          </div>
+
+          <div class="pub-sum">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <span>导出后请在小红书 App 内以关联账号「木木的生活笔记」发布。发布成功后回到本页标记已发布，系统会定期回收该笔记的曝光数据并回写选题库。</span>
+          </div>
+
+          <button class="btn" id="export">
+            <svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+            导出到小红书 App 发布
+          </button>
+
+          <div class="pubmark">
+            <div class="pubmark-hd">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              <h3 style="font-size:13px;font-weight:600">标记已发布</h3>
+              <span class="hint" style="margin-left:auto;font-size:11px;color:var(--faint)">发布后回填</span>
+            </div>
+            <p style="font-size:11.5px;color:var(--muted);line-height:1.55;margin-bottom:10px">
+              在小红书 App 发布成功后，粘贴笔记链接以关联该篇笔记，用于后续曝光数据追踪与爆款复盘。
+            </p>
+            <label class="lbl" for="noteLink">笔记链接</label>
+            <input class="inp" id="noteLink" type="url" placeholder="https://www.xiaohongshu.com/explore/..." spellcheck="false">
+            <div class="linkrow">
+              <button class="btn ghost" id="paste">
+                <svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                从剪贴板粘贴
+              </button>
+              <button class="btn" id="pub">
+                <svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                已发布，绑定链接
+              </button>
+            </div>
+          </div>
+
+          <div class="bound" id="bound" hidden>
+            <span class="bound-i"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span>
+            <div style="flex:1;min-width:0">
+              <div class="bound-t">已绑定笔记 · 数据追踪中</div>
+              <a class="bound-l" id="boundLink" href="#" target="_blank" rel="noopener"></a>
+            </div>
+            <span class="pill">今日 20:14</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ---------- RIGHT ---------- -->
+  <div class="col side-col">
+    <div class="board-r" style="display:contents">
+      <section class="card" style="padding:13px 15px 16px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg>
+          <h3 style="font-size:13px;font-weight:600">笔记预览</h3>
+          <span class="live" style="margin-left:auto"><i></i>同步中</span>
+        </div>
+
+        <div class="phone">
+          <div class="ph-status"><span>9:41</span><span style="display:flex;gap:4px;align-items:center"><svg viewBox="0 0 24 24"><path d="M2 20h3V9H2zM7 20h3V4H7zM12 20h3v-8h-3zM17 20h3V2h-3z"/></svg><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg></span></div>
+          <div class="ph-nav">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <span class="ph-nav-l">笔记</span>
+            <span class="ph-nav-b"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="5" cy="12" r="1.6"/></svg></span>
+          </div>
+          <div class="ph-scroll">
+            <div class="ph-cover cov-a"><span class="ph-badge">方案 A</span><div class="ph-ct" id="phTitle2">换季爆皮别乱买！这罐油皮面霜我回购了 8 次</div></div>
+            <div class="ph-body">
+              <div class="ph-au">
+                <div class="ph-av"></div>
+                <div class="ph-au-tx"><div class="ph-nm">木木的生活笔记</div><div class="ph-fo">刚刚</div></div>
+                <button class="ph-follow">关注</button>
+              </div>
+              <div class="ph-tx" id="phBody2"></div>
+              <div class="ph-tagm" id="phTags2"></div>
+              <div class="ph-time">编辑于 10 月 10 日 · 广东</div>
+            </div>
+          </div>
+          <div class="ph-meta">
+            <span>刚刚</span>
+            <span class="ph-meta-r">
+              <span><svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>8.6 万</span>
+              <span><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>4.1 千</span>
+              <span><svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>6.2 千</span>
+            </span>
+          </div>
+          <div class="ph-act">
+            <span class="ph-act-l">
+              <svg viewBox="0 0 24 24"><path d="m12 3 2.1 6.2L21 12l-6.9 2.8L12 21l-2.1-6.2L3 12l6.9-2.8Z"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+              <svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
+            </span>
+            <span class="ph-act-r"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>收藏</span>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:14px">
+          <button class="btn ghost" id="copy2">
+            <svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            复制文案
+          </button>
+          <button class="btn ghost" id="save">
+            <svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+            存为草稿
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="fnote">
+  <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+  <span>本页面为产品设计稿：数据为演示占位，不含真实接口。预览区模拟小红书笔记的呈现效果，实际发布仍以官方 App 为准。</span>
+</div>
+
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+  <span id="toastTx">已复制到剪贴板</span>
+</div>
+
+<script>
+/* ---------- steps ---------- */
+const steps = document.querySelectorAll('.step');
+const views = document.querySelectorAll('.view');
+steps.forEach(s=>s.addEventListener('click',()=>{
+  const v = s.dataset.v;
+  steps.forEach(x=>{x.classList.remove('on'); if(+x.dataset.v < +v) x.classList.add('done'); else if(+x.dataset.v > +v) x.classList.remove('done');});
+  s.classList.add('on');
+  views.forEach(x=>x.classList.toggle('on', x.dataset.view===v));
+  window.scrollTo({top:0,behavior:'smooth'});
+}));
+
+/* ---------- chips / switches ---------- */
+document.querySelectorAll('[data-multi] .chip, [data-single] button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const p=b.parentElement;
+    if(p.dataset.multi){
+      b.classList.toggle('on');
+    }else{
+      p.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+    }
+  });
+});
+
+/* ---------- sliders ---------- */
+const len=document.getElementById('len'), lenV=document.getElementById('lenV');
+len.addEventListener('input',()=>lenV.textContent=len.value+' 字');
+const emo=document.getElementById('emo'), emoV=document.getElementById('emoV');
+const emoTxt=['无','极少','偏少','适中','偏多','密集'];
+emo.addEventListener('input',()=>emoV.textContent=emoTxt[emo.value]);
+
+/* ---------- trend bars ---------- */
+const tv=[[38,30],[45,34],[42,31],[58,39],[66,43],[61,41],[84,46]];
+const days=['一','二','三','四','五','六','日'];
+const peak = tv.reduce((m,v,i)=>v[0]>tv[m][0]?i:m,0);
+document.getElementById('trend').innerHTML = tv
+  .map(([a,b],i)=>`<span class="tcol" title="${days[i]} 指数 ${a} · 均值 ${b}"><i class="a" style="height:${a*1.06}%"></i><i class="b" style="height:${b*1.06}%"></i></span>`)
+  .join('');
+document.getElementById('trendX').innerHTML = days.map((d,i)=>`<span class="${i===peak?'pk':''}">${d}</span>`).join('');
+
+/* ---------- preview sync ---------- */
+const body=document.getElementById('body');
+const tagBox=document.getElementById('tags');
+let curTitle = document.querySelector('.tit.on .tit-tx').textContent;
+
+function curTags(){ return [...tagBox.querySelectorAll('.tag:not(.add)')].map(t=>t.firstChild.textContent.trim()); }
+
+function hl(s){
+  // highlight ▫️ bullets and numbers
+  return s.split('\n').map(line=>{
+    const m = line.match(/^(▫️\s*)(.*)$/);
+    if(m) return `<span class="hl">▫️</span>${m[2]}`;
+    return line.replace(/(\d+)/g,'<span class="hl">$1</span>');
+  }).join('\n');
+}
+
+function sync(){
+  const txt = body.value;
+  ['phBody','phBody2'].forEach(id=>document.getElementById(id).innerHTML = hl(txt));
+  const tags = curTags().join(' ');
+  ['phTags','phTags2'].forEach(id=>document.getElementById(id).textContent = tags);
+  const n = txt.replace(/\s/g,'').length;
+  document.querySelector('#cnt b').textContent = n;
+}
+body.addEventListener('input',sync);
+
+/* ---------- title pick ---------- */
+document.querySelectorAll('.tit').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tit').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    curTitle = t.querySelector('.tit-tx').textContent;
+    ['phTitle','phTitle2'].forEach(id=>document.getElementById(id).textContent = curTitle);
+    ring(Math.round(+t.dataset.score*.94));
+    toast('已切换标题 · 爆款分 '+t.dataset.score);
+  });
+});
+
+/* ---------- tag remove ---------- */
+document.addEventListener('click',e=>{
+  const x=e.target.closest('[data-x]');
+  if(x){ const tag=x.parentElement; tag.remove(); sync(); }
+});
+
+/* ---------- ring ---------- */
+let ringV=0;
+function ring(to){
+  const arc=document.getElementById('ringArc');
+  arc.style.strokeDashoffset = 232.5*(1-to/100);
+  arc.style.stroke = to>=85?'#ff2e4d':to>=70?'#f59e0b':'#a1a1aa';
+  let cur=0;
+  clearInterval(window.__ri);
+  window.__ri=setInterval(()=>{
+    cur += (to-cur)*0.14;
+    if(Math.abs(to-cur)<0.4){ cur=to; clearInterval(window.__ri); }
+    document.getElementById('ringN').textContent = Math.round(cur);
+  },22);
+}
+
+/* ---------- generate ---------- */
+const ORIG = body.value;
+let busy=false;
+function gen(){
+  if(busy) return; busy=true;
+  const btn=document.getElementById('gen');
+  btn.innerHTML = '<svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg> 生成中…';
+  btn[disabled]=true;
+  body.value='';
+  body.style.opacity='.4';
+  document.getElementById('cnt').innerHTML='正在组织语言…';
+  setTimeout(()=>{
+    body.value=ORIG;
+    body.style.opacity='1';
+    btn.innerHTML='<svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.6L4.5 10l5.6 1.9L12 17.5l1.9-5.6L19.5 10l-5.6-1.4Z"/><path d="M18.5 16.5 18 19l-2.5.5 2.5.5.5 2.5.5-2.5 2.5-.5-2.5-.5Z"/></svg> AI 生成内容';
+    btn[disabled]=false;
+    busy=false;
+    sync();
+    toast('已生成新内容 · 合规检测通过');
+  },1250);
+}
+document.getElementById('gen').addEventListener('click',gen);
+document.getElementById('regen').addEventListener('click',()=>{ gen(); });
+
+/* ---------- save draft ---------- */
+document.getElementById('save').addEventListener('click',()=>toast('已存为草稿'));
+
+/* ---------- toast ---------- */
+let tt;
+function toast(m){
+  document.getElementById('toastTx').textContent=m;
+  const el=document.getElementById('toast');
+  el.classList.add('on');
+  clearTimeout(tt);
+  tt=setTimeout(()=>el.classList.remove('on'),1900);
+}
+function doCopy(){
+  const t = curTitle+'\n\n'+body.value+'\n\n'+curTags().join(' ');
+  if(navigator.clipboard) navigator.clipboard.writeText(t).catch(()=>{});
+  toast('已复制标题 + 正文 + 标签');
+}
+document.getElementById('copy').addEventListener('click',doCopy);
+document.getElementById('copy2').addEventListener('click',doCopy);
+
+/* ---------- publish view single-select ---------- */
+document.querySelectorAll('.acct').forEach(a=>a.addEventListener('click',()=>{
+  document.querySelectorAll('.acct').forEach(x=>x.classList.remove('on'));
+  a.classList.add('on');
+}));
+document.querySelectorAll('.tl-b').forEach(a=>a.addEventListener('click',()=>{
+  document.querySelectorAll('.tl-b').forEach(x=>{x.classList.remove('on');x.querySelector('.tl-h').classList.remove('on-t');});
+  a.classList.add('on'); a.querySelector('.tl-h').classList.add('on-t');
+}));
+
+/* ---------- custom topic ---------- */
+const cBrief=document.getElementById('cBrief'), cBriefN=document.getElementById('cBriefN');
+cBrief.addEventListener('input',()=>{cBriefN.textContent=cBrief.value.trim().length;});
+document.getElementById('cUse').addEventListener('click',()=>{
+  const t=document.getElementById('cTitle').value.trim();
+  const b=cBrief.value.trim();
+  if(!t){toast('请先填写题目');document.getElementById('cTitle').focus();return;}
+  if(b.length<10){toast('内容概要至少 10 字，AI 才能抓到重点');cBrief.focus();return;}
+  // 切到 AI 生成视图
+  document.querySelector('.step[data-v="1"]').click();
+  setTimeout(()=>{
+    toast('已按自定义选题生成 · 概要 '+b.length+' 字');
+    ring(90);
+  },260);
+});
+
+/* ---------- image card generation ---------- */
+// 风格决定渲染特征（线条/装饰/底色），配色只覆盖颜色 —— 对应 SKILL.md 的 style/palette 正交关系
+const STYLE={
+  cute:        {bg:'linear-gradient(150deg,#fff2f6,#ffe0ec)', t:'#7a2f4d', sub:'#a85577', k:'rounded',  deco:'blob',    wt:700},
+  fresh:       {bg:'linear-gradient(150deg,#eef6f2,#dceee5)', t:'#2f4a3d', sub:'#5c7a6b', k:'caps',    deco:'none',    wt:700},
+  warm:        {bg:'linear-gradient(150deg,#fff3e2,#ffe3c9)', t:'#5a3a22', sub:'#8a6042', k:'caps',    deco:'dot',     wt:600},
+  bold:        {bg:'linear-gradient(150deg,#ffe9ec,#ffd2d8)', t:'#8c1024', sub:'#a8324a', k:'block',   deco:'bar',     wt:800},
+  minimal:     {bg:'linear-gradient(150deg,#f7f7f8,#ececef)', t:'#1c1c1f', sub:'#6b6b73', k:'caps',    deco:'none',    wt:500},
+  retro:       {bg:'linear-gradient(150deg,#f7ecd8,#e8d5b0)', t:'#4a3722', sub:'#7a5f3d', k:'serif',   deco:'frame',   wt:700},
+  pop:         {bg:'linear-gradient(150deg,#fff0d6,#ffd9e8)', t:'#7a1f6b', sub:'#a83a91', k:'block',   deco:'star',    wt:800},
+  notion:      {bg:'#ffffff',                              t:'#1f2328', sub:'#656d76', k:'caps',    deco:'line',    wt:600},
+  chalkboard:  {bg:'linear-gradient(150deg,#2b2b2f,#1c1c20)', t:'#f2f2f2', sub:'#c9c9cf', k:'caps',    deco:'chalk',   wt:600},
+  'study-notes':{bg:'linear-gradient(150deg,#fdfbf3,#f7f2e4)',t:'#1b3a8c', sub:'#5b6b8c', k:'caps',    deco:'hand',    wt:600},
+  'screen-print':{bg:'linear-gradient(150deg,#f0ece4,#e2dccc)',t:'#1a1a18', sub:'#4d4a44', k:'block',   deco:'halftone',wt:800},
+  'sketch-notes':{bg:'linear-gradient(150deg,#f7f3ec,#efe6d8)',t:'#3d3129', sub:'#7a6a5c', k:'caps',    deco:'wobble',  wt:600},
+};
+const PAL={
+  fresh:   {bg:'linear-gradient(150deg,#eef6f2,#dceee5)',t:'#2f4a3d',sub:'#5c7a6b'},
+  warm:    {bg:'linear-gradient(150deg,#fff3e2,#ffe3c9)',t:'#5a3a22',sub:'#8a6042'},
+  macaron: {bg:'linear-gradient(150deg,#f7f3ec,#e6dcef)',t:'#4a3f55',sub:'#7b6b8a'},
+};
+// 结构：封面(sparse) → 内容(balanced/dense/list/comparison) → 结尾(sparse)
+const CARDS=[
+  {k:'cover',    t:'换季爆皮<br>别乱买！',     l:['油皮','面霜'],       lay:'sparse'},
+  {k:'content',  t:'踩过的 3 个坑',            l:['成分','步骤'],       lay:'balanced'},
+  {k:'content',  t:'质地与吸收<br>实测',       l:['30秒','不搓泥'],     lay:'balanced'},
+  {k:'content',  t:'成分表<br>干净到放心',      l:['神经酰胺'],         lay:'dense'},
+  {k:'content',  t:'油皮夏天<br>也不闷痘',     l:['实测'],             lay:'comparison'},
+  {k:'content',  t:'200 出头<br>怎么选',      l:['学生党'],           lay:'list'},
+  {k:'content',  t:'回购清单',                 l:['囤货'],             lay:'list'},
+  {k:'ending',   t:'换季护肤<br>先做减法',      l:['避坑'],             lay:'sparse'},
+  {k:'ending',   t:'收藏这份<br>换季清单',      l:['备用'],             lay:'sparse'},
+];
+// 兼容度矩阵，源自 SKILL.md「Style × Layout Matrix」：✓✓ 强推 / ✓ 适配 / ✗ 避免
+const COMPAT={
+  'cute':        {sparse:2,balanced:2,dense:1,list:2,comparison:1,flow:1,mindmap:1,quadrant:1},
+  'fresh':       {sparse:2,balanced:2,dense:1,list:1,comparison:1,flow:2,mindmap:1,quadrant:1},
+  'warm':        {sparse:2,balanced:2,dense:1,list:1,comparison:2,flow:1,mindmap:1,quadrant:1},
+  'bold':        {sparse:2,balanced:1,dense:1,list:2,comparison:2,flow:1,mindmap:1,quadrant:2},
+  'minimal':     {sparse:2,balanced:2,dense:2,list:1,comparison:1,flow:1,mindmap:1,quadrant:1},
+  'retro':       {sparse:2,balanced:2,dense:1,list:2,comparison:1,flow:1,mindmap:1,quadrant:1},
+  'pop':         {sparse:2,balanced:2,dense:1,list:2,comparison:2,flow:1,mindmap:1,quadrant:1},
+  'notion':      {sparse:2,balanced:2,dense:2,list:2,comparison:2,flow:2,mindmap:2,quadrant:2},
+  'chalkboard':  {sparse:2,balanced:2,dense:2,list:2,comparison:1,flow:2,mindmap:2,quadrant:1},
+  'study-notes': {sparse:0,balanced:1,dense:2,list:2,comparison:1,flow:1,mindmap:2,quadrant:1},
+  'screen-print':{sparse:2,balanced:2,dense:0,list:1,comparison:2,flow:1,mindmap:0,quadrant:2},
+  'sketch-notes':{sparse:1,balanced:2,dense:2,list:2,comparison:1,flow:2,mindmap:2,quadrant:1},
+};
+// 布局 → 信息密度（决定标签数量与排布）
+const LAYOUT={
+  sparse:    {tags:1, mark:'maximum-impact'},
+  balanced:  {tags:2, mark:'standard'},
+  dense:     {tags:4, mark:'knowledge'},
+  list:      {tags:3, mark:'ranking'},
+  comparison: {tags:2, mark:'versus', dual:true},
+  flow:      {tags:3, mark:'process'},
+  mindmap:   {tags:4, mark:'radial'},
+  quadrant:  {tags:4, mark:'quad'},
+};
+const imgsBox=document.getElementById('imgs');
+let imgBusy=false;
+
+// auto 模式：封面 sparse 起、内容按轮换、结尾 sparse 收（SKILL.md Content Breakdown 原则）
+function resolveLayout(card,i,total,style,override){
+  if(override && override!=='auto') return override;
+  if(i===0) return 'sparse';
+  if(i===total-1) return 'sparse';
+  const pool=['balanced','dense','list','comparison','flow'];
+  const lv=COMPAT[style]?COMPAT[style][pool[i%pool.length]]:1;
+  return lv>0 ? pool[i%pool.length] : 'balanced';
+}
+
+function renderImgs(n,pal,style,layout){
+  const st=STYLE[style]||STYLE.fresh;
+  // 配色覆盖只改颜色，不改渲染特征（对齐 SKILL.md palette 语义）
+  const p=PAL[pal];
+  const skin={...st, ...(p&&p.bg?{bg:p.bg,t:p.t,sub:p.sub}:{})};
+  const ov=(layout&&layout!=='auto')?layout:null;
+  imgsBox.innerHTML=CARDS.slice(0,n).map((c,i)=>{
+    const lay=resolveLayout(c,i,n,style,ov);
+    const L=LAYOUT[lay]||LAYOUT.balanced;
+    const tags=c.l.slice(0,L.tags);
+    const cv=(COMPAT[style]||{})[lay];
+    return `
+    <button class="imgc">
+      <span class="imgc-art st-${st.deco} k-${st.k} ly-${lay}"
+            style="background:${skin.bg};color:${skin.t};--t:${skin.t};--sub:${skin.sub};--wt:${skin.wt}">
+        <span class="imgc-no">${String(i+1).padStart(2,'0')}</span>
+        <span class="imgc-k">${c.k}</span>
+        <span class="imgc-t">${c.t}</span>
+        <span class="imgc-l">${tags.map(x=>`<span>${x}</span>`).join('')}</span>
+        ${L.dual?'<span class="imgc-dual"><i></i><i></i></span>':''}
+        ${lay==='mindmap'?'<span class="imgc-mm"><i></i><i></i><i></i><i></i></span>':''}
+        ${lay==='quadrant'?'<span class="imgc-qd"><i></i><i></i><i></i><i></i></span>':''}
+        ${lay==='flow'?'<span class="imgc-fl"><i></i><i></i><i></i></span>':''}
+      </span>
+      <span class="imgc-bd">
+        <span class="imgc-tx">${c.t.replace(/<br>/g,'')}</span>
+        <span class="imgc-sub">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+          ${lay} · 3:4 · 1080×1440
+          ${ov&&cv===0?'<em class="warnc">· 组合不推荐</em>':cv===2?'<em class="okc">✓ 强推</em>':''}
+        </span>
+      </span>
+    </button>`;
+  }).join('');
+}
+document.getElementById('imgPal').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#imgPal button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  renderImgs(+document.getElementById('imgCount').value, b.dataset.p, curStyle());
+});
+const curPal=()=>{const b=document.querySelector('#imgPal button.on');return b?b.dataset.p:'fresh';};
+const curStyle=()=>document.getElementById('imgStyle').value||'fresh';
+const curLayout=()=>document.getElementById('imgLayout').value||'auto';
+const repaint=()=>renderImgs(+document.getElementById('imgCount').value, curPal(), curStyle(), curLayout());
+
+document.getElementById('imgStyle').addEventListener('change',()=>{
+  repaint();
+  toast('风格已切换 · 渲染规则已更新');
+});
+document.getElementById('imgLayout').addEventListener('change',()=>{
+  repaint();
+  const lay=curLayout();
+  toast(lay==='auto'?'已恢复自动布局编排':'布局已锁定为 '+lay);
+});
+document.getElementById('imgCount').addEventListener('change',repaint);
+document.getElementById('imgGen').addEventListener('click',()=>{
+  if(imgBusy) return; imgBusy=true;
+  const btn=document.getElementById('imgGen');
+  const n=+document.getElementById('imgCount').value;
+  const pal=curPal(), sty=curStyle(), lay=curLayout();
+  btn.innerHTML='<svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg> 生成中…';
+  btn[disabled]=true;
+  imgsBox.innerHTML=Array.from({length:n},()=>`<div class="imgc"><div class="imgc-empty"><svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.6-4.6a2 2 0 0 0-2.8 0L3 21"/></svg><span>渲染中</span></div><div class="imgc-bd"><div class="sk" style="height:11px;width:80%"></div><div class="sk" style="height:9px;width:52%;margin-top:6px"></div></div></div>`).join('');
+  setTimeout(()=>{
+    renderImgs(n,pal,sty,lay);
+    btn.innerHTML='<svg class="ic-w" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.6L4.5 10l5.6 1.9L12 17.5l1.9-5.6L19.5 10l-5.6-1.4Z"/><path d="M18.5 16.5 18 19l-2.5.5 2.5.5.5 2.5.5-2.5 2.5-.5-2.5-.5Z"/></svg> 生成配图';
+    btn[disabled]=false; imgBusy=false;
+    toast('已生成 '+n+' 张信息卡 · '+sty+' · 首图为系列锚点');
+  },1400);
+});
+renderImgs(6,'fresh',document.getElementById('imgStyle').value,'auto');
+
+/* ---------- publish: export + link binding ---------- */
+document.getElementById('export').addEventListener('click',()=>{
+  doCopy();
+  setTimeout(()=>toast('配图已排好序，可直接在 App 内按序上传'),700);
+});
+const noteLink=document.getElementById('noteLink');
+document.getElementById('paste').addEventListener('click',async()=>{
+  try{
+    const t=await navigator.clipboard.readText();
+    if(t && /^https?:\/\//.test(t.trim())){ noteLink.value=t.trim(); toast('已从剪贴板读取链接'); }
+    else toast('剪贴板里没有有效的 http 链接');
+  }catch(e){ toast('无法读取剪贴板，请手动粘贴'); }
+});
+noteLink.addEventListener('input',()=>noteLink.classList.toggle('bad',!!noteLink.value && !/^https?:\/\//.test(noteLink.value.trim())));
+document.getElementById('pub').addEventListener('click',()=>{
+  const v=noteLink.value.trim();
+  if(!v){ toast('请先填写笔记链接'); noteLink.focus(); return; }
+  if(!/^https?:\/\/[^\s]*xiaohongshu\.com\//.test(v)){ noteLink.classList.add('bad'); toast('链接需为 xiaohongshu.com 下的笔记地址'); return; }
+  document.getElementById('boundLink').textContent=v;
+  document.getElementById('boundLink').href=v;
+  document.getElementById('bound').hidden=false;
+  toast('已绑定笔记，进入数据追踪');
+});
+
+/* ---------- init ---------- */
+sync();
+setTimeout(()=>ring(94),420);
+requestAnimationFrame(()=>document.querySelectorAll('.bfill').forEach(f=>f.style.width=f.dataset.w+'%'));
+
+/* ---------- 从创作中心首页带入的一句话主题 ----------
+   题目取前 40 字（cTitle 有 maxlength），全文落进内容概要；
+   切回选题视图让「用此选题生成」直接可用 */
+const carriedTopic=(new URLSearchParams(location.search).get('topic')||'').trim();
+if(carriedTopic){
+  document.getElementById('cTitle').value=carriedTopic.slice(0,40);
+  cBrief.value=carriedTopic;
+  cBrief.dispatchEvent(new Event('input'));
+  document.querySelector('.step[data-v="0"]').click();
+  toast('首页主题已带入选题台，可直接点「用此选题生成」');
+}
+</script>
+</body>
+</html>

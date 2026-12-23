@@ -60,4 +60,16 @@ describe('XhsStudioTopBar', () => {
     const wrapper = mountBar({ draftTitle: '候选标题一：通勤穿搭攻略' })
     expect(wrapper.get('.xhs-topbar-draft').text()).toBe('候选标题一：通勤穿搭攻略')
   })
+
+  test('steps 具名槽位渲染（C2 顶栏吸收步骤条），未传槽位时不渲染容器', () => {
+    const withSteps = mount(XhsStudioTopBar, {
+      props: { saveState: 'idle' },
+      slots: { steps: '<nav class="stub-steps">四步条</nav>' },
+    })
+    expect(withSteps.find('.xhs-topbar-steps .stub-steps').exists()).toBe(true)
+    expect(withSteps.text()).toContain('四步条')
+
+    const bare = mountBar()
+    expect(bare.find('.xhs-topbar-steps').exists()).toBe(false)
+  })
 })

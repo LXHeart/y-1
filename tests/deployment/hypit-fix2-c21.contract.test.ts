@@ -51,8 +51,11 @@ describe('C107F2-21 iframe 安全策略（TC-F2-21 契约面）', () => {
     expect(fragment).toContain('location = /_hypit_session_access')
     expect(fragment).toMatch(/internal;/)
     // C107F2-37 修正：路由契约是路径参 /api/hypit/sessions/{sid}/access——旧扁平别名
-    // ?sid= 被 Edge exact 路由表 404，auth_request 把 404 升级成 500。
-    expect(fragment).toContain('proxy_pass http://$dh_edge_upstream/api/hypit/sessions/$studio_session/access?$args;')
+    // ?sid= 被 Edge exact 路由表 404，auth_request 把非 401/403 的 404 升级成 500。
+    // 2026-10-12：上游变量改专用 $hypit_api_upstream（DH 退役删 $dh_edge_upstream 后
+    // 复用旧变量会让 nginx 启动即 emerg，见 nginx.conf 同名注释）。
+    expect(fragment).toContain('proxy_pass http://$hypit_api_upstream/api/hypit/sessions/$studio_session/access?$args;')
+    expect(fragment).not.toContain('$dh_edge_upstream')
     expect(fragment).not.toContain('?sid=$studio_session')
     expect(fragment).toContain('proxy_pass_request_body off')
     // 出站断言头来自 auth_request_set 变量（覆盖客户端伪造同名头）。

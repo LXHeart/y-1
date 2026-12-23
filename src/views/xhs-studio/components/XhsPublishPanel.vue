@@ -30,9 +30,9 @@
         type="button"
         class="gl-btn-secondary"
         data-test="xhs-publish-copy"
-        :disabled="copying"
+        :disabled="clipboard.copying.value"
         @click="onCopy"
-      >{{ copying ? '复制中…' : '复制标题+正文+话题' }}</button>
+      >{{ clipboard.copying.value ? '复制中…' : '复制标题+正文+话题' }}</button>
       <p class="xhs-publish-copy-hint">复制后可粘贴到小红书 App 的发布编辑器继续编辑。</p>
     </div>
   </section>
@@ -46,13 +46,15 @@
  * - DeliveryPanel 原样复用：保留 modelValue/platform/disabled/mediaExpected/draftId/
  *   draftVersion/before-export/export-title；省略 suggest-summary（summary 区仅公众号
  *   可见）、studio 导出（studio 会话本轮不接入）、wechatEnabled、bodyReadonly；
- * - 复制按钮走 copyContent 同款双路径剪贴板（clipboard API → execCommand 兜底），
- *   execCommand 返回 false 时如实报失败（不假装已复制）；
+ * - 复制按钮走 useXhsClipboard（C6 换用 C2 抽取的 composable，双路径与失败语义不变）；
  * - 发布账号/发布时间/笔记链接回填 defer：无数据通路，不渲染假控件。
  * 装配写在组件自身（inject 自取，F7），口径参照 ArticleCreationView 的 DeliveryPanel 挂载。
+ * C6（2026-10-12）：约束警示 warning 化（平台限制属需注意风险，非信息提示）、复制换共享
+ * composable；导出主操作在 DeliveryPanel 内（零改动），本组件不新增 gl-btn-primary 保唯一主操作。
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useXhsStudioContext } from '../composables/useXhsStudioContext'
+import { useXhsClipboard } from '../composables/useXhsClipboard'
 import { useXhsImageOrder } from '../composables/useXhsImageOrder'
 import DeliveryPanel from '../../ai-center/components/DeliveryPanel.vue'
 import XhsImageOrderList from './XhsImageOrderList.vue'
@@ -90,37 +92,12 @@ const copyText = computed(() => {
   ].filter(Boolean).join('\n\n')
 })
 
-const copying = ref(false)
+/** 双路径剪贴板（C6 换用 C2 抽取的 composable，行为等价：clipboard API → execCommand
+ *  兜底，失败如实提示不假装已复制）。 */
+const clipboard = useXhsClipboard(notify)
 
-/** 双路径剪贴板（ArticleCreationView.copyContent 同款）；兜底失败如实抛错。 */
-async function copyWithFallback(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return
-  } catch {
-    // 剪贴板 API 不可用/被拒 → execCommand 兜底。
-  }
-  const textarea = document.createElement('textarea')
-  textarea.value = text
-  textarea.style.cssText = 'position:fixed;opacity:0'
-  document.body.appendChild(textarea)
-  textarea.select()
-  const copied = document.execCommand('copy')
-  document.body.removeChild(textarea)
-  if (!copied) throw new Error('copy failed')
-}
-
-async function onCopy(): Promise<void> {
-  if (copying.value) return
-  copying.value = true
-  try {
-    await copyWithFallback(copyText.value)
-    notify('已复制笔记内容')
-  } catch {
-    notify('复制失败，请手动选择文本复制')
-  } finally {
-    copying.value = false
-  }
+function onCopy(): void {
+  void clipboard.copy(copyText.value)
 }
 </script>
 
@@ -134,16 +111,16 @@ async function onCopy(): Promise<void> {
   display: grid;
   gap: var(--space-xxs);
   padding: var(--space-sm) var(--space-md);
-  border: var(--border-width) solid var(--surface-info);
+  border: var(--border-width) solid var(--surface-warning);
   border-radius: var(--radius-md);
-  background: var(--surface-info);
+  background: var(--surface-warning);
 }
 
 .xhs-publish-notice h3 {
   margin: 0;
   font-size: var(--type-body-sm);
   font-weight: var(--weight-heading);
-  color: var(--color-info);
+  color: var(--color-warning);
 }
 
 .xhs-publish-notice p {

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>抖音创作台 · 占位</title>
+<style>
+/*
+ * 抖音创作台 · 占位页（2026-10-12）
+ * 创作中心首页已改为工作台目录，九个平台全部直达各自创作台；本台详细设计后续补。
+ * 占位页只做三件事：顶栏返回创作中心、说明状态、接住 ?topic= 带入的主题。
+ * token 与创作中心首页同一套（宣纸 + 墨色 + 发丝线 + 宋体标题）。
+ */
+:root {
+  --accent: #533afd;
+  --accent-wash: #efecff;
+  --accent-ink: #3a28b8;
+  --bg: #f6f6f2;
+  --bg-raised: #fbfbf8;
+  --ink: #1b1b18;
+  --ink-2: #4d4d46;
+  --ink-3: #8b8b83;
+  --rule: #e3e3db;
+  --rule-strong: #cfcfc5;
+  --sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Source Han Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  --serif: 'Songti SC', 'Source Han Serif SC', 'Noto Serif CJK SC', 'Source Han Serif CN', STSong, SimSun, Georgia, serif;
+  --measure: 880px;
+  --radius: 4px;
+  --t-hero: 34px;  --lh-hero: 1.45;
+  --t-sm: 13.5px;  --lh-sm: 1.75;
+  --t-cap: 12.5px; --lh-cap: 1.7;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --accent-wash: #1e1b38;
+  --accent-ink: #b3a8ff;
+  --bg: #100f12;
+  --bg-raised: #17161b;
+  --ink: #eceae4;
+  --ink-2: #b3b1a9;
+  --ink-3: #85837c;
+  --rule: #2a292e;
+  --rule-strong: #3b3a41;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+h1, p, dl, dd, dt { margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.app-header { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--rule); }
+.bar { max-width: var(--measure); margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 20px; }
+.seal { width: 30px; height: 30px; display: grid; place-items: center; background: var(--accent); color: #fff; font-family: var(--serif); font-size: 17px; line-height: 1; border-radius: 2px; }
+.brand-name { font-family: var(--serif); font-size: 16px; letter-spacing: 0.06em; }
+.brand-sub { font-size: var(--t-cap); color: var(--ink-3); line-height: 1.4; }
+.bar-right { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.back { color: var(--ink-3); text-decoration: none; font-size: var(--t-sm); white-space: nowrap; }
+.back:hover { color: var(--ink); }
+.linkish { padding: 0; border: 0; background: none; color: var(--ink-3); font-size: var(--t-sm); cursor: pointer; white-space: nowrap; }
+.linkish:hover { color: var(--ink); }
+
+.page { max-width: 660px; margin: 0 auto; padding: 72px 24px 96px; }
+.kicker { font-family: var(--serif); font-size: var(--t-cap); letter-spacing: 0.32em; color: var(--accent-ink); margin-bottom: 18px; }
+.title { font-family: var(--serif); font-size: var(--t-hero); line-height: var(--lh-hero); letter-spacing: 0.03em; font-weight: 400; }
+.sub { margin-top: 12px; color: var(--ink-2); font-size: var(--t-sm); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 44px; margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.facts dt { color: var(--ink-3); font-size: var(--t-cap); }
+.facts dd { font-family: var(--serif); font-size: 17px; letter-spacing: 0.02em; }
+.topic { margin-top: 34px; padding: 16px 18px; border: 1px solid var(--rule); border-left: 2px solid var(--accent); background: var(--bg-raised); }
+.topic .cap { color: var(--ink-3); font-size: var(--t-cap); }
+.topic-text { margin-top: 4px; font-size: var(--t-sm); line-height: var(--lh-sm); }
+.backline { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--rule); }
+
+@media (max-width: 560px) {
+  .brand-sub { display: none; }
+  .title { font-size: 26px; }
+}
+</style>
+<script>
+try {
+  const t = localStorage.getItem('proto-theme');
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+} catch (e) { /* file:// 下可能不可用，保持默认亮色 */ }
+</script>
+</head>
+<body>
+<header class="app-header">
+  <div class="bar">
+    <a class="back" href="../index.html">← 创作中心</a>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <div class="seal" aria-hidden="true">抖</div>
+      <div>
+        <p class="brand-name">抖音创作台</p>
+        <p class="brand-sub">占位 · 待详细设计</p>
+      </div>
+    </div>
+    <div class="bar-right">
+      <button class="linkish" type="button" id="theme-toggle" title="切换明暗">明 / 暗</button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <p class="kicker">工作台 · 占位</p>
+  <h1 class="title">抖音创作台</h1>
+  <p class="sub">这个平台的工作台还没有开始详细设计。从创作中心首页的直达链路已经打通，后续版本会在这里展开：选题灵感、AI 生成、校对、发布。</p>
+
+  <dl class="facts">
+    <div><dt>支持形式</dt><dd>图文 · 视频</dd></div>
+    <div><dt>状态</dt><dd>占位页 · 待详细设计</dd></div>
+  </dl>
+
+  <div class="topic" data-topic-box hidden>
+    <p class="cap">带入的主题</p>
+    <p class="topic-text" data-topic-text></p>
+    <p class="cap" style="margin-top: 8px;">正式设计后会接进本台的选题输入</p>
+  </div>
+
+  <p class="backline"><a class="back" href="../index.html">← 返回创作中心</a></p>
+</main>
+
+<script>
+const carried = (new URLSearchParams(location.search).get('topic') || '').trim();
+if (carried) {
+  document.querySelector('[data-topic-box]').hidden = false;
+  document.querySelector('[data-topic-text]').textContent = carried;
+}
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  const html = document.documentElement;
+  html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('proto-theme', html.dataset.theme); } catch (e) { /* 忽略 */ }
+});
+</script>
+</body>
+</html>

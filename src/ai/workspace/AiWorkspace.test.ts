@@ -22,10 +22,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('作品入口与现有工作流交接', () => {
-  it('普通首页展示主行动与平台矩阵，旧来源深链仍进入原创作面', async () => {
+  it('普通首页展示决策标题与平台目录，旧来源深链仍进入原创作面', async () => {
     const { wrapper, router } = await open('/')
-    expect(wrapper.text()).toContain('想做点什么？一句话说清就行')
-    expect(wrapper.findAll('.workspace-platform-entry h3').map(item => item.text())).toEqual(['小红书', '抖音', '大众点评', '快手', '视频号', 'Bilibili', '公众号', '知乎', '朋友圈'])
+    expect(wrapper.text()).toContain('从哪个平台开始')
+    expect(wrapper.findAll('[data-testid="platform-entry"] .workspace-pcard-name').map(item => item.text())).toEqual(['小红书创作台', '抖音创作台', '大众点评创作台', '快手创作台', '视频号创作台', 'Bilibili创作台', '公众号创作台', '知乎创作台', '朋友圈创作台'])
     expect(wrapper.text()).toContain('周末城市漫步')
     expect(wrapper.find('[data-testid="center"]').exists()).toBe(false)
     await router.push('/?capability=video&taskId=task-1')
@@ -47,7 +47,7 @@ describe('作品入口与现有工作流交接', () => {
       ['zhihu', 'graphic', 'zhihu-studio'],
       ['moments', 'image-text', 'moments'],
     ]
-    const cards = wrapper.findAll('.workspace-platform-entry')
+    const cards = wrapper.findAll('[data-testid="platform-entry"]')
     expect(cards).toHaveLength(expected.length)
     for (let index = 0; index < expected.length; index++) {
       const [platform, form, targetView] = expected[index]
@@ -61,7 +61,7 @@ describe('作品入口与现有工作流交接', () => {
   })
   it('热点在站内导航时带入主题，深链同样恢复平台与选题', async () => {
     const { wrapper, router } = await open('/')
-    await wrapper.get('.workspace-hot-list a').trigger('click')
+    await wrapper.get('.workspace-hcard a').trigger('click')
     await flushPromises()
     expect(wrapper.findComponent({ name: 'AiCreationCenter' }).props('entry')).toMatchObject({ source: { type: 'hot-topic', title: '周末城市漫步' }, prefill: { topic: '周末城市漫步' } })
     await router.push('/?entry=hot&title=新的选题&platform=zhihu')

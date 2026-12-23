@@ -129,7 +129,7 @@
     <section class="glass-card zhihu-config-card" aria-label="平台规范">
       <h2>平台规范</h2>
       <p class="zhihu-config-summary" data-test="zhihu-format-summary">{{ formatSummary }}</p>
-      <p class="zhihu-config-hint">{{ tipText }}</p>
+      <p class="zhihu-config-tip">{{ tipText }}</p>
     </section>
   </div>
 </template>
@@ -143,6 +143,7 @@
  * - 问题输入经 engine.setQuestion：原文照存，链接本地正则提取 questionId 仅溯源
  *   （zhihu-question.ts 零网络铁律）；任务锁定问题时只读。
  * - 目标字数滑杆/所属专栏/封面风格不渲染：无生成参数通路或数据源（defer，宁缺毋假）。
+ * - 切入角度/结构 chips（原型 f-angle/f-structure）不渲染：无生成参数通路（defer，宁缺毋假）。
  * - 创作提示=契约 structureHints 真实文案，非编造运营话术。
  */
 import { computed } from 'vue'
@@ -215,12 +216,23 @@ function onGenerate(): void {
   gap: var(--space-sm);
 }
 
+/* 区块标题（原型 block-title 语汇）：标题右侧延伸细线（::after --color-border，token 实现不加字面值）。 */
 .zhihu-config-card h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--type-card-title);
   font-weight: var(--weight-heading);
   line-height: var(--leading-card-title);
+}
+
+.zhihu-config-card h2::after {
+  content: '';
+  flex: 1;
+  height: var(--border-width);
+  background: var(--color-border);
 }
 
 .zhihu-config-card > p {
@@ -238,6 +250,17 @@ function onGenerate(): void {
   color: var(--color-text-secondary);
   font-size: var(--type-body-sm);
   line-height: var(--leading-body-sm);
+}
+
+/* 平台规范创作提示（原型 .tip）：虚线框 tip，token 化边框/圆角/内距。 */
+.zhihu-config-tip {
+  margin: 0;
+  padding: var(--space-xs);
+  border: var(--border-width) dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+  line-height: var(--leading-caption);
 }
 
 .zhihu-config-textarea {

@@ -83,6 +83,57 @@ describe('统计（纯前端真实计算）', () => {
   })
 })
 
+describe('【C4】统计增强（表情计数 + 长度徽标）', () => {
+  test('表情按码点计数（组合 emoji/ZWJ 序列多计的口径）+ 低于下限 warning 徽标（真实 50 字阈值）', () => {
+    const { engine, ctx } = mockContext()
+    // 口径：😊👍 各 1 码点；家庭组合 👨‍👩‍👧 为 3 个 Extended_Pictographic 码点（ZWJ 不计）→ 共 5。
+    engine.content.value = '一二三😊👍👨‍👩‍👧'
+    const wrapper = mountEditor(ctx)
+
+    expect(wrapper.get('.xhs-body-stats').text()).toContain('5 表情')
+    // 6 字（码元口径）< 契约下限 50 → warning，且文案带真实阈值（非原型「适中」文案）。
+    const badge = wrapper.get('.xhs-body-stats .badge')
+    expect(badge.classes()).toContain('badge-warning')
+    expect(badge.text()).toContain('低于建议下限 50 字')
+  })
+
+  test('超上限 warning 徽标；达标 success 徽标', () => {
+    const { engine, ctx } = mockContext()
+    engine.content.value = '长'.repeat(1001)
+    const over = mountEditor(ctx)
+    expect(over.get('.xhs-body-stats .badge').classes()).toContain('badge-warning')
+    expect(over.get('.xhs-body-stats .badge').text()).toContain('超建议上限 1000 字')
+
+    engine.content.value = '达'.repeat(300)
+    const ok = mountEditor(ctx)
+    expect(ok.get('.xhs-body-stats .badge').classes()).toContain('badge-success')
+    expect(ok.get('.xhs-body-stats .badge').text()).toContain('符合建议长度')
+  })
+
+  test('formatRule 缺失降级：中性徽标提示以左栏规范为准，不猜阈值；空正文为「未开始」中性态', () => {
+    // 规则缺失（平台无契约数据）：不得拿 50/1000 兜底冒充契约。
+    const engine = useArticleCreation()
+    engine.platform.value = 'xiaohongshu'
+    const ctxNoRule = {
+      engine,
+      autosave: { readonly: computed(() => false) },
+      format: { formatRule: computed(() => null), formatRuleSummary: computed(() => '') },
+    } as unknown as XhsStudioContext
+    engine.content.value = '没有契约数据时的正文'
+    const wrapper = mountEditor(ctxNoRule)
+    const badge = wrapper.get('.xhs-body-stats .badge')
+    expect(badge.classes()).toContain('badge-neutral')
+    expect(badge.text()).toContain('左栏规范')
+
+    // 空正文：未开始（中性态，不判 warning）。
+    const { ctx } = mockContext()
+    const empty = mountEditor(ctx)
+    expect(empty.get('.xhs-body-stats').text()).toContain('0 表情')
+    expect(empty.get('.xhs-body-stats .badge').classes()).toContain('badge-neutral')
+    expect(empty.get('.xhs-body-stats .badge').text()).toContain('未开始')
+  })
+})
+
 describe('v-model 双向', () => {
   test('textarea 输入写回引擎 content 并 emit update:content', async () => {
     const { engine, ctx } = mockContext()

@@ -50,10 +50,13 @@ export interface XhsStudioContext {
 
 export const XHS_STUDIO_CONTEXT_KEY: InjectionKey<XhsStudioContext> = Symbol('xhs-studio-context')
 
-/** 四步固定文案（视图与步骤条共享；冻结物，不在组件内重复定义）。 */
+/** 四步固定文案（视图与步骤条共享；冻结物，不在组件内重复定义）。
+ *  C2 改版（2026-10-12）仅更新 label 对齐原型语义：选题→选题灵感、创作→AI 生成、
+ *  校对→预览校对；key 与 ?step= URL 协议冻结不动（useXhsStudioSteps 只按 key 工作，
+ *  与 label 无关），后续并行者勿据旧文案回改。 */
 export const XHS_STUDIO_STEPS: ReadonlyArray<{ key: XhsStudioStep; label: string }> = [
-  { key: 'pick', label: '选题' },
-  { key: 'generate', label: '创作' },
-  { key: 'proof', label: '校对' },
+  { key: 'pick', label: '选题灵感' },
+  { key: 'generate', label: 'AI 生成' },
+  { key: 'proof', label: '预览校对' },
   { key: 'publish', label: '发布' },
 ]

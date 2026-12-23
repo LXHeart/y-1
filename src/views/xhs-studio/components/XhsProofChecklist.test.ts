@@ -147,6 +147,16 @@ describe('⑦ formatIssues 与汇总真实计数', () => {
     expect(summary.text()).toContain('4 项建议关注')
   })
 
+  test('【C6】汇总含真实总数 N（六项固定条目）与 .gl-num 数值列', () => {
+    const wrapper = mountList({ selectedTitle: 'a'.repeat(21), content: '短'.repeat(30) })
+    const summary = wrapper.get('.xhs-check-summary')
+    // N=items.length：title/body/topics/images/spec/paragraphs 六项固定条目。
+    expect(summary.text()).toContain('共 6 项')
+    expect(summary.find('.badge-neutral .gl-num').text()).toBe('6')
+    // 检查行数值列挂 .gl-num（台账数字）。
+    expect(item(wrapper, 'title').find('.xhs-check-value.gl-num').exists()).toBe(true)
+  })
+
   test('无 formatIssues 时不渲染规范提示区', () => {
     const wrapper = mountList()
     expect(wrapper.find('[data-test="xhs-check-issues"]').exists()).toBe(false)

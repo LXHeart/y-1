@@ -1,0 +1,1628 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>公众号创作台 · 选题 / 成文 / 配图</title>
+<style>
+/*
+ * 公众号创作台（2026-10-12）
+ * 对齐产品真实链路：resolveWorkflow('wechat-official','graphic') → longform → targetView 'article'
+ * 真实步骤是六步（主题/标题/大纲/正文/检查/配图），本台收敛为三段：选题 → 成文 → 配图，
+ * 标题候选与大纲折叠进「成文」过程，因为它们是同一段里的中间产物而非独立决策。
+ *
+ * 契约依据（src/types/article-creation.ts）：
+ *   ArticleTitleOption { title, hook }                      标题候选带钩子
+ *   ImagePlacement { position, description, searchKeywords, prompt }
+ *     —— 同一个配图位同时给出「搜图关键词」和「生图提示词」，所以找图与 AI 生图
+ *        不是两个模式页签，而是同一个位的两种执行方式，本台按这个做。
+ *   ImageSearchResult { url, thumbnailUrl, sourceUrl?, description? }
+ *   GeneratedImage { imageUrl, revisedPrompt? }
+ *   配图规划（src/types/creation-studio.ts）：VisualStrategy story|information|visual，
+ *     VisualPlanItem.role cover|content|summary|illustration，TargetAspect 5 选 1，
+ *     ConsistencyMode reference-image|prompt-only，placement 锚定到具体段落。
+ *
+ * 平台规则（contracts/platform-format-rules.json v2026-09-04）：
+ *   正文 300–3000 字 · 标题 ≤64 字 · 一般不用话题标签 · 需摘要与导语 · 段落间配图留白
+ */
+:root {
+  --og: #07a800;
+  --og-hover: #069000;
+  --og-active: #057a00;
+  --og-wash: #eef8e8;
+  --og-wash-2: #dcf0d0;
+  --og-ink: #045c00;
+  --og-border: #b3de93;
+  --on-og: #fff;
+
+  --bg: #f4f5f2;
+  --surface: #fff;
+  --surface-2: #f8f9f6;
+  --sunk: #edf0ea;
+  --ink: #191b18;
+  --ink-2: #4b504a;
+  --ink-3: #878d85;
+  --border: #e4e8e0;
+  --border-strong: #d0d7cb;
+
+  --ok: #0a9d58;
+  --ok-wash: #e6f7ee;
+  --warn: #b8690a;
+  --warn-wash: #fdf3e2;
+
+  --shadow-xs: 0 1px 2px rgba(25, 40, 20, .05);
+  --shadow-sm: 0 2px 8px rgba(25, 40, 20, .06);
+  --shadow-md: 0 8px 24px rgba(25, 40, 20, .09);
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+
+  --t-hero: 15.5px;
+  --t-title: 15px;
+  --t-body: 13.5px;
+  --t-sm: 13px;
+  --t-cap: 12px;
+  --hit: 40px;
+
+  --shell: 1560px;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --og: #4fc23c;
+  --og-hover: #68d055;
+  --og-active: #7ede6c;
+  --og-wash: #16240f;
+  --og-wash-2: #1d3116;
+  --og-ink: #8fe07f;
+  --og-border: #2b4a1f;
+  --on-og: #08150a;
+
+  --bg: #0f1210;
+  --surface: #171a18;
+  --surface-2: #1c201d;
+  --sunk: #212622;
+  --ink: #eaede9;
+  --ink-2: #b4bab2;
+  --ink-3: #7e857c;
+  --border: #252a25;
+  --border-strong: #343a33;
+
+  --ok: #4ade80;
+  --ok-wash: #10291c;
+  --warn: #e0a860;
+  --warn-wash: #2c2113;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .45);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, .4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, .5);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'PingFang SC', 'HarmonyOS Sans SC', 'Source Han Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: var(--t-body);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea { font: inherit; color: inherit; }
+h1, h2, h3, p, ol, ul, dl, dd, dt { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+:focus-visible { outline: 2px solid var(--og); outline-offset: 2px; border-radius: 4px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-xs); }
+.card-hd { display: flex; align-items: center; gap: 8px; padding: 13px 15px 0; flex-wrap: wrap; }
+.card-ttl { font-size: var(--t-title); font-weight: 600; letter-spacing: .01em; }
+.card-sub { padding: 3px 15px 12px; color: var(--ink-3); font-size: var(--t-cap); line-height: 1.65; }
+.card-bd { padding: 0 15px 15px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink-2);
+  font-size: var(--t-sm); font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.btn:hover { border-color: var(--border-strong); background: var(--surface-2); color: var(--ink); }
+.btn-primary { background: var(--og); border-color: var(--og); color: var(--on-og); }
+.btn-primary:hover { background: var(--og-hover); border-color: var(--og-hover); color: var(--on-og); }
+.btn-ghost { background: none; }
+.btn-quiet { border-color: transparent; background: none; color: var(--ink-3); }
+.btn-quiet:hover { background: var(--sunk); color: var(--ink); border-color: transparent; }
+.btn-sm { min-height: 30px; padding: 0 12px; font-size: var(--t-cap); }
+.btn[aria-pressed="true"] { border-color: var(--og); background: var(--og-wash); color: var(--og-ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+.field-lb { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: var(--t-sm); font-weight: 600; }
+.field-hint { margin-left: auto; color: var(--ink-3); font-size: var(--t-cap); font-weight: 400; font-variant-numeric: tabular-nums; }
+.field-note { margin-top: 5px; color: var(--ink-3); font-size: var(--t-cap); line-height: 1.6; }
+.inp {
+  width: 100%; padding: 8px 11px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font-size: var(--t-body);
+  transition: border-color .15s, box-shadow .15s;
+}
+.inp::placeholder { color: var(--ink-3); }
+.inp:focus { border-color: var(--og); box-shadow: 0 0 0 3px var(--og-wash); outline: none; }
+textarea.inp { min-height: 70px; resize: vertical; line-height: 1.7; }
+
+/* 选项组：整行等分，避免 inline-flex + nowrap 撑爆窄栏 */
+.segs { display: flex; gap: 2px; padding: 3px; background: var(--sunk); border-radius: var(--radius-sm); max-width: 100%; }
+.seg-btn {
+  flex: 1 1 0; min-width: 0; min-height: 30px; padding: 0 6px;
+  border: 0; border-radius: 7px; background: none;
+  color: var(--ink-2); font-size: var(--t-sm); font-weight: 500; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.seg-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs); }
+
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; line-height: 1.7;
+  background: var(--sunk); color: var(--ink-3);
+}
+.tag.og { background: var(--og-wash); color: var(--og-ink); }
+.tag.ok { background: var(--ok-wash); color: var(--ok); }
+.tag.warn { background: var(--warn-wash); color: var(--warn); }
+
+/* ============ 顶栏 ============ */
+.topbar { position: sticky; top: 0; z-index: 40; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar-in { max-width: var(--shell); margin: 0 auto; padding: 11px 24px; display: flex; align-items: center; gap: 20px; }
+.backhome {
+  display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  padding: 6px 10px; border-radius: var(--radius-sm);
+  font-size: var(--t-sm); color: var(--ink-3); text-decoration: none; white-space: nowrap;
+  transition: color .15s, background .15s;
+}
+.backhome:hover { color: var(--ink); background: var(--sunk); }
+.backhome svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+.brand-mk {
+  width: 30px; height: 30px; border-radius: 9px;
+  background: linear-gradient(140deg, var(--og) 0%, var(--og-active) 100%);
+  color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 600;
+}
+.brand-nm { font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; }
+.brand-sub { font-size: 10.5px; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; font-weight: 500; }
+
+.steps { display: flex; align-items: center; gap: 2px; margin-left: 8px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.steps::-webkit-scrollbar { display: none; }
+.step {
+  display: flex; align-items: center; gap: 7px; padding: 6px 12px 6px 8px;
+  border: 0; border-radius: 999px; background: none;
+  color: var(--ink-3); font-size: var(--t-sm); font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.step:hover { background: var(--sunk); color: var(--ink-2); }
+.step-n {
+  width: 20px; height: 20px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background: var(--sunk); color: var(--ink-3);
+  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.step.done .step-n { background: var(--ok-wash); color: var(--ok); }
+.step.done .step-lb { color: var(--ink-2); }
+.step.on { background: var(--og-wash); color: var(--og-ink); }
+.step.on .step-n { background: var(--og); color: var(--on-og); }
+.step-div { width: 16px; height: 1px; background: var(--border-strong); flex: none; }
+.topbar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
+.account { display: flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px; border-radius: 999px; }
+.account-av { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(140deg, var(--og) 0%, var(--og-active) 100%); }
+.account-nm { font-size: var(--t-cap); color: var(--ink-2); }
+
+/* ============ 三栏 ============ */
+.wrap { max-width: var(--shell); margin: 0 auto; padding: 22px 24px 56px; }
+.board { display: grid; grid-template-columns: 300px minmax(0, 1fr) 344px; gap: 16px; align-items: start; }
+.rail { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 74px; max-height: calc(100vh - 90px); overflow-y: auto; scrollbar-width: thin; }
+
+/* 技能选择器（体裁 / 标题公式 / 风格，服务端下发的 CreationStyleSkillOption） */
+.skills { display: grid; gap: 6px; }
+.skill-opt {
+  display: flex; align-items: flex-start; gap: 9px; width: 100%;
+  padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); text-align: left; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.skill-opt:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.skill-opt[aria-pressed="true"] { border-color: var(--og); background: var(--og-wash); }
+.skill-dot { width: 14px; height: 14px; flex: none; margin-top: 3px; border-radius: 50%; border: 2px solid var(--border-strong); }
+.skill-opt[aria-pressed="true"] .skill-dot { border-color: var(--og); background: var(--og); box-shadow: inset 0 0 0 2px var(--surface); }
+.skill-tx { min-width: 0; }
+.skill-nm { display: block; font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.skill-ds { display: block; font-size: var(--t-cap); color: var(--ink-3); line-height: 1.5; }
+
+/* ============ 中栏 ============ */
+.view { display: none; }
+.view.on { display: block; }
+.stage-head { margin-bottom: 16px; }
+.stage-kick { font-size: var(--t-cap); letter-spacing: .16em; color: var(--og-ink); font-weight: 600; text-transform: uppercase; }
+.stage-ttl { margin-top: 5px; font-size: 21px; font-weight: 600; letter-spacing: -.015em; line-height: 1.4; }
+.stage-sub { margin-top: 6px; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.7; max-width: 68ch; }
+
+.rule { display: flex; gap: 9px; padding: 12px 14px; border: 1px solid var(--og-border); border-radius: var(--radius); background: var(--og-wash); }
+.rule-ico { width: 16px; height: 16px; flex: none; margin-top: 2px; stroke: var(--og-ink); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.rule-tx { font-size: var(--t-cap); color: var(--og-ink); line-height: 1.7; }
+
+/* 生成动画 */
+.gen { display: grid; gap: 7px; }
+.gen-step {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-2); color: var(--ink-3); font-size: var(--t-sm); transition: all .2s;
+}
+.gen-step.run { border-color: var(--og-border); background: var(--og-wash); color: var(--og-ink); }
+.gen-step.ok { color: var(--ink-2); }
+.gen-ico {
+  width: 19px; height: 19px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background: var(--sunk); color: var(--ink-3); font-size: 10.5px; font-weight: 700;
+}
+.gen-step.run .gen-ico { background: var(--og); color: var(--on-og); animation: pulse 1s infinite; }
+.gen-step.ok .gen-ico { background: var(--ok-wash); color: var(--ok); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+/* 标题候选：ArticleTitleOption { title, hook } */
+.titles { display: grid; gap: 8px; }
+.title-opt {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start;
+  width: 100%; padding: 11px 12px; text-align: left; cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  transition: border-color .15s, background .15s;
+}
+.title-opt:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.title-opt[aria-pressed="true"] { border-color: var(--og); background: var(--og-wash); }
+.title-pick {
+  width: 16px; height: 16px; margin-top: 3px; flex: none;
+  border-radius: 50%; border: 2px solid var(--border-strong);
+}
+.title-opt[aria-pressed="true"] .title-pick { border-color: var(--og); background: var(--og); box-shadow: inset 0 0 0 2px var(--surface); }
+.title-tx { min-width: 0; }
+.title-main { font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.55; }
+.title-hook { margin-top: 3px; font-size: var(--t-cap); color: var(--ink-3); line-height: 1.6; }
+.title-len { margin-top: 4px; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.title-len.over { color: var(--warn); font-weight: 600; }
+
+/* 大纲 + 正文 */
+.outline { display: grid; gap: 7px; }
+.outline-li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 9px 11px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.outline-no {
+  width: 19px; height: 19px; flex: none; display: grid; place-items: center;
+  border-radius: 6px; background: var(--og-wash); color: var(--og-ink); font-size: 10.5px; font-weight: 700;
+}
+.outline-hd { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.outline-pt { margin-top: 2px; font-size: var(--t-cap); color: var(--ink-3); line-height: 1.65; }
+
+.seg-body { display: grid; gap: 10px; }
+.seg-hd { display: flex; align-items: baseline; gap: 8px; font-size: var(--t-sm); font-weight: 600; }
+.seg-hd-n { color: var(--og-ink); font-variant-numeric: tabular-nums; }
+.seg-hd-c { margin-left: auto; color: var(--ink-3); font-size: var(--t-cap); font-weight: 400; }
+.seg-tx {
+  width: 100%; padding: 12px 13px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.9; resize: vertical;
+}
+.seg-tx:focus { border-color: var(--og); box-shadow: 0 0 0 3px var(--og-wash); outline: none; }
+
+/* 体检 */
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.check-ico { width: 15px; height: 15px; flex: none; margin-top: 3px; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.check.pass .check-ico { stroke: var(--ok); }
+.check.warn .check-ico { stroke: var(--warn); }
+.check.pass { background: var(--ok-wash); }
+.check.warn { background: var(--warn-wash); }
+.check-nm { font-size: var(--t-sm); font-weight: 600; }
+.check-tx { font-size: var(--t-cap); color: var(--ink-2); line-height: 1.6; }
+.check.pass .check-nm { color: var(--ok); }
+.check.warn .check-nm { color: var(--warn); }
+
+/* ============ 配图 ============ */
+.plan-list { display: grid; gap: 10px; }
+.plan-item { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.plan-hd { display: flex; align-items: center; gap: 8px; padding: 11px 13px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.plan-role {
+  width: 20px; height: 20px; flex: none; display: grid; place-items: center;
+  border-radius: 6px; background: var(--og); color: var(--on-og); font-size: 11px; font-weight: 700;
+}
+.plan-pos { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.plan-desc { padding: 10px 13px; font-size: var(--t-cap); color: var(--ink-2); line-height: 1.65; }
+.plan-kv { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 6px; padding: 0 13px 10px; font-size: var(--t-cap); align-items: baseline; }
+.plan-kv > :first-child { color: var(--ink-3); }
+.plan-kv code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; background: var(--sunk); padding: 1px 5px; border-radius: 4px; color: var(--ink-2); word-break: break-all; }
+.plan-ops { display: flex; gap: 6px; padding: 0 13px 11px; flex-wrap: wrap; align-items: center; }
+.plan-state { margin-left: auto; font-size: var(--t-cap); color: var(--ink-3); }
+
+/* 搜图 / 生图 结果 */
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; padding: 0 13px 12px; }
+.shot-pick { position: relative; aspect-ratio: 1 / 1; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; cursor: pointer; background: var(--surface-2); padding: 0; }
+.shot-pick[aria-pressed="true"] { border-color: var(--og); box-shadow: 0 0 0 2px var(--og-wash); }
+.shot-pick:hover { border-color: var(--og-border); }
+.shot-fill { position: absolute; inset: 0; display: grid; place-items: center; }
+.shot-fill svg { width: 38%; height: 38%; stroke: rgba(255, 255, 255, .85); stroke-width: 1.5; fill: none; }
+.shot-meta { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 5px 4px; background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .6)); color: #fff; font-size: 9.5px; text-align: left; line-height: 1.35; }
+.shot-src { position: absolute; right: 4px; top: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 9px; }
+
+/* ============ 右栏：公众号预览 ============ */
+.phone { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; }
+.phone-hd { display: flex; align-items: center; gap: 7px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.phone-hd-tt { font-size: var(--t-sm); font-weight: 600; }
+.phone-hd-sub { margin-left: auto; }
+
+.article { padding: 14px; }
+.art-ac { display: flex; align-items: center; gap: 7px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.art-ac-av { width: 26px; height: 26px; flex: none; border-radius: 5px; background: linear-gradient(140deg, var(--og) 0%, var(--og-active) 100%); }
+.art-ac-nm { font-size: var(--t-cap); font-weight: 600; color: var(--ink-2); }
+.art-ac-date { margin-left: auto; font-size: 10.5px; color: var(--ink-3); }
+.art-title { margin-top: 12px; font-size: 17px; font-weight: 700; line-height: 1.45; letter-spacing: -.01em; color: var(--ink); }
+.art-title.placeholder { color: var(--ink-3); font-weight: 400; }
+.art-sum { margin-top: 8px; padding: 9px 11px; border-radius: 8px; background: var(--sunk); font-size: var(--t-cap); color: var(--ink-2); line-height: 1.7; }
+.art-sum .k { color: var(--ink-3); }
+.art-lead { margin-top: 12px; font-size: 13.5px; line-height: 1.85; color: var(--ink); }
+.art-h2 { margin-top: 16px; font-size: 14.5px; font-weight: 700; line-height: 1.5; color: var(--ink); }
+.art-p { margin-top: 7px; font-size: 13.5px; line-height: 1.9; color: #33372f; letter-spacing: .01em; }
+[data-theme="dark"] .art-p { color: var(--ink-2); }
+.art-p.placeholder { color: var(--ink-3); font-style: italic; }
+.art-fig { margin: 11px 0; }
+.art-fig-ph { position: relative; width: 100%; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+.art-fig-ph svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: rgba(255, 255, 255, .8); stroke-width: 1.2; fill: none; }
+.art-fig-cap { margin-top: 5px; font-size: 10.5px; color: var(--ink-3); line-height: 1.5; }
+.art-slot { margin: 11px 0; padding: 13px; border: 1px dashed var(--border-strong); border-radius: 6px; text-align: center; font-size: 10.5px; color: var(--ink-3); }
+.art-foot { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 10.5px; color: var(--ink-3); }
+
+.kv { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; align-items: center; font-size: var(--t-cap); }
+.kv > :first-child { color: var(--ink-3); }
+
+.fold { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.fold > summary { display: flex; align-items: center; gap: 8px; padding: 12px 14px; cursor: pointer; list-style: none; font-size: var(--t-sm); font-weight: 600; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before {
+  content: ''; width: 0; height: 0; flex: none;
+  border-left: 5px solid var(--ink-3); border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+  transition: transform .18s;
+}
+.fold[open] > summary::before { transform: rotate(90deg); }
+.fold-bd { padding: 0 14px 14px; display: grid; gap: 10px; }
+
+.side-link {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); text-decoration: none; color: inherit;
+  transition: border-color .15s, background .15s;
+}
+.side-link:hover { border-color: var(--og-border); background: var(--og-wash); }
+.side-link-ico { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--sunk); }
+.side-link-ico svg { width: 15px; height: 15px; stroke: var(--ink-2); stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.side-link-nm { display: block; font-size: var(--t-sm); font-weight: 600; }
+.side-link-ds { display: block; font-size: var(--t-cap); color: var(--ink-3); line-height: 1.5; }
+
+.empty-box { padding: 30px 22px; text-align: center; color: var(--ink-3); font-size: var(--t-sm); line-height: 1.75; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+  z-index: 90; padding: 9px 16px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); font-size: var(--t-cap);
+  box-shadow: var(--shadow-md); opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s; max-width: min(92vw, 460px);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+/* ============ 响应式 ============ */
+/* 步骤条窄屏独占一行；flex-basis 必须给 100%，否则 flex:1 的 0 基准会让它留在首行抢剩余空间。 */
+@media (max-width: 1240px) {
+  .board { grid-template-columns: 280px minmax(0, 1fr); }
+  .rail-right { grid-column: 1 / -1; position: static; max-height: none; }
+  .phone { max-width: 460px; }
+}
+@media (max-width: 1180px) {
+  .topbar-in { flex-wrap: wrap; gap: 10px 16px; padding: 10px 18px; }
+  .steps { order: 3; flex: 1 0 100%; margin-left: 0; }
+}
+@media (max-width: 960px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; max-height: none; }
+  .shots { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+}
+@media (max-width: 700px) {
+  .step-lb { display: none; }
+  .step { padding: 6px 8px; }
+  .wrap { padding: 14px 18px 36px; }
+  .brand-sub { display: none; }
+  .account-nm { display: none; }
+  .btn-sm { min-height: var(--hit); padding: 0 14px; }
+  .btn:not(.btn-sm) { min-height: var(--hit); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="backhome" href="../index.html">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      创作中心
+    </a>
+    <div class="brand">
+      <div class="brand-mk" aria-hidden="true">公</div>
+      <div>
+        <div class="brand-nm">公众号创作台</div>
+        <div class="brand-sub">OFFICIAL ACCOUNT</div>
+      </div>
+    </div>
+
+    <nav class="steps" id="steps" aria-label="创作流程">
+      <button class="step on" data-step="0" aria-current="step"><span class="step-n">1</span><span class="step-lb">选题</span></button>
+      <span class="step-div" aria-hidden="true"></span>
+      <button class="step" data-step="1"><span class="step-n">2</span><span class="step-lb">成文</span></button>
+      <span class="step-div" aria-hidden="true"></span>
+      <button class="step" data-step="2"><span class="step-n">3</span><span class="step-lb">配图</span></button>
+    </nav>
+
+    <div class="topbar-right">
+      <button class="btn btn-quiet btn-sm" type="button" id="theme-toggle" aria-label="切换明暗主题">明 / 暗</button>
+      <div class="account">
+        <span class="account-av" aria-hidden="true"></span>
+        <span class="account-nm">巷子口观察</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="board">
+
+  <!-- ================= 左栏：选题配置 ================= -->
+  <aside class="rail rail-left">
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">选题</h2></div>
+      <p class="card-sub">主题必填。公众号是长图文，主题要能撑起 3000 字，写不满比写不满更常见的是写散。</p>
+      <div class="card-bd">
+        <div class="field">
+          <label class="field-lb" for="f-topic">主题 <span class="field-hint" data-topic-count>0 / 200</span></label>
+          <textarea class="inp" id="f-topic" rows="3" maxlength="200" placeholder="例如：开了十二年的巷口面馆，老板说今年开始不加盟了"></textarea>
+        </div>
+        <div class="field">
+          <span class="field-lb">目标字数</span>
+          <div class="segs" data-lengths role="group" aria-label="目标字数"></div>
+          <p class="field-note" data-length-note></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">体裁</h2></div>
+      <p class="card-sub">决定文章骨架。选项由服务端下发并按平台过滤。</p>
+      <div class="card-bd"><div class="skills" data-genre role="group" aria-label="体裁"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">标题公式</h2></div>
+      <p class="card-sub">约束候选标题的形态，再由 AI 在公式内发挥。</p>
+      <div class="card-bd"><div class="skills" data-formula role="group" aria-label="标题公式"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">文风</h2></div>
+      <div class="card-bd"><div class="skills" data-style role="group" aria-label="文风"></div></div>
+    </section>
+
+    <a class="side-link" href="#" data-goto-other>
+      <span class="side-link-ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+      <span>
+        <span class="side-link-nm">改写已有文章</span>
+        <span class="side-link-ds">上传素材进入改写模式，保留原文骨架重写</span>
+      </span>
+    </a>
+  </aside>
+
+  <!-- ================= 中栏：步骤舞台 ================= -->
+  <main class="stage" id="main">
+
+    <!-- ===== 步骤 1：选题 ===== -->
+    <section class="view on" data-view="0" aria-label="选题">
+      <div class="stage-head">
+        <div class="stage-kick">STEP 1 · 选题</div>
+        <h1 class="stage-ttl">先把要写什么定下来</h1>
+        <p class="stage-sub">公众号的读者是点开订阅号消息的人，标题决定点不点开、正文决定看不看完、图决定看不看得下去。所以这三件事要在动笔之前就想清楚。</p>
+      </div>
+
+      <div class="rule">
+        <svg class="rule-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        <p class="rule-tx"><b>平台规范（v2026-09-04）</b>：正文 300–3000 字 · 标题 ≤64 字 · 一般不用话题标签，可配摘要与导语 · 段落短小、结构完整 · 段落间配图并留出呼吸。Emoji 克制用，标题慎用。</p>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-hd"><h2 class="card-ttl">接下来会发生什么</h2></div>
+        <div class="card-bd">
+          <div class="outline">
+            <div class="outline-li"><span class="outline-no">1</span><span><span class="outline-hd">出标题候选</span><span class="outline-pt">按标题公式给若干候选，每个带一句钩子。选中一个作为主标题，标题不超过 64 字。</span></span></div>
+            <div class="outline-li"><span class="outline-no">2</span><span><span class="outline-hd">搭大纲</span><span class="outline-pt">按体裁与目标字数拆段，每段写清楚要讲什么。大纲可以改，改完再写正文。</span></span></div>
+            <div class="outline-li"><span class="outline-no">3</span><span><span class="outline-hd">写正文并配图</span><span class="outline-pt">正文逐段可编辑，同时产出摘要与导语。最后规划配图：先决定每张图要说什么、插在哪一段，再决定搜图还是 AI 生图。</span></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px" data-topic-card hidden>
+        <div class="card-hd"><h2 class="card-ttl">首页主题已带入选题</h2></div>
+        <div class="card-bd"><p class="stage-sub" data-topic-carry></p></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-hd"><h2 class="card-ttl">已就绪</h2></div>
+        <div class="card-bd" data-ready></div>
+      </div>
+    </section>
+
+    <!-- ===== 步骤 2：成文 ===== -->
+    <section class="view" data-view="1" aria-label="成文">
+      <div class="stage-head">
+        <div class="stage-kick">STEP 2 · 成文</div>
+        <h1 class="stage-ttl">标题、大纲、正文</h1>
+        <p class="stage-sub">产品里这是四步，这里合成一段：标题与大纲是写正文过程中的中间产物，拆成独立步骤反而要来回跳。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <h2 class="card-ttl">生成</h2>
+          <div class="btn-row" style="margin-left:auto">
+            <button class="btn btn-ghost btn-sm" type="button" data-preview>先看大纲</button>
+            <button class="btn btn-primary btn-sm" type="button" data-generate>生成文章</button>
+          </div>
+        </div>
+        <div class="card-sub" data-gen-sub>标题公式与体裁会约束这次生成。走 SSE 流式返回，中途可停。</div>
+        <div class="card-bd">
+          <div class="gen" data-gen hidden>
+            <div class="gen-step" data-gen-step="0"><span class="gen-ico">1</span>按标题公式拟候选标题</div>
+            <div class="gen-step" data-gen-step="1"><span class="gen-ico">2</span>按体裁搭大纲</div>
+            <div class="gen-step" data-gen-step="2"><span class="gen-ico">3</span>逐段写正文</div>
+            <div class="gen-step" data-gen-step="3"><span class="gen-ico">4</span>补摘要与导语</div>
+          </div>
+          <p class="field-note" data-gen-error hidden role="alert"></p>
+        </div>
+      </div>
+
+      <div style="margin-top:16px" data-write></div>
+    </section>
+
+    <!-- ===== 步骤 3：配图 ===== -->
+    <section class="view" data-view="2" aria-label="配图">
+      <div class="stage-head">
+        <div class="stage-kick">STEP 3 · 配图</div>
+        <h1 class="stage-ttl">图要说什么、插在哪</h1>
+        <p class="stage-sub">先规划再出图。配图位同时带着「搜图关键词」和「生图提示词」，所以搜和生不是两个模式，是同一个位的两种做法。</p>
+      </div>
+      <div data-visual></div>
+    </section>
+  </main>
+
+  <!-- ================= 右栏：公众号预览 ================= -->
+  <aside class="rail rail-right">
+    <div class="phone">
+      <div class="phone-hd">
+        <span class="phone-hd-tt">公众号效果预览</span>
+        <span class="tag og phone-hd-sub">实时</span>
+      </div>
+      <div data-article-preview></div>
+    </div>
+
+    <section class="card">
+      <div class="card-hd"><h2 class="card-ttl">排版规则</h2></div>
+      <div class="card-bd">
+        <p class="field-note" style="margin-top:0">摘要、导语、分段、配图位置都会实时反映到这里。公众号正文没有话题标签，摘要顶替了它的作用。</p>
+      </div>
+    </section>
+  </aside>
+
+</div>
+</div>
+
+<div class="toast" data-toast role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+ * 公众号创作台 —— 原型脚本
+ * 真实链路：resolveWorkflow('wechat-official','graphic') → longform → targetView 'article'
+ * 真实 API：/api/article-generation/{titles,outline,content,image-recommendations,search-images,generate-image}
+ * ============================================================ */
+
+/* 平台规则（contracts/platform-format-rules.json v2026-09-04） */
+const RULE = {
+  version: '2026-09-04',
+  minChars: 300,
+  maxChars: 3000,
+  maxTitleChars: 64,
+  useTags: false,
+};
+
+/* 服务端下发的创作技能（CreationStyleSkillOption），按平台过滤后呈现 */
+const GENRES = [
+  { code: 'deep-dive', name: '深度拆解', desc: '一个话题讲透，需要资料密度，适合沉淀' },
+  { code: 'howto',     name: '实用指南', desc: '步骤化，可直接照做，收藏率高' },
+  { code: 'story',     name: '人物故事', desc: '靠叙事带节奏，开头决定读完率' },
+  { code: 'opinion',   name: '观点评论', desc: '先立论再展开，要有明确立场' },
+];
+const FORMULAS = [
+  { code: 'number-list', name: '数字清单', desc: '「3 个…」「5 条…」承诺明确收益' },
+  { code: 'question',    name: '设问反问', desc: '用一个真问题把读者拽进来' },
+  { code: 'contrast',    name: '反差对比', desc: '常识 vs 事实，制造认知落差' },
+  { code: 'plain',       name: '平实直述', desc: '不用套路，靠内容本身说清' },
+];
+const STYLES = [
+  { code: 'calm',    name: '沉稳', desc: '克制、可靠，像编辑部写的' },
+  { code: 'sharp',   name: '犀利', desc: '观点先行，允许有锋芒' },
+  { code: 'warm',    name: '亲和', desc: '像跟读者聊天，少用术语' },
+  { code: 'dense',   name: '信息密', desc: '短句、事实堆叠，节奏快' },
+];
+const LENGTHS = [
+  { id: 'short', name: '短',  range: '600–1000 字', min: 600, max: 1000 },
+  { id: 'mid',   name: '中',  range: '1200–1800 字', min: 1200, max: 1800 },
+  { id: 'long',  name: '长',  range: '2000–3000 字', min: 2000, max: 3000 },
+];
+
+/* 配图规划（creation-studio.ts） */
+const STRATEGIES = [
+  { id: 'story',       name: '叙事',  ds: '跟着文章走，每张推进一小步' },
+  { id: 'information', name: '信息',  ds: '承载数据与结论，一张说清一件事' },
+  { id: 'visual',      name: '视觉',  ds: '留白与氛围为主，给读者喘息' },
+];
+const ASPECTS = [
+  { id: '16:9',   name: '16:9' },
+  { id: '1:1',    name: '1:1' },
+  { id: '3:4',    name: '3:4' },
+  { id: '9:16',   name: '9:16' },
+  { id: '2.35:1', name: '2.35:1' },
+];
+const CONSISTENCY = [
+  { id: 'prompt-only',       name: '纯提示词', ds: '不锁参考图，只靠文字描述保持风格' },
+  { id: 'reference-image',   name: '锁参考图', ds: '以某张为锚，多张之间更一致' },
+];
+const ROLES = { cover: '封面', content: '正文图', summary: '摘要图', illustration: '插图' };
+
+const IMAGE_HUES = [96, 118, 84, 132, 104, 72, 140, 110, 88];
+const CAMERA_ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.2"/><path d="m8 6 1.4-2h5.2L16 6"/></svg>';
+
+/* ---------- 状态 ---------- */
+const state = {
+  step: 0,
+  genre: 'deep-dive',
+  formula: 'number-list',
+  style: 'calm',
+  length: 'mid',
+  titles: [],
+  picked: -1,
+  outline: [],
+  blocks: [],
+  summary: '',
+  lead: '',
+  written: false,
+  strategy: 'story',
+  aspect: '16:9',
+  consistency: 'prompt-only',
+  itemCount: 4,
+  plan: null,
+  art: {},          // planIdx -> { kind:'search'|'gen', url, pickedIdx }
+  rounds: 0,
+};
+
+/* ---------- DOM helpers（必须早于任何使用它们的初始化代码声明）---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+let toastTimer = null;
+function toast(msg) {
+  const box = $('[data-toast]');
+  box.textContent = msg;
+  box.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove('show'), 2100);
+}
+
+/* ---------- 素材派生 ---------- */
+function topicText() { return $('#f-topic').value.trim() || '这次要写的话题'; }
+function curGenre() { return GENRES.find(x => x.code === state.genre) || GENRES[0]; }
+function curFormula() { return FORMULAS.find(x => x.code === state.formula) || FORMULAS[0]; }
+function curStyle() { return STYLES.find(x => x.code === state.style) || STYLES[0]; }
+function curLength() { return LENGTHS.find(x => x.id === state.length) || LENGTHS[1]; }
+
+/* 主题主干：从用户输入里取一个能塞进标题的短句。
+   公众号标题上限 64 字，但主干超过 18 字后标题读起来就散了，所以截到 18。
+   「，」前后取前半段，「开了十二年的巷口面馆」这种带定语的整句比
+   「巷口面馆」更适合做标题主干，所以优先保留第一个逗号前的整段。 */
+function subject() {
+  const raw = topicText().split(/[，。？！、,.?!]/)[0].trim();
+  return (raw || topicText()).slice(0, 18) || '这次要写的话题';
+}
+
+/* ============================================================
+ * 左栏：技能选择器
+ * ============================================================ */
+function renderSkills(hostSel, list, key) {
+  const host = $(hostSel);
+  host.innerHTML = '';
+  list.forEach(o => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'skill-opt';
+    b.setAttribute('aria-pressed', String(state[key] === o.code));
+    b.innerHTML = '<span class="skill-dot"></span><span class="skill-tx"><span class="skill-nm">' +
+      o.name + '</span><span class="skill-ds">' + o.desc + '</span></span>';
+    b.addEventListener('click', () => {
+      state[key] = o.code;
+      renderSkills(hostSel, list, key);
+      renderReady();
+    });
+    host.appendChild(b);
+  });
+}
+
+function renderLengths() {
+  const host = $('[data-lengths]');
+  host.innerHTML = '';
+  LENGTHS.forEach(l => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'seg-btn';
+    b.setAttribute('aria-pressed', String(state.length === l.id));
+    b.textContent = l.name;
+    b.title = l.range;
+    b.addEventListener('click', () => { state.length = l.id; renderLengths(); renderReady(); });
+    host.appendChild(b);
+  });
+  const cur = curLength();
+  $('[data-length-note]').textContent = '当前目标 ' + cur.range + '，体检按这个区间判定。';
+}
+
+/* ============================================================
+ * 步骤 1：就绪态
+ * ============================================================ */
+function renderReady() {
+  const host = $('[data-ready]');
+  const hasTopic = !!$('#f-topic').value.trim();
+  host.innerHTML =
+    '<div class="kv"><span>主题</span><span>' + (hasTopic ? topicText() : '<span class="tag warn">未填</span>') + '</span></div>'
+    + '<div class="kv" style="margin-top:8px"><span>体裁</span><span>' + curGenre().name + '</span></div>'
+    + '<div class="kv" style="margin-top:8px"><span>标题公式</span><span>' + curFormula().name + '</span></div>'
+    + '<div class="kv" style="margin-top:8px"><span>文风</span><span>' + curStyle().name + '</span></div>'
+    + '<div class="kv" style="margin-top:8px"><span>目标字数</span><span>' + curLength().range + '</span></div>'
+    + '<div style="margin-top:12px"><button class="btn btn-primary btn-sm" type="button" data-goto="1"' +
+      (hasTopic ? '' : ' disabled') + '>下一步 · 成文</button></div>';
+  const btn = $('[data-goto="1"]', host);
+  if (btn) btn.addEventListener('click', () => setStep(1));
+}
+
+/* ============================================================
+ * 成文：标题候选 / 大纲 / 正文
+ * ============================================================ */
+/* 标题池按「公式 × 主题句式」组合：每种公式给 3 个句式模板，
+   模板里的 {t} 换成主题主干（subject()），hook 单独给，不参与替换。
+   之前写死「巷口面馆」，换主题后标题和大纲、正文对不上。 */
+const TITLE_POOLS = {
+  'number-list': t => [
+    ['关于{t}，我把知道的 5 件事写下来了', '不是攻略，是记录'],
+    ['{t}：3 个理由，先说结论', '把判断摆前面'],
+    ['写{t}这件事，我踩过 5 个坑', '坑比结论更有用'],
+  ],
+  'question': t => [
+    ['{t}，到底是怎么一回事？', '一句话讲清背景'],
+    ['为什么{t}？我去现场看了一遍', '去过才写得出来'],
+    ['{t}，值不值得继续做', '替你先问一句'],
+  ],
+  'contrast': t => [
+    ['都在讲{t}，只有这条路没人走', '反常识的那一面'],
+    ['别人怎么做{t}，我选了另一种', '与常识对着来'],
+    ['快和慢：{t}的两种活法', '速度换来的确定性'],
+  ],
+  'plain': t => [
+    ['{t}', '直接说事'],
+    ['关于{t}的一些记录', '没有套路'],
+    ['{t}，我去了也问了', '去过才写'],
+  ],
+};
+const OUTLINE_POOLS = {
+  'deep-dive': [
+    ['一家不扩张的面馆', ['开业时间与位置，日常客流大概什么量级', '老板的说法与实际经营是否对得上']],
+    ['老板为什么不加盟', ['加盟要付出什么，账能不能算得过来', '他担心的到底是什么']],
+    ['十二年里有什么变化', ['配方、客群、房租，各自怎么变的', '没变的是什么']],
+    ['这样的生意能复制吗', ['同样的模式换个城市成不成立', '给想开店的普通人一句提醒']],
+  ],
+  'howto': [
+    ['先说结论', ['一句话给出可执行的做法']],
+    ['准备工作', ['需要准备的物料与工具', '容易被忽略的前置条件']],
+    ['操作步骤', ['逐步说明，每步给出判断标准']],
+    ['常见问题', ['新手最容易卡在哪一步']],
+  ],
+  'story': [
+    ['推门进去', ['时间、地点、店里当时的样子']],
+    ['认识老板', ['他是谁，怎么来的，为什么留在这里']],
+    ['十二年', ['几个关键节点，和当时的选择']],
+    ['现在', ['他今天在做什么，想做什么']],
+  ],
+  'opinion': [
+    ['先立论', ['明确说出我的判断，不绕弯']],
+    ['为什么大家会误解', ['常见的反对意见是什么']],
+    ['证据', ['事实与数据支撑，不靠情绪']],
+    ['结论', ['重申立场，并给出行动建议']],
+  ],
+};
+/* 正文句子 = 「引子 + 细节」。这里踩过三次坑，结论都留在注释里：
+   ① 一池 50 句硬接 → 长档要 72 句，绕回开头，第 4 段与第 1 段逐字重复。
+   ② 改成 OPENERS × DETAILS 两段组合，但细节只有 30 条 → 长档 2500 字要 109 句，
+      同一条细节在一篇里出现 3–4 次（校验抓到重复片段相距约 700 字）。
+   ③ 细节写到 72 条后不重复了，但引子与细节是随机配的，读起来语义错配
+      （如「先说门面，面价从八块涨到十八块」）。
+   现在按语义分 5 组，引子和细节都从同一组取：
+   每组连着出 SPAN=15 句（15 条细节各用一次，步长 1 不重不漏），
+   组合周期 = 15 × 5 = 75 句；取句是连续窗口，窗口内不重复即安全，
+   长档实测用到 68 句，余量 7 句（校验脚本按 body 段实测，不是估的）。 */
+const SPAN = 15;
+const SENTENCE_GROUPS = [
+  {
+    key: 'place',
+    openers: ['先说门面，', '这条街，', '说起来，', '细节上，', '回头看，', '位置上说，', '一眼看过去，', '店面本身，'],
+    details: [
+      '导航上只能搜到「巷口面馆」四个字，位置夹在五金店和修车铺中间，招牌是手写的，红漆掉了一半。',
+      '它和旁边的五金店挨着，很容易走过去又走过头，路过的车很多，能停下来的很少。',
+      '门口那口汤锅从早到晚没停过火，冬天玻璃上全是水汽，坐在里面像挨着蒸笼。',
+      '店里五张桌子，靠门口那张永远最先满，也最先空，下午三点后基本就没人进来。',
+      '点单要侧身过去，过道只留了一个人宽，两个人并排走会撞到桌角。',
+      '座位从八张减到五张，他解释是人少了不是不想做，没必要摆那么多空桌。',
+      '店里的碗都是一样的白瓷碗，破了就扔，不换花色，是怕洗碗工分不清。',
+      '门口那两盆绿萝是老伴种的，她走得早，店里的绿萝一直活着。',
+      '汤锅旁边的墙上有一层油垢，怎么擦都擦不干净，他说不擦，那是他判断火候的刻度。',
+      '收摊之后他自己扫地，桌子腿之间那一条最容易忽略，他每次都蹲下去抹一遍。',
+      '熟客来了不用喊，他会自己拿碗过来，说过的话不用再说第二遍。',
+      '营业时间他分成两段，上午备料，下午三点前开门，晚上不接单，说是家里有事。',
+      '店里没有音乐，也没有外卖架子，堂食的人来了就是吃饭，不用别的理由。',
+      '收银的地方就是门口那张小桌，零钱自己找，找错了也没人跟他争。',
+      '门头那块木板是他自己刷的，刷完第二天就开张，连日子都没挑。',
+    ],
+  },
+  {
+    key: 'boss',
+    openers: ['这十二年，', '开店这件事，', '回头看，', '同行的判断是，', '有人问起，', '他自己说，', '按他的说法，', '这些年他，'],
+    details: [
+      '他今年五十出头，十六岁就在后厨干活，那时候师傅让他一天切八个时辰的葱。',
+      '后来去过广州、上海，兜了一圈又回来了，觉得还是这种街坊店待得住。',
+      '签完约就留下了，中间有两次机会让他去更大的厨房，他都摆手没去。',
+      '十二年里只关过三天门，一次发高烧，一次母亲住院，还有一次他自己都说不清。',
+      '他把十二年分成两段：前六年学做，后六年做减法，减掉的多是花哨的菜。',
+      '他不加盟也不做分店，说小店一旦复制，味道最先坏掉，这条路他看得清楚。',
+      '有人劝他用中央厨房统一配送，他说那样汤就得冻成块，他不能接受这件事。',
+      '有人问能不能加盟，他说不可以，然后又补了一句：真开了，别开在我对面。',
+      '他没想过什么时候关门，他说想的是明天该放多少葱，别的以后再说。',
+      '熬汤的师傅走的那年他二十六岁，那锅汤他重新试了四十七天才把味道接回来。',
+      '请过一个阿姨帮忙切菜，后来阿姨不干了，他就自己切，切得比谁都快。',
+      '有一年他生病停了一个月，门口贴了张纸，复工那天队伍从街口排到了巷尾。',
+      '他今年开始不接受加盟了，理由不是不赚钱，是味道这件事没法交给别人。',
+      '有人劝他把店名改成品牌名，他说不改，改了就不是这条街上的这碗面了。',
+      '有人问他打算什么时候歇，他说干不动了就关门，不转让，也不开第二家。',
+    ],
+  },
+  {
+    key: 'money',
+    openers: ['算账的时候，', '中午那阵子，', '中午那波，', '这些年，', '说到底，', '成本上，', '数字上，', '拉个账，'],
+    details: [
+      '面价从八块涨到十八块，是跟着成本走的，他不搞花哨定价，该涨就涨。',
+      '客人从附近的工人，变成了写字楼的白领，点单时报菜名他会多问一句。',
+      '大概坐二十来位，靠的是每个人都吃得快，平均四十分钟就能翻一轮台。',
+      '有一年房租涨了三成，隔壁都涨了，他跟房东谈下来只涨一成，靠的是一次次去谈。',
+      '成本、租金和他自己的饭他分开记，三个数各自算清，这是他一直没搞混的事。',
+      '他不看账本上的利润，只看这个月卖了多少碗面，这个数他心里一直都有。',
+      '接过的最多的一单是三十份打包，赶在开会前送到，写字楼那边的人后来成了常客。',
+      '这条街换过三轮店，租金涨了两次，隔壁那家奶茶店换了四个招牌，他还在。',
+      '下午基本没人来，老板会把门口的凳子收进去，说留着挡灰不如收起来。',
+      '最忙那会儿他连坐下的时间都没有，吃的是锅里剩的一碗边角。',
+      '有两年他其实亏过，遇上淡季，就靠冬天多炖一锅汤把成本摊平。',
+      '十二年里他没有设过会员价、活动价，也没搞过满减，这在他看来是常识。',
+      '一碗面十八块，成本他自己算过大概九块，剩下的要付房租、水电和他自己的饭。',
+      '有人劝他涨到二十五，说这个位置值这个价，他说我这碗面不值那个价。',
+      '他算过一笔账：一天卖三百碗才不亏，所以宁可多等十分钟翻一轮台。',
+    ],
+  },
+  {
+    key: 'craft',
+    openers: ['备料的时候，', '出餐的时候，', '手艺上，', '火候上，', '细节上，', '做法上，', '真要做的话，', '在后厨，'],
+    details: [
+      '牛骨是前一天晚上泡上的，早上四点捞出来焯水，水要换两次才没有腥味。',
+      '香料一共十一味，其中三味是他自己调的，比例记在脑子里，从来不写方子。',
+      '面条是店里自己擀的，厚薄不太一致，他说是手上的事，机器压不出这个味。',
+      '肉要炖到筷子夹起来不散才算数，火候差一点，纤维就咬不动了。',
+      '油温差一点，香味就差一层，所以油温他从不靠感觉，拿一根筷子试。',
+      '只把汤和面备好，其余都现做，所以出菜慢是他认的短板，也认了十二年。',
+      '菜单只有九样，每样都差不多多，点一份不容易踩雷——这是他不加菜的底气。',
+      '他不用味精，只靠骨汤和香料吊味，说加了味精就吃不出食材本身的好。',
+      '面分宽细两种，宽面多给料，细面给的面多，客人自己挑，他不劝。',
+      '加面不收钱，但只限一次，他说份量本来就给足了，第二次加是怕你没吃饱。',
+      '一次只煮一锅面，卖完就下架，下午想再吃只能等第二天，这规矩十二年没变。',
+      '收摊后他会自己尝一口汤，今天咸了明天就减一点，这是他唯一的品控。',
+      '面的味道这些年其实没怎么变，变的是客人，所以他每两周调一次配料的比例。',
+      '客人报菜名他从不重复也不确认，端出去之前会再看一眼碗的深浅。',
+      '汤面上那层油他从不撇掉，说撇了香就散了，这话大概是真的。',
+    ],
+  },
+  {
+    key: 'guests',
+    openers: ['有人问起，', '中午那会儿，', '回头看，', '说起来，', '这十二年，', '熟客都知道，', '这条街上，', '这些年，'],
+    details: [
+      '有几个老客从大学吃到现在，现在带着孩子来，孩子吃得比他当年还干净。',
+      '有位老太太每周来两次，从不看菜单，坐下就吃细面加一颗蛋，吃完走人。',
+      '有个孩子从三岁吃到现在，如今自己带人来，但点的是宽面，说长大了要换。',
+      '有人从外地过来打卡，进门先拍照，他从不催，等拍完再报单。',
+      '客人问什么做什么，问多了他会嫌，有一回有人要点海带，他直接说没有。',
+      '中午忙起来他不说多余的话，报一声「好了」就把面端过去，这是他待客的全部方式。',
+      '有人劝他开分店、拍短视频，他把店里的照片全删了，说火了就顾不上火了。',
+      '有一年他上过本地美食节目，来的人突然多了，后来他还是把招牌换回了手写那块。',
+      '街面上的人都认识他，有人赊过账他记不住，但来吃面的人他几乎都认得出来。',
+      '食材的产地他记得清楚，牛是哪家的、葱是哪片地的，问一句答一句不含糊。',
+      '有年轻人来说想学手艺，他说得先把汤熬三个月，学不会就别留下，这是店里的规矩。',
+      '这条街的孩子放学先来吃一口面再去上学，家长都知道，也都默许。',
+      '有一位从来不吃面的人被他劝过来一次，后来每次都点一碗，不说话，吃完就走。',
+      '有客人从外地给他寄过辣椒，他尝完没说话，第二年自己种了几棵在门口。',
+      '他说开店最重要的不是手艺，是稳定，客人来十次有九次吃到同一个味道。',
+    ],
+  },
+];
+function sentenceAt(k) {
+  const gi = Math.floor(k / SPAN) % SENTENCE_GROUPS.length;
+  const g = SENTENCE_GROUPS[gi];
+  const r = k % SPAN;
+  return g.openers[(r + gi * 3) % g.openers.length] + g.details[r];
+}
+/* 摘要与导语都跟随主题主干：真实链路里它们和标题、正文是一批返回的。
+   摘要顶替话题标签的作用（公众号不用 # 标签），所以要自带判断，不能只复述主题。
+   导语是正文第一屏，不该和摘要逐字重复，所以两套句式分开。 */
+function buildSummary() {
+  const s = subject();
+  return s + '这件事，值得先说清判断再讲过程。下面按事实、原因和变化三段拆开，'
+    + '把值得抄的部分和容易踩的坑都写出来，替你在动手前先过一遍。';
+}
+function buildLead() {
+  const s = subject();
+  const pool = [
+    s + '，我去了现场也问了一圈，下面是我确认过的部分。',
+    '先把结论放在前面：' + s + '，值得做，但有几个前提得说清。',
+    s + '。这件事我琢磨了很久，今天按顺序写一遍给你看。',
+  ];
+  return pool[state.rounds % pool.length];
+}
+
+/* 换一批 = 把候选池按轮次整体轮转，避免「换一批」出来还是同一批。
+   池值写成函数是为了将来接主题变量，这里必须调用它拿数组，直接用会拿到函数本身。 */
+/* 标题公式每种给 3 个模板；替换 {t} 时用 subject() 而不是整条主题，
+   主题上限 200 字，整条塞进标题会直接撞 64 字上限。
+   hook 里没有 {t}，是公式带来的固定钩子，不随主题变。 */
+function buildTitles() {
+  const factory = TITLE_POOLS[state.formula] || TITLE_POOLS['number-list'];
+  const pool = factory(subject());
+  const off = state.rounds % pool.length;
+  const rot = pool.slice(off).concat(pool.slice(0, off));
+  return rot.map(p => ({
+    title: p[0].replace(/\{t\}/g, subject()),
+    hook: p[1],
+  }));
+}
+
+function buildOutline() {
+  const pool = OUTLINE_POOLS[state.genre] || OUTLINE_POOLS['deep-dive'];
+  const want = state.length === 'long' ? 4 : state.length === 'mid' ? 4 : 3;
+  return pool.slice(0, want).map((h, i) => ({ id: 'h' + (i + 1), heading: h[0], points: h[1] }));
+}
+
+/* 按句填到目标字数，不用「句数 × 估算均值」——估算会随句长漂移，
+   曾经把长档堆到 3100+ 字（超平台 3000 上限）、短档顶到 1030 字（超 1000）。
+   现在每段填到 share 为止、且不超过 cap，保证总量与单段都在区间内。 */
+function buildBlocks(outline) {
+  const target = curLength();
+  const mid = Math.round((target.min + target.max) / 2);
+  const n = outline.length;
+  const share = Math.ceil(mid / n);
+  const cap = Math.max(220, Math.min(700, Math.floor(target.max / n) - 20));
+  let cursor = state.rounds * 5;
+  const next = () => sentenceAt(cursor++);
+  return outline.map((h, i) => {
+    let text = '';
+    while (text.length < share) {
+      const s = next();
+      if (text.length && text.length + s.length > cap) break;
+      text += s;
+    }
+    if (!text) text = next();
+    return { id: 'b' + (i + 1), heading: h.heading, text };
+  });
+}
+
+let genTimer = null;
+function stopGen() {
+  if (genTimer) { clearInterval(genTimer); genTimer = null; }
+  $$('.gen-step').forEach(s => s.classList.remove('run', 'ok'));
+}
+
+function runGenerate() {
+  if (!$('#f-topic').value.trim()) {
+    setStep(0); toast('先写主题'); $('#f-topic').focus(); return;
+  }
+  stopGen();
+  const box = $('[data-gen]');
+  $('[data-gen-error]').hidden = true;
+  box.hidden = false;
+  let i = 0;
+  const steps = $$('.gen-step');
+  genTimer = setInterval(() => {
+    if (i > 0) { steps[i - 1].classList.remove('run'); steps[i - 1].classList.add('ok'); }
+    if (i >= steps.length) {
+      stopGen(); box.hidden = true; pushWrite(); return;
+    }
+    steps[i].classList.add('run');
+    i++;
+  }, 620);
+}
+
+function pushWrite() {
+  state.rounds++;
+  state.titles = buildTitles();
+  state.picked = 0;
+  state.outline = buildOutline();
+  state.blocks = buildBlocks(state.outline);
+  state.summary = buildSummary();
+  state.lead = buildLead();
+  state.written = true;
+  renderWrite();
+  renderPreview();
+  toast('文章已成稿，标题可以换，正文可以直接改');
+}
+
+function bodyChars() {
+  return state.blocks.reduce((n, b) => n + b.text.replace(/\s/g, '').length, 0);
+}
+
+function renderChecks(host) {
+  const title = state.titles[state.picked] ? state.titles[state.picked].title : '';
+  const tlen = title.replace(/\s/g, '').length;
+  const blen = bodyChars();
+  const target = curLength();
+  const tags = (state.blocks.map(b => b.text).join('') + state.summary).match(/#[^\s#]{1,20}/g) || [];
+  const rows = [
+    { nm: '标题长度', ok: tlen > 0 && tlen <= RULE.maxTitleChars,
+      tx: tlen > RULE.maxTitleChars ? tlen + ' 字，超出上限 ' + RULE.maxTitleChars + ' 字，列表页会被截断'
+        : tlen ? tlen + ' 字，在 ' + RULE.maxTitleChars + ' 字上限内'
+        : '还没选标题' },
+    { nm: '正文字数', ok: blen >= target.min && blen <= target.max,
+      tx: blen >= target.min && blen <= target.max ? blen + ' 字，在「' + target.name + '（' + target.range + '）」区间内'
+        : blen + ' 字，目标 ' + target.range + '，可继续展开或收一收' },
+    { nm: '摘要', ok: state.summary.replace(/\s/g, '').length >= 30,
+      tx: state.summary.replace(/\s/g, '').length >= 30 ? '已写摘要，公众号列表页会显示它' : '摘要太短，公众号列表页显示不下' },
+    { nm: '导语', ok: state.lead.replace(/\s/g, '').length > 0,
+      tx: state.lead ? '已写导语，正文开头不用再重复一遍' : '缺导语，读者进正文会没有抓手' },
+    { nm: '话题标签', ok: tags.length === 0,
+      tx: tags.length === 0 ? '没带 # 标签，公众号本来就不用，靠摘要和导语' : '带了 ' + tags.length + ' 个 # 标签，公众号不需要' },
+    { nm: '段落长度', ok: state.blocks.every(b => b.text.length <= 700),
+      tx: state.blocks.every(b => b.text.length <= 700)
+        ? state.blocks.length + ' 段，单段都在 700 字内，移动端不会糊成一块'
+        : '有段落超过 700 字，公众号正文需要再拆' },
+  ];
+  const bad = rows.filter(r => !r.ok).length;
+  host.innerHTML = '<div class="card-hd"><h2 class="card-ttl">发布前体检</h2><span class="tag ' +
+    (bad ? 'warn' : 'ok') + '" style="margin-left:auto">' + (bad ? bad + ' 项需要注意' : '全部通过') + '</span></div>'
+    + '<p class="card-sub">按公众号平台规则做的本地检查，是提示不是闸。</p>'
+    + '<div class="card-bd"><div class="checks">' + rows.map(r =>
+      '<div class="check ' + (r.ok ? 'pass' : 'warn') + '">'
+      + '<svg class="check-ico" viewBox="0 0 24 24">' + (r.ok ? '<path d="M20 6L9 17l-5-5"/>' : '<path d="M12 8v5M12 16h.01"/><circle cx="12" cy="12" r="9"/>') + '</svg>'
+      + '<span><span class="check-nm">' + r.nm + '</span><span class="check-tx">' + r.tx + '</span></span></div>'
+    ).join('') + '</div></div>';
+}
+
+function renderWrite() {
+  const host = $('[data-write]');
+  if (!state.written) {
+    host.innerHTML = '<div class="card"><div class="card-bd" style="padding:26px 15px">'
+      + '<div class="empty-box">还没成稿。点右上「生成文章」，会依次给出标题候选、大纲和正文。</div></div></div>';
+    return;
+  }
+  const cur = state.titles[state.picked];
+  host.innerHTML =
+    '<div class="card">'
+    + '<div class="card-hd"><h2 class="card-ttl">标题候选</h2><span class="tag og" style="margin-left:auto">' + curFormula().name + '</span>'
+    + '<button class="btn btn-ghost btn-sm" type="button" data-retitle>换一批</button></div>'
+    + '<p class="card-sub">每个候选带一句钩子，也就是开头怎么抓人。标题上限 ' + RULE.maxTitleChars + ' 字。</p>'
+    + '<div class="card-bd"><div class="titles" data-titles></div></div></div>'
+
+    + '<div class="card" style="margin-top:16px">'
+    + '<div class="card-hd"><h2 class="card-ttl">大纲</h2><span class="tag" style="margin-left:auto">' + curGenre().name + '</span></div>'
+    + '<p class="card-sub">按体裁拆段。大纲定了再写正文，改大纲要重新生成正文。</p>'
+    + '<div class="card-bd"><div class="outline" data-outline></div></div></div>'
+
+    + '<div class="card" style="margin-top:16px">'
+    + '<div class="card-hd"><h2 class="card-ttl">摘要与导语</h2></div>'
+    + '<p class="card-sub">公众号列表页显示摘要，正文开头是导语。两者都要，不要在正文里重复一遍。</p>'
+    + '<div class="card-bd">'
+    + '<div class="field"><span class="field-lb">摘要 <span class="field-hint" data-sum-count>0 字</span></span>'
+    + '<textarea class="inp" data-summary rows="2"></textarea></div>'
+    + '<div class="field"><span class="field-lb">导语</span>'
+    + '<textarea class="inp" data-lead rows="2"></textarea></div>'
+    + '</div></div>'
+
+    + '<div class="card" style="margin-top:16px">'
+    + '<div class="card-hd"><h2 class="card-ttl">正文</h2><span class="tag" style="margin-left:auto"><b data-total>0</b> 字</span></div>'
+    + '<p class="card-sub">逐段可编辑。改完体检会重算。</p>'
+    + '<div class="card-bd"><div class="seg-body" data-body></div></div></div>'
+
+    + '<div style="margin-top:16px" data-check-host></div>'
+
+    + '<div style="margin-top:16px"><button class="btn btn-primary btn-sm" type="button" data-goto2="2">下一步 · 配图</button></div>';
+
+  /* 标题候选：ArticleTitleOption { title, hook } */
+  const th = $('[data-titles]', host);
+  state.titles.forEach((t, i) => {
+    const len = t.title.replace(/\s/g, '').length;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'title-opt';
+    b.setAttribute('aria-pressed', String(state.picked === i));
+    b.innerHTML = '<span class="title-pick"></span><span class="title-tx">'
+      + '<span class="title-main">' + t.title + '</span>'
+      + '<span class="title-hook">' + t.hook + '</span>'
+      + '<span class="title-len' + (len > RULE.maxTitleChars ? ' over' : '') + '">' + len + ' / ' + RULE.maxTitleChars + ' 字</span>'
+      + '</span>';
+    b.addEventListener('click', () => {
+      state.picked = i;
+      renderWrite();
+      renderPreview();
+      toast('已换标题：' + t.title);
+    });
+    th.appendChild(b);
+  });
+  $('[data-retitle]', host).addEventListener('click', () => {
+    state.rounds++;
+    state.titles = buildTitles();
+    renderWrite();
+    renderPreview();
+  });
+
+  /* 大纲 */
+  const oh = $('[data-outline]', host);
+  state.outline.forEach((h, i) => {
+    const li = document.createElement('div');
+    li.className = 'outline-li';
+    li.innerHTML = '<span class="outline-no">' + (i + 1) + '</span><span>'
+      + '<span class="outline-hd">' + h.heading + '</span>'
+      + '<span class="outline-pt">' + h.points.join('；') + '</span></span>';
+    oh.appendChild(li);
+  });
+
+  /* 摘要 / 导语 */
+  const sum = $('[data-summary]', host);
+  const lead = $('[data-lead]', host);
+  sum.value = state.summary; lead.value = state.lead;
+  const syncMeta = () => {
+    state.summary = sum.value; state.lead = lead.value;
+    $('[data-sum-count]', host).textContent = sum.value.replace(/\s/g, '').length + ' 字';
+    $('[data-total]', host).textContent = bodyChars();
+    renderChecks($('[data-check-host]', host));
+    renderPreview();
+  };
+  sum.addEventListener('input', syncMeta);
+  lead.addEventListener('input', syncMeta);
+
+  /* 正文 */
+  const bh = $('[data-body]', host);
+  state.blocks.forEach((b, i) => {
+    const seg = document.createElement('div');
+    seg.innerHTML = '<div class="seg-hd"><span class="seg-hd-n">' + (i + 1) + '</span>'
+      + '<span>' + b.heading + '</span>'
+      + '<span class="seg-hd-c" data-len>' + b.text.replace(/\s/g, '').length + ' 字</span></div>';
+    const ta = document.createElement('textarea');
+    ta.className = 'seg-tx';
+    ta.value = b.text;
+    ta.setAttribute('aria-label', '第 ' + (i + 1) + ' 段正文');
+    ta.addEventListener('input', () => {
+      b.text = ta.value;
+      $('[data-len]', seg).textContent = ta.value.replace(/\s/g, '').length + ' 字';
+      syncMeta();
+    });
+    seg.appendChild(ta);
+    bh.appendChild(seg);
+  });
+
+  $('[data-goto2="2"]', host).addEventListener('click', () => setStep(2));
+  syncMeta();
+}
+
+/* ============================================================
+ * 配图：规划 + 搜图 / 生图
+ * ============================================================ */
+function buildPlan() {
+  const n = Math.min(state.itemCount, 8);
+  const blocks = state.blocks.length ? state.blocks : [{ id: 'b1', heading: '正文' }];
+  const str = state.strategy;
+  const descFor = {
+    story: ['跟着故事推进一步', '人物与场所的关系', '一个决定性瞬间', '结尾留白'],
+    information: ['一张图说清一个结论', '关键数据可视化', '步骤或对比', '小结与提醒'],
+    visual: ['环境氛围，不承载信息', '留白，给读者喘口气', '一处细节', '收尾画面'],
+  };
+  /* 搜图词与生图词都必须跟着主题走，不能写死「巷口 面馆」。
+     检索词按「主题 + 场景词 + 用途词」三段拼，模拟真实 search-images 的 query；
+     生图词按同一张的场景描述展开，prompt-only 一致性模式下靠它保持色调统一。 */
+  const topic = topicText().replace(/[「」《》，。？！、,.?!]/g, '').slice(0, 12) || '这家店';
+  const sceneFor = {
+    story: [
+      ['清晨的街边门面，蒸腾的热气', '门头 清晨 街景 实拍'],
+      ['老板在后厨操作的手部特写', '后厨 手部 围裙 实拍'],
+      ['店里午市坐满的一瞬', '店内 午市 客流 实拍'],
+      ['打烊后空下来的店堂', '打烊 空店 傍晚 实拍'],
+    ],
+    information: [
+      ['一张图标清门头位置与周边', '周边地图 位置 实拍'],
+      ['价目表或手写账页的特写', '价目表 手写账本 特写'],
+      ['同一位置前后对比的两张素材', '对比图 前后 实拍'],
+      ['一张收尾的门店全景', '门店全景 收尾 实拍'],
+    ],
+    visual: [
+      ['门口那口汤锅与蒸汽', '汤锅 蒸汽 局部 特写'],
+      ['窗边留白的一处光影', '留白 光影 极简 实拍'],
+      ['碗与筷的一处细节', '餐具 细节 俯拍'],
+      ['夜色里亮着灯的街角', '夜景 灯光 街角 实拍'],
+    ],
+  };
+  const coverScene = ['门头 街景 实拍', '街边小店 门头 实拍', '小店门面 招牌 实拍', '街角店铺 门头 实拍'];
+  const items = [];
+  items.push({
+    role: 'cover', title: '封面',
+    afterBlockId: null,
+    description: '公众号封面决定列表页点不点开。这一张不承载正文信息，只要让人停下来。',
+    searchKeywords: topic + ' ' + coverScene[0],
+    prompt: topic + '，' + state.aspect + ' 构图，' + (state.aspect === '9:16' || state.aspect === '3:4' ? '主体居中偏上，留出顶部标题空间' : '主体居中，左右留白')
+      + '，暖色晨光，纪实摄影风格，自然质感，不做摆拍',
+  });
+  const scenes = sceneFor[str] || sceneFor.story;
+  for (let i = 0; i < n - 1; i++) {
+    const b = blocks[Math.min(i + 1, blocks.length - 1)];
+    const d = (descFor[str] || descFor.story)[i % 4];
+    const sc = scenes[i % 4];
+    items.push({
+      role: i === n - 2 ? 'summary' : (i % 3 === 2 ? 'illustration' : 'content'),
+      title: b.heading || '正文配图',
+      afterBlockId: b.id,
+      description: '插在「' + (b.heading || '正文') + '」之后。' + d + '。',
+      searchKeywords: topic + ' ' + sc[1],
+      prompt: sc[0] + '，主题是「' + (b.heading || topic) + '」，纪实摄影，自然光，' + state.aspect
+        + ' 构图，与封面同一套色调',
+    });
+  }
+  return items;
+}
+
+function renderVisual() {
+  const host = $('[data-visual]');
+  if (!state.written) {
+    host.innerHTML = '<div class="card"><div class="card-bd" style="padding:26px 15px">'
+      + '<div class="empty-box">还没有正文。配图要锚定到具体段落，先去成文。</div>'
+      + '<div style="text-align:center;margin-top:12px"><button class="btn btn-primary btn-sm" type="button" data-goto="1">去成文</button></div>'
+      + '</div></div>';
+    $('[data-goto="1"]', host).addEventListener('click', () => setStep(1));
+    return;
+  }
+  if (!state.plan) state.plan = buildPlan();
+
+  host.innerHTML =
+    '<div class="card">'
+    + '<div class="card-hd"><h2 class="card-ttl">配图规划</h2>'
+    + '<span class="tag og" style="margin-left:auto">' + state.plan.length + ' 张</span>'
+    + '<button class="btn btn-ghost btn-sm" type="button" data-replan>重新规划</button></div>'
+    + '<p class="card-sub">先决定每张图要说什么、插在哪一段，再决定搜图还是 AI 生图。每个位同时带着关键词和提示词。</p>'
+    + '<div class="card-bd">'
+    + '<div class="field"><span class="field-lb">图要承担什么</span>'
+    + '<div class="btn-row" data-strategies></div>'
+    + '<p class="field-note" data-strategy-note></p></div>'
+    + '<div class="field"><span class="field-lb">比例</span>'
+    + '<div class="segs" data-aspects role="group" aria-label="比例"></div></div>'
+    + '<div class="field"><span class="field-lb">多图一致性</span>'
+    + '<div class="btn-row" data-consistencies></div>'
+    + '<p class="field-note" data-consistency-note></p></div>'
+    + '<div class="field"><span class="field-lb">张数 <span class="field-hint" data-count-hint>' + state.itemCount + '</span></span>'
+    + '<input type="range" min="2" max="8" value="' + state.itemCount + '" data-count style="width:100%"></div>'
+    + '</div></div>'
+
+    + '<div class="card" style="margin-top:16px">'
+    + '<div class="card-hd"><h2 class="card-ttl">配图位</h2></div>'
+    + '<p class="card-sub">每个位两种做法：搜图拿现成的，或按提示词 AI 生一张。选完会填回右边预览。</p>'
+    + '<div class="card-bd"><div class="plan-list" data-plans></div></div></div>';
+
+  /* 策略 */
+  const sh = $('[data-strategies]', host);
+  STRATEGIES.forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn-sm';
+    b.setAttribute('aria-pressed', String(state.strategy === s.id));
+    b.textContent = s.name;
+    b.addEventListener('click', () => {
+      state.strategy = s.id; state.art = {}; state.plan = buildPlan();
+      renderVisual(); renderPreview();
+    });
+    sh.appendChild(b);
+  });
+  $('[data-strategy-note]', host).textContent = (STRATEGIES.find(x => x.id === state.strategy) || {}).ds || '';
+
+  /* 比例 */
+  const ah = $('[data-aspects]', host);
+  ASPECTS.forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'seg-btn';
+    b.setAttribute('aria-pressed', String(state.aspect === a.id));
+    b.textContent = a.name;
+    b.addEventListener('click', () => { state.aspect = a.id; state.plan = buildPlan(); renderVisual(); renderPreview(); });
+    ah.appendChild(b);
+  });
+
+  /* 一致性 */
+  const ch = $('[data-consistencies]', host);
+  CONSISTENCY.forEach(c => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn-sm';
+    b.setAttribute('aria-pressed', String(state.consistency === c.id));
+    b.textContent = c.name;
+    b.addEventListener('click', () => { state.consistency = c.id; renderVisual(); });
+    ch.appendChild(b);
+  });
+  $('[data-consistency-note]', host).textContent = (CONSISTENCY.find(x => x.id === state.consistency) || {}).ds || '';
+
+  const cnt = $('[data-count]', host);
+  cnt.addEventListener('input', () => {
+    state.itemCount = Number(cnt.value);
+    $('[data-count-hint]', host).textContent = state.itemCount;
+  });
+  cnt.addEventListener('change', () => {
+    state.art = {}; state.plan = buildPlan(); renderVisual(); renderPreview();
+    toast('已按 ' + state.itemCount + ' 张重新规划');
+  });
+  $('[data-replan]', host).addEventListener('click', () => {
+    state.art = {}; state.plan = buildPlan(); renderVisual(); renderPreview();
+    toast('已重新规划配图位');
+  });
+
+  renderPlanList($('[data-plans]', host));
+}
+
+function renderPlanList(host) {
+  host.innerHTML = '';
+  state.plan.forEach((it, i) => {
+    const art = state.art[i];
+    const box = document.createElement('div');
+    box.className = 'plan-item';
+    box.innerHTML =
+      '<div class="plan-hd"><span class="plan-role">' + (i + 1) + '</span>'
+      + '<span class="plan-pos">' + ROLES[it.role] + ' · ' + (it.afterBlockId ? '插在「' + (state.blocks.find(b => b.id === it.afterBlockId) || {}).heading + '」之后' : '文章封面') + '</span>'
+      + '<span class="tag" style="margin-left:auto">' + state.aspect + '</span></div>'
+      + '<p class="plan-desc">' + it.description + '</p>'
+      + '<div class="plan-kv"><span>搜图词</span><code>' + it.searchKeywords + '</code></div>'
+      + '<div class="plan-kv"><span>生图词</span><code>' + it.prompt + '</code></div>'
+      + '<div class="plan-ops">'
+      + '<button class="btn btn-sm" type="button" data-do="search" data-i="' + i + '">搜图</button>'
+      + '<button class="btn btn-sm" type="button" data-do="gen" data-i="' + i + '">AI 生图</button>'
+      + '<span class="plan-state">' + (art ? (art.kind === 'search' ? '已选搜图结果' : '已 AI 生成') : '未配图') + '</span>'
+      + '</div>';
+
+    if (art && art.kind === 'search') {
+      const grid = document.createElement('div');
+      grid.className = 'shots';
+      art.results.forEach((r, ri) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'shot-pick';
+        b.setAttribute('aria-pressed', String(art.picked === ri));
+        b.innerHTML = '<span class="shot-fill" style="background:linear-gradient(140deg,hsl(' + r.hue +
+          ' 30% 88%),hsl(' + r.hue + ' 24% 79%))">' + CAMERA_ICON + '</span>'
+          + '<span class="shot-src">' + (r.src || '') + '</span>'
+          + '<span class="shot-meta">' + (r.description || '') + '</span>';
+        b.addEventListener('click', () => {
+          art.picked = ri;
+          renderVisual();
+          renderPreview();
+        });
+        grid.appendChild(b);
+      });
+      box.appendChild(grid);
+    }
+    if (art && art.kind === 'gen') {
+      const wrap = document.createElement('div');
+      wrap.className = 'plan-kv';
+      wrap.style.padding = '0 13px 11px';
+      wrap.innerHTML = '<span>生成结果</span><code>' + art.imageUrl + (art.revisedPrompt ? ' · 已回填改写后的提示词' : '') + '</code>';
+      box.appendChild(wrap);
+      const prev = document.createElement('div');
+      prev.className = 'shots';
+      prev.innerHTML = '<div style="grid-column:1/-1;aspect-ratio:auto">'
+        + '<div style="position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--border);aspect-ratio:16/9">'
+        + '<span class="shot-fill" style="background:linear-gradient(140deg,hsl(' + art.hue +
+        ' 30% 88%),hsl(' + art.hue + ' 24% 79%))">' + CAMERA_ICON + '</span></div>'
+        + '<span class="shot-meta" style="position:static;background:none;color:var(--ink-3);padding-top:5px">' +
+        (art.revisedPrompt || 'AI 生成 · 与封面同一套色调') + '</span></div>';
+      box.appendChild(prev);
+    }
+
+    host.appendChild(box);
+  });
+
+  $$('[data-do]', host).forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.i);
+    const kind = b.dataset.do;
+    const it = state.plan[i];
+    if (kind === 'search') {
+      const n = 3 + (i % 3);
+      state.art[i] = {
+        kind: 'search', picked: 0,
+        results: Array.from({ length: n }, (_, k) => ({
+          hue: IMAGE_HUES[(i + k) % IMAGE_HUES.length],
+          src: ['自有', '授权', '图库'][k % 3],
+          description: (it.searchKeywords + ' · 结果 ' + (k + 1)),
+        })),
+      };
+      toast('按「' + it.searchKeywords + '」搜到 ' + n + ' 张，选一张或换生图');
+    } else {
+      state.art[i] = {
+        kind: 'gen', imageUrl: '/api/article-generation/generated-images/v' + (i + 1),
+        revisedPrompt: i === 0 ? null : it.prompt.slice(0, 40) + '…（模型回填）',
+        hue: IMAGE_HUES[i % IMAGE_HUES.length],
+      };
+      toast('已生成第 ' + (i + 1) + ' 张，风格与' + (state.consistency === 'reference-image' ? '参考图' : '封面') + '一致');
+    }
+    renderVisual();
+    renderPreview();
+  }));
+}
+
+/* ============================================================
+ * 右栏：公众号预览
+ * ============================================================ */
+function renderPreview() {
+  const host = $('[data-article-preview]');
+  const title = state.written && state.titles[state.picked] ? state.titles[state.picked].title : '';
+  const titleLen = title.replace(/\s/g, '').length;
+
+  let body = '';
+  if (state.written) {
+    state.blocks.forEach((b, i) => {
+      const coverHere = state.plan && state.plan.find(p => p.role === 'cover' && p.afterBlockId === null);
+      if (coverHere && i === 0) body += figHtml(0);
+      body += '<div class="art-h2">' + (i + 1) + ' · ' + b.heading + '</div>'
+        + '<p class="art-p">' + b.text + '</p>';
+      if (state.plan) {
+        state.plan.forEach((p, pi) => {
+          if (p.role === 'cover') return;
+          if (p.afterBlockId === b.id) body += figHtml(pi);
+        });
+      }
+    });
+    if (!state.plan) body += '<div class="art-slot">配图位会插在这些段落之间</div>';
+  } else {
+    body = '<p class="art-p placeholder">正文会出现在这里，逐段生成、逐段可改。</p>';
+  }
+
+  host.innerHTML = '<div class="article">'
+    + '<div class="art-ac"><span class="art-ac-av"></span><span class="art-ac-nm">巷子口观察</span>'
+    + '<span class="art-ac-date">原创</span></div>'
+    + (title
+        ? '<div class="art-title">' + escapeHtml(title) + '</div>'
+        : '<div class="art-title placeholder">标题会出现在这里</div>')
+    + '<div class="art-sum"><span class="k">摘要　</span>' +
+      (state.summary ? escapeHtml(state.summary) : '<span style="color:var(--ink-3)">还没写摘要。公众号列表页显示的就是这段。</span>') + '</div>'
+    + (state.lead ? '<p class="art-lead">' + escapeHtml(state.lead) + '</p>' : '')
+    + body
+    + '<div class="art-foot">正文 ' + (state.written ? bodyChars() : 0) + ' 字 · 标题 ' + titleLen + '/' + RULE.maxTitleChars + ' 字'
+    + ' · 配图 ' + Object.keys(state.art).length + ' 张</div>'
+    + '</div>';
+}
+
+function figHtml(planIdx) {
+  const art = state.art[planIdx];
+  const it = state.plan ? state.plan[planIdx] : null;
+  if (!art) {
+    return '<div class="art-slot">' + (it ? ROLES[it.role] + '位 · ' + it.title + ' · 还没配图' : '配图位') + '</div>';
+  }
+  const hue = art.hue != null ? art.hue : IMAGE_HUES[planIdx % IMAGE_HUES.length];
+  const cap = art.kind === 'search'
+    ? (art.results[art.picked] ? art.results[art.picked].description : '')
+    : 'AI 生成 · ' + state.aspect;
+  return '<div class="art-fig"><div class="art-fig-ph" style="aspect-ratio:' + ratio() + ';background:linear-gradient(140deg,hsl(' +
+    hue + ' 30% 88%),hsl(' + hue + ' 24% 79%))">' + CAMERA_ICON + '</div>'
+    + '<p class="art-fig-cap">' + escapeHtml(cap) + '</p></div>';
+}
+
+function ratio() {
+  return { '16:9': '16/9', '1:1': '1/1', '3:4': '3/4', '9:16': '9/16', '2.35:1': '2.35/1' }[state.aspect] || '16/9';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+/* ============================================================
+ * 步骤切换
+ * ============================================================ */
+function setStep(n) {
+  state.step = n;
+  $$('.view').forEach(v => v.classList.toggle('on', Number(v.dataset.view) === n));
+  $$('#steps .step').forEach(b => {
+    const i = Number(b.dataset.step);
+    b.classList.toggle('on', i === n);
+    b.classList.toggle('done', i < n);
+    if (i === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+  if (n === 1) renderWrite();
+  if (n === 2) renderVisual();
+  renderPreview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('#steps').addEventListener('click', e => {
+  const b = e.target.closest('.step');
+  if (b) setStep(Number(b.dataset.step));
+});
+
+/* ---------- 主题承接 ---------- */
+function carryTopic() {
+  const raw = (new URLSearchParams(location.search).get('topic') || '').trim();
+  if (!raw) return;
+  const text = raw.slice(0, 200);
+  $('#f-topic').value = text;
+  $('[data-topic-count]').textContent = text.length + ' / 200';
+  const card = $('[data-topic-card]');
+  card.hidden = false;
+  $('[data-topic-carry]').textContent = '已带入首页主题：' + text + '。可以直接生成，也可以先改。';
+}
+
+/* ---------- 事件绑定 ---------- */
+$('#theme-toggle').addEventListener('click', () => {
+  const html = document.documentElement;
+  html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('og-theme', html.dataset.theme); } catch (e) { /* file:// 下不可用 */ }
+});
+$('#f-topic').addEventListener('input', () => {
+  $('[data-topic-count]').textContent = $('#f-topic').value.length + ' / 200';
+  renderReady();
+});
+$('[data-generate]').addEventListener('click', runGenerate);
+$('[data-preview]').addEventListener('click', () => {
+  if (!$('#f-topic').value.trim()) { setStep(0); toast('先写主题'); return; }
+  state.outline = buildOutline();
+  state.written = false;
+  renderWrite();
+  setStep(1);
+  toast('大纲已出，确认后再写正文');
+});
+$('[data-goto-other]').addEventListener('click', e => {
+  e.preventDefault();
+  toast('改写模式要上传原稿，本原型只做了入口');
+});
+
+/* ---------- 初始化 ---------- */
+try {
+  const t = localStorage.getItem('og-theme');
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+} catch (e) { /* 忽略 */ }
+
+$('#f-topic').value = '开了十二年的巷口面馆，老板说今年开始不加盟了';
+$('[data-topic-count]').textContent = $('#f-topic').value.length + ' / 200';
+
+renderSkills('[data-genre]', GENRES, 'genre');
+renderSkills('[data-formula]', FORMULAS, 'formula');
+renderSkills('[data-style]', STYLES, 'style');
+renderLengths();
+/* carryTopic() 会改写 #f-topic，所以必须排在 renderReady() 之前，
+   否则表单显示新主题、就绪卡片还留着默认值，两处对不上。 */
+carryTopic();
+renderReady();
+renderPreview();
+setStep(0);
+</script>
+</body>
+</html>

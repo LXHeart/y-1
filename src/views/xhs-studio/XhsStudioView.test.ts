@@ -27,7 +27,7 @@ const SKILLS_FIXTURE = {
 }
 
 function stubFetch(drafts: Record<string, Record<string, unknown>> = {}) {
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+  const mock = vi.fn(async (url: string) => {
     if (url === '/api/creation-style-skills') {
       return { ok: true, json: async () => SKILLS_FIXTURE } as Response
     }
@@ -46,7 +46,9 @@ function stubFetch(drafts: Record<string, Record<string, unknown>> = {}) {
       })
     }
     return new Response('{}', { status: 503 })
-  }))
+  })
+  vi.stubGlobal('fetch', mock)
+  return mock
 }
 
 /** 小红书 article 草稿夹具（useArticleWorkspace 的 applyProject 消费面：顶层字段 + inputs.article）。 */
@@ -113,7 +115,7 @@ describe('骨架结构', () => {
     expect(wrapper.find('.xhs-stage.glass-card').exists()).toBe(true)
     expect(wrapper.find('.xhs-preview').exists()).toBe(true)
 
-    expect(wrapper.findAll('.xhs-step-dot').map((el) => el.text())).toEqual(['1选题', '2创作', '3校对', '4发布'])
+    expect(wrapper.findAll('.xhs-step-dot').map((el) => el.text())).toEqual(['1选题灵感', '2AI 生成', '3预览校对', '4发布'])
     expect(wrapper.text()).toContain('小红书')
     expect(wrapper.text()).toContain('种草图文')
     expect(wrapper.text()).toContain('创作配置')
@@ -158,6 +160,9 @@ describe('四步显隐与步骤条联动', () => {
     // 左栏「以当前选题生成」→ fetchTitles 真实链 → titles 非空 → go('generate')。
     expect(wrapper.get('.xhs-config-generate').attributes('disabled')).toBeUndefined()
     await wrapper.get('.xhs-config-generate').trigger('click')
+    await flushPromises()
+    // Transition(out-in) 离场经 rAF 完成，补帧等待后断言新步内容。
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
     await flushPromises()
     // 工程师A 的标题候选/正文编辑/话题标签接入创作步（真实 titles 渲染）；
     // 配图区块保持真实空态（正文不足阈值），inline 合规区块因正文为空不挂载（F-D）。
@@ -230,6 +235,13 @@ describe('?draft= 恢复路径与 proof/publish 步装配（集成层）', () =>
     // F-B 恢复重算：currentStep='check' → current='proof'（setup 期 stage 尚为 topic，靠钩子对齐）。
     expect(wrapper.find('.xhs-compliance[data-mode="check"]').exists()).toBe(true)
     expect(wrapper.find('.xhs-proof-checklist').exists()).toBe(true)
+    // C6 proof 双栏：hero 大预览在左列（DOM 顺序在前），合规+清单在右列。
+    expect(wrapper.find('.xhs-proof-grid').exists()).toBe(true)
+    const grid = wrapper.get('.xhs-proof-grid')
+    expect(grid.find('.xhs-phone-hero').exists()).toBe(true)
+    expect(grid.find('.xhs-proof-side .xhs-proof-checklist').exists()).toBe(true)
+    // 右栏 rail 预览仍是默认窄栏变体（无 hero 类）。
+    expect(wrapper.find('.xhs-preview .xhs-phone-hero').exists()).toBe(false)
     // 生成步组件不渲染；右栏预览展示恢复出的真实标题/正文。
     expect(wrapper.find('.xhs-body-editor').exists()).toBe(false)
     expect(wrapper.find('.xhs-preview .xhs-phone').exists()).toBe(true)
@@ -299,9 +311,97 @@ describe('【F-01】pick 步找回两项既有能力（创作简报 + 我的文�
     await flushPromises()
     await wrapper2.get('.xhs-config-generate').trigger('click')
     await flushPromises()
+    // Transition 离场补帧等待（同上）。
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
+    await flushPromises()
     expect(wrapper2.find('.xhs-title-candidates').exists()).toBe(true)
     expect(wrapper2.findComponent({ name: 'CreationBriefEditor' }).exists()).toBe(false)
     expect(wrapper2.find('[data-testid="voice-profile-panel"]').exists()).toBe(false)
+  })
+})
+
+describe('【C2】舞台工具栏 + 顶栏步进吸收 + 视图切换', () => {
+  /** Transition(out-in) 离场经 rAF 完成——happy-dom 无 CSS 时长，等帧后节点才真正移除。 */
+  async function flushFrames(): Promise<void> {
+    await flushPromises()
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
+    await flushPromises()
+  }
+
+  const handoffTopic = (): CreationHandoff => ({
+    revision: 1,
+    platformId: 'xiaohongshu',
+    contentFormId: 'graphic',
+    workflowId: 'longform',
+    targetView: 'xhs-studio',
+    source: { type: 'independent' },
+    prefill: { topic: '通勤穿搭' },
+  })
+
+  test('步骤条渲染在顶栏 steps 槽位内；pick 步工具栏=动作条+摘要条，无换一批/重新生成；右栏两枚 ghost 钮', async () => {
+    const wrapper = await mountView()
+    await flushPromises()
+
+    // 步骤条移入顶栏具名槽位（C2 骨架吸收），仍在 DOM 且可点。
+    expect(wrapper.find('.xhs-topbar .xhs-steps-bar').exists()).toBe(true)
+    expect(wrapper.findAll('.xhs-step-dot')).toHaveLength(4)
+    // 舞台常驻工具栏：C1 全局类 .xhs-stage-bar + 按步摘要条 .xhs-strip（pick=平台规范句）。
+    expect(wrapper.find('.xhs-stage-bar').exists()).toBe(true)
+    expect(wrapper.get('[data-test="xhs-strip"]').text()).toContain('规范建议')
+    // pick 步：换一批（需 titles）与重新生成（非 pick）均不可见；复制/存草稿常驻。
+    expect(wrapper.find('[data-test="xhs-toolbar-refresh"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="xhs-toolbar-regenerate"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="xhs-toolbar-copy"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="xhs-toolbar-save"]').exists()).toBe(true)
+    // 右栏预览卡脚：复制文案/存为草稿两枚 ghost 钮。
+    expect(wrapper.findAll('.xhs-preview-actions .gl-btn-secondary')).toHaveLength(2)
+    // Transition 单根：pick 分支为单根 .xhs-view 容器（stage 直接子项=工具栏+步容器）。
+    expect(wrapper.findAll('.xhs-view')).toHaveLength(1)
+  })
+
+  test('generate 步「换一批标题」与内部入口同链：再调一次 titles 接口', async () => {
+    const fetchMock = stubFetch()
+    const wrapper = await mountView(handoffTopic())
+    await flushPromises()
+    await wrapper.get('.xhs-config-generate').trigger('click')
+    await flushFrames()
+    const titlesCalls = () => fetchMock.mock.calls.filter(([url]) => url === '/api/article-generation/titles').length
+    expect(titlesCalls()).toBe(1)
+    expect(wrapper.find('[data-test="xhs-toolbar-refresh"]').exists()).toBe(true)
+    await wrapper.get('[data-test="xhs-toolbar-refresh"]').trigger('click')
+    await flushFrames()
+    expect(titlesCalls()).toBe(2)
+  })
+
+  test('generate 步「重新生成」titles 失败（titles 空分支）：toast 提示引擎错误、不回选题步', async () => {
+    let titlesCalls = 0
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/creation-style-skills') return { ok: true, json: async () => SKILLS_FIXTURE } as Response
+      if (url === '/api/article-generation/titles') {
+        titlesCalls += 1
+        // 第二次走业务失败（success:false + error 文案）→ engine.error → onGenerate notify 分支。
+        if (titlesCalls > 1) {
+          return new Response(JSON.stringify({ success: false, error: '标题生成失败' }), {
+            status: 200, headers: { 'Content-Type': 'application/json' },
+          })
+        }
+        return { ok: true, json: async () => ({ success: true, data: { titles: [{ title: '候选标题一', hook: '' }] } }) } as Response
+      }
+      return new Response('{}', { status: 503 })
+    }))
+    const wrapper = await mountView(handoffTopic())
+    await flushPromises()
+    // 第一次成功 → generate 步。
+    await wrapper.get('.xhs-config-generate').trigger('click')
+    await flushFrames()
+    // 第二次失败 → titles 空 + engine.error → onGenerate notify 分支。
+    await wrapper.get('[data-test="xhs-toolbar-regenerate"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.xhs-toast').exists()).toBe(true)
+    expect(wrapper.text()).toContain('标题生成失败')
+    // 用户步不回退：仍在创作步（空候选态），选题面板已离场。
+    expect(wrapper.find('.xhs-title-candidates').exists()).toBe(true)
+    expect(wrapper.find('.xhs-topic-picker').exists()).toBe(false)
   })
 })
 

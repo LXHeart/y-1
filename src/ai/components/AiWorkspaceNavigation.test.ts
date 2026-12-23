@@ -30,7 +30,7 @@ describe('统一创作工作区导航', () => {
     await router.push('/projects?tab=runs')
     const wrapper = mount(AiWorkspaceNavigation, { global: { plugins: [router] } })
     expect(wrapper.findAll('[aria-current="page"]')).toHaveLength(1)
-    expect(wrapper.get('[aria-current="page"]').text()).toBe('我的项目')
+    expect(wrapper.get('[aria-current="page"]').text()).toBe('项目')
     await wrapper.get('[data-testid="nav-assets"]').trigger('click')
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(router.currentRoute.value.name).toBe('assets')

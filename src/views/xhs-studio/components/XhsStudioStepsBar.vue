@@ -14,7 +14,7 @@
       :aria-current="current === s.key ? 'step' : undefined"
       @click="onSelect(s.key)"
     >
-      <span class="xhs-step-num" aria-hidden="true">{{ i + 1 }}</span>
+      <span class="xhs-step-num" aria-hidden="true">{{ isDone(i) ? '✓' : i + 1 }}</span>
       <span class="xhs-step-label">{{ s.label }}</span>
     </button>
   </nav>
@@ -43,6 +43,11 @@ function stepIndex(step: XhsStudioStep): number {
 /** 超过 reached 的步不可进入（与 useXhsStudioSteps.canGo 同判据，视图层不再重复守卫）。 */
 function isDisabled(step: XhsStudioStep): boolean {
   return stepIndex(step) > stepIndex(props.reached)
+}
+
+/** done 判据与 .xhs-step-done 类同源（浅于 current 且可达），编号位换成 success 对勾。 */
+function isDone(index: number): boolean {
+  return !isDisabled(props.steps[index].key) && stepIndex(props.current) > index
 }
 
 function onSelect(step: XhsStudioStep): void {
@@ -115,11 +120,23 @@ function onSelect(step: XhsStudioStep): void {
 }
 
 .xhs-step-done .xhs-step-num {
-  color: var(--color-text-secondary);
+  color: var(--color-success);
+  border-color: var(--color-success);
 }
 
 .xhs-step-label {
   font-size: var(--type-caption);
   font-weight: var(--weight-heading);
+}
+
+/* ≤1023px（DESIGN.md 断点体系）收成编号点：label 隐藏，对勾/编号仍可辨步状态。 */
+@media (max-width: 1023px) {
+  .xhs-step-label {
+    display: none;
+  }
+
+  .xhs-step-dot {
+    padding: 0 var(--space-sm);
+  }
 }
 </style>
