@@ -1,7 +1,7 @@
 # infinite-canvas 调研与草场改造建议
 
 > 2026-09-15 归类更新：本文移入研究记录，正文保留 **2026-09-11 调研快照**。其中“当前缺口”“建议新增文件”和末尾校验结果均指当日，不是今天的未完成清单。
-> 后续规格见[任务书 #100](../任务书/草场任务书-100-创作画布闭环与AI协作.md)，复盘修复与验收见[任务书 #102](../任务书/草场任务书-102-创作画布复盘修复与真实闭环验收.md)；代码和测试状态以对应记录为准。本次仅整理本地文档，没有重新核对外部上游版本。
+> 后续规格见任务书 #100，复盘修复与验收见任务书 #102；代码和测试状态以对应记录为准。本次仅整理本地文档，没有重新核对外部上游版本。
 
 日期：2026-09-11。性质：源码与交互调研、后续实施建议；本文不表示相关改造已经交付，也不修改当前 backlog。
 
@@ -17,7 +17,7 @@
 | 浏览器 | 查看上游项目库、空白画布、文本节点和 Agent 面板；查看本地现有分镜画布及属性栏 |
 | 验证边界 | 本次以源码和界面核对为依据；未执行真实模型生成、计费、视频合成或跨设备恢复。下面的代码问题属于静态发现，实施时需要相应用例验证 |
 
-既有[任务书 #66](../任务书/草场任务书-66-视频制作三期编排升级与生态打通.md)已经明确“借鉴设计、不搬代码”、Vue 实现及前端零新增依赖。上游采用 React 19 / Next.js 16 / Zustand，服务端为 Go，许可证为 [AGPL-3.0](https://github.com/tigerowo/infinite-canvas/blob/163771b8e6de5d8ea65225fc4d6340457eb45bca/LICENSE)。本建议沿用草场既有技术路线。
+既有任务书 #66已经明确“借鉴设计、不搬代码”、Vue 实现及前端零新增依赖。上游采用 React 19 / Next.js 16 / Zustand，服务端为 Go，许可证为 [AGPL-3.0](https://github.com/tigerowo/infinite-canvas/blob/163771b8e6de5d8ea65225fc4d6340457eb45bca/LICENSE)。本建议沿用草场既有技术路线。
 
 **上游最值得借鉴的能力**
 
@@ -53,7 +53,7 @@
 
 可直接复用的入口包括 [TakePickCard](../../src/views/video-production/components/TakePickCard.vue)、[ComposeStage](../../src/views/video-production/components/ComposeStage.vue)、[MediaLibraryPanel](../../src/components/MediaLibraryPanel.vue)、[CreationBriefEditor](../../src/components/CreationBriefEditor.vue)、[DeliveryPanel](../../src/views/ai-center/components/DeliveryPanel.vue) 和 [WorkspaceSaveBadge](../../src/views/ai-center/creation/WorkspaceSaveBadge.vue)。需要适配画布尺寸时，优先提取现有组件中的共享部分。
 
-还有一项必须准确表达：[AI 内容中心改造-03](../任务书/AI内容中心改造-03-视频素材创作与联合交付.md)已明确，自有媒体目前进入素材计划和分镜提示词，直接替代生成候选参与合成仍是后续增量。[StoryboardService](../../platform-java/services/intelligence-service/src/main/java/com/grassland/intelligence/videoproduction/StoryboardService.java#L94-L111)已有自有素材归属与类型校验；现有[合成服务](../../platform-java/services/intelligence-service/src/main/java/com/grassland/intelligence/videoproduction/VideoCompositionService.java#L109-L130)仍以分镜、候选和音轨构建成片。仅增加一个视频素材节点无法完成这条链路。
+还有一项必须准确表达：AI 内容中心改造-03已明确，自有媒体目前进入素材计划和分镜提示词，直接替代生成候选参与合成仍是后续增量。[StoryboardService](../../platform-java/services/intelligence-service/src/main/java/com/grassland/intelligence/videoproduction/StoryboardService.java#L94-L111)已有自有素材归属与类型校验；现有[合成服务](../../platform-java/services/intelligence-service/src/main/java/com/grassland/intelligence/videoproduction/VideoCompositionService.java#L109-L130)仍以分镜、候选和音轨构建成片。仅增加一个视频素材节点无法完成这条链路。
 
 **用户应得到的工作区**
 

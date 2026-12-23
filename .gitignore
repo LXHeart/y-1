@@ -38,11 +38,12 @@ test-artifacts
 # Playwright MCP 会话产物（快照/截图/console 日志），不入库
 .playwright-mcp/
 tmp/
+.zcodeignore
 
 # 本地一次性验收脚本；可复用、需入库的脚本放 scripts/acceptance/
 /scripts/local/
 # 本地截图与验收记录统一放 test-artifacts/（含 history/），由上方规则忽略。
-# 已入库的历史截图归档到 docs/测试/screenshots/，继续随版本保留。
+# 历史截图归档与任务书已移出主干；README 展示用的 6 张精选截图在 docs/screenshots/。
 
 # 生产库迁移前备份（含真实数据与凭据，绝不入库；deploy/backups/ 仅留本地磁盘）
 deploy/backups/

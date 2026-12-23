@@ -235,7 +235,7 @@ CONFIRMED: IllegalArgumentException: Value for parameter actor must not be null.
 
 未执行：完整 Java/Testcontainers 测试、真实服务全链路、浏览器视觉与交互回归。没有 UI 改动。
 
-本次审查时的验收用例保存在本机 `.pi/pipeline/test-cases.md`（工具工作区文件，未入 Git）；后续交付与复核从[任务书索引](../任务书/README.md)和[审查索引](../reviews/README.md)查阅。优先用真实服务/数据库覆盖“自动通过落库”“取消与预留并发”“满员后的推广归因”“结算结果与钱包账一致”，不要只 mock 掉发生问题的服务边界。
+本次审查时的验收用例保存在本机 `.pi/pipeline/test-cases.md`（工具工作区文件，未入 Git）；后续交付与复核从任务书索引和[审查索引](../reviews/README.md)查阅。优先用真实服务/数据库覆盖“自动通过落库”“取消与预留并发”“满员后的推广归因”“结算结果与钱包账一致”，不要只 mock 掉发生问题的服务边界。
 
 [escrow-control]: ../../platform-java/services/finance-service/src/main/java/com/grassland/finance/escrow/EscrowController.java#L142
 [finance-route]: ../../platform-java/services/edge-bff/src/main/resources/application.yml#L341

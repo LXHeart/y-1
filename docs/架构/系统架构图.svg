@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="920" viewBox="0 0 1440 920" role="img" aria-labelledby="title desc">
+  <title id="title">草场 Grassland 系统架构图（C4 容器视角）</title>
+  <desc id="desc">三个前端入口经 Nginx 与 Edge BFF 访问五个领域 Java 服务，服务使用 PostgreSQL、Kafka、Temporal、MinIO 与外部 AI 服务。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8B84A8"/>
+    </marker>
+    <filter id="shadow" x="-4%" y="-8%" width="108%" height="124%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#2A1B5E" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+  <rect width="1440" height="920" fill="#FAF9FF"/>
+  <rect x="48" y="22" width="6" height="42" rx="3" fill="#533AFD"/>
+  <text x="68" y="54" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="30" font-weight="700" fill="#1E1738">草场 Grassland · 系统架构（C4 容器视角）</text>
+  <text x="68" y="84" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" fill="#5F5878">3 个前端入口 → Nginx → Edge BFF → 5 个领域 Java 服务 → PostgreSQL / Kafka / Temporal / MinIO（+ 外部 AI 服务）</text>
+
+  <!-- Clients -->
+  <g filter="url(#shadow)">
+    <rect x="48" y="116" width="418" height="88" rx="14" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="48" y="116" width="418" height="5" rx="2.5" fill="#3B82F6"/>
+    <rect x="494" y="116" width="418" height="88" rx="14" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="494" y="116" width="418" height="5" rx="2.5" fill="#533AFD"/>
+    <rect x="940" y="116" width="418" height="88" rx="14" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="940" y="116" width="418" height="5" rx="2.5" fill="#0EA5E9"/>
+  </g>
+  <text x="70" y="148" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#1E1738">用户端 index.html</text>
+  <text x="70" y="171" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#4A4466">商家 · 推荐官 · 消费者</text>
+  <text x="70" y="191" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#6B6485">/grassland 工作台 · /commerce 商城</text>
+  <text x="516" y="148" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#1E1738">AI 创作端 ai.html</text>
+  <text x="516" y="171" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#4A4466">文章 · 小红书 · 知乎 · 图片 · 视频克隆</text>
+  <text x="516" y="191" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#6B6485">/xhs-studio · /zhihu-studio · /video-clone</text>
+  <text x="962" y="148" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#1E1738">治理台 ops.html</text>
+  <text x="962" y="171" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#4A4466">管理后台 /admin · 运营处置 /ops</text>
+  <text x="962" y="191" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#6B6485">财务对账 · 审核队列 · 风险调查</text>
+
+  <line x1="257" y1="204" x2="257" y2="234" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="703" y1="204" x2="703" y2="234" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1149" y1="204" x2="1149" y2="234" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Nginx -->
+  <rect x="48" y="238" width="1310" height="64" rx="12" fill="#EEF6FF" stroke="#B7D4F8"/>
+  <text x="72" y="266" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="700" fill="#163A63">Nginx 反向代理 + 静态入口</text>
+  <text x="72" y="288" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#2D557E">8080 用户端 · 8084 AI 端 · 8083 治理台 · 9002 对象存储代理；/api 转发到 Edge BFF（8081）</text>
+  <line x1="703" y1="302" x2="703" y2="336" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Edge BFF -->
+  <rect x="48" y="340" width="1310" height="92" rx="12" fill="#F1ECFF" stroke="#6D5BD0" stroke-width="2"/>
+  <text x="72" y="370" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="700" fill="#2B1A6B">Edge BFF · Spring WebFlux（fail-closed 边界）</text>
+  <text x="72" y="394" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#403A63">路由清单 RouteManifest（约 226 个 EDGE_ROUTE_* 开关） · HMAC 身份断言 · PublicEdgeBoundaryFilter / CSRF / CSP 安全头</text>
+  <text x="72" y="416" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#5D5778">未登记路由直接 404；浏览器不直连领域服务；仅只读 identity DB 做会话/断言校验</text>
+
+  <!-- Connector bus to services -->
+  <line x1="703" y1="432" x2="703" y2="450" stroke="#8B84A8" stroke-width="2"/>
+  <line x1="171" y1="450" x2="1219" y2="450" stroke="#8B84A8" stroke-width="2"/>
+  <line x1="171" y1="450" x2="171" y2="466" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="433" y1="450" x2="433" y2="466" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="695" y1="450" x2="695" y2="466" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="957" y1="450" x2="957" y2="466" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1219" y1="450" x2="1219" y2="466" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Services -->
+  <g filter="url(#shadow)">
+    <rect x="48" y="470" width="246" height="100" rx="12" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="310" y="470" width="246" height="100" rx="12" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="572" y="470" width="246" height="100" rx="12" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="834" y="470" width="246" height="100" rx="12" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="1096" y="470" width="246" height="100" rx="12" fill="#FFFFFF" stroke="#D9D3F2"/>
+  </g>
+  <text x="66" y="498" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#2B1A6B">identity-service</text>
+  <text x="66" y="522" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">账号 / 组织 / 会话</text>
+  <text x="66" y="542" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">跨应用 Token 交换</text>
+  <text x="328" y="498" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#2B1A6B">marketplace-service</text>
+  <text x="328" y="522" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">任务 / 报名 / 履约</text>
+  <text x="328" y="542" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">Temporal Saga 补偿</text>
+  <text x="590" y="498" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#2B1A6B">finance-service</text>
+  <text x="590" y="522" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">双录账本 / 积分</text>
+  <text x="590" y="542" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">结算 / 冲正（仅追加）</text>
+  <text x="852" y="498" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#2B1A6B">intelligence-service</text>
+  <text x="852" y="522" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">AI 执行环 / 模型</text>
+  <text x="852" y="542" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">BYOK 信封加密 / 媒体</text>
+  <text x="1114" y="498" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#2B1A6B">trust-service</text>
+  <text x="1114" y="522" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">审核 / 证据 / 风险</text>
+  <text x="1114" y="542" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">纠纷与处置</text>
+
+  <line x1="171" y1="570" x2="171" y2="588" stroke="#D5CFEA" stroke-width="2"/>
+  <line x1="433" y1="570" x2="433" y2="588" stroke="#D5CFEA" stroke-width="2"/>
+  <line x1="695" y1="570" x2="695" y2="588" stroke="#D5CFEA" stroke-width="2"/>
+  <line x1="957" y1="570" x2="957" y2="588" stroke="#D5CFEA" stroke-width="2"/>
+  <line x1="1219" y1="570" x2="1219" y2="588" stroke="#D5CFEA" stroke-width="2"/>
+
+  <!-- Shared libs -->
+  <rect x="48" y="590" width="1310" height="52" rx="12" fill="#F8F7FC" stroke="#E2DDF4"/>
+  <text x="72" y="612" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#2B1A6B">共享模块与契约</text>
+  <text x="72" y="631" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">platform-http · platform-identity-assertion · platform-crypto（BouncyCastle 信封加密）· platform-database · platform-storage · contracts/*.json · database-access.v1.csv（242 张表）</text>
+
+  <!-- Connector to data -->
+  <line x1="695" y1="642" x2="695" y2="658" stroke="#8B84A8" stroke-width="2"/>
+  <line x1="171" y1="658" x2="1219" y2="658" stroke="#8B84A8" stroke-width="2"/>
+  <line x1="171" y1="658" x2="171" y2="672" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="433" y1="658" x2="433" y2="672" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="695" y1="658" x2="695" y2="672" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="957" y1="658" x2="957" y2="672" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1219" y1="658" x2="1219" y2="672" stroke="#8B84A8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Data stores -->
+  <g filter="url(#shadow)">
+    <rect x="48" y="676" width="246" height="108" rx="12" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="310" y="676" width="246" height="108" rx="12" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="572" y="676" width="246" height="108" rx="12" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="834" y="676" width="246" height="108" rx="12" fill="#FFFFFF" stroke="#D9D3F2"/>
+    <rect x="1096" y="676" width="246" height="108" rx="12" fill="#FFFFFF" stroke="#D9D3F2"/>
+  </g>
+  <text x="66" y="704" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#2B1A6B">PostgreSQL（单库）</text>
+  <text x="66" y="728" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">242 张表纳入访问契约</text>
+  <text x="66" y="748" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">按域 schema 边界管理</text>
+  <text x="66" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#6B6485">（含少量只读例外）</text>
+  <text x="328" y="704" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#2B1A6B">Kafka</text>
+  <text x="328" y="728" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">领域事件 · Outbox/Inbox</text>
+  <text x="328" y="748" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">事务消息与幂等消费</text>
+  <text x="590" y="704" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#2B1A6B">Temporal</text>
+  <text x="590" y="728" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">履约 / 预约 Saga 工作流</text>
+  <text x="590" y="748" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">补偿与超时恢复</text>
+  <text x="852" y="704" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#2B1A6B">MinIO / 对象存储</text>
+  <text x="852" y="728" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">媒体上传 · 生成产物</text>
+  <text x="852" y="748" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">受限 service account</text>
+  <text x="1114" y="704" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#2B1A6B">外部依赖</text>
+  <text x="1114" y="728" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">AI 模型供应商 · SMTP</text>
+  <text x="1114" y="748" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#4A4466">Hypit 引擎（独立 profile）</text>
+  <text x="1114" y="768" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#6B6485">live 第三方渲染 NOT_RUN</text>
+
+  <!-- Footer note -->
+  <rect x="48" y="812" width="1310" height="82" rx="12" fill="#FFF9EC" stroke="#F1D9A8"/>
+  <text x="72" y="838" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="700" fill="#7A4A00">验证边界（诚实说明）</text>
+  <text x="72" y="861" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#6B5320">• 本地 Compose observability profile 提供 Prometheus / Alertmanager / Grafana / Loki / Tempo；生产观测由外部平台承载，仓库不定义生产观测栈。</text>
+  <text x="72" y="881" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#6B5320">• 真实支付/存管/合规未接入（Sandbox PSP）；实时数字人已退役（服务端 410）；视频克隆 live 第三方渲染 NOT_RUN；本轮未启动 Docker 的后端/Java/E2E 验证记为 NOT_RUN。</text>
+  <text x="1392" y="908" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11" fill="#8A84A0">Grassland · docs/架构/系统架构图.svg</text>
+</svg>

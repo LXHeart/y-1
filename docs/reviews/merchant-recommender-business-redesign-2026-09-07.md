@@ -372,7 +372,7 @@ flowchart LR
 | C09 | [社交账号自报定义](../../src/types/grassland/recommender.ts#L3) | 外部指标来源及可信度 |
 | C10 | [当前 PRD 三模式](../产品/草场产品需求文档.md#L183)、[核销冷静期实现](../../platform-java/services/marketplace-service/src/main/java/com/grassland/marketplace/commerce/CommerceService.java#L46)、[旧 HLD 口径](../架构/草场系统技术总体设计（HLD-v0.1）.md#L773) | 48 小时与旧文档漂移 |
 | C11 | [等级结算计时](../../platform-java/services/marketplace-service/src/main/java/com/grassland/marketplace/workflow/saga/SettlementWindowPolicy.java#L12)、[配置时限](../../platform-java/services/marketplace-service/src/main/resources/application.yml#L110)、[D06 资金决策](../adr/D06-dispute-fund-handling.md) | 结算时间与保护窗口一致性 |
-| C12 | [资金三选一](../../platform-java/services/marketplace-service/src/main/java/com/grassland/marketplace/taskcatalog/TaskCatalogFundingRules.java#L16)、[任务书 #90](../任务书/草场任务书-90-工作台业务逻辑修复与优化.md#L28) | 当前工作基线和正在补齐的能力 |
+| C12 | [资金三选一](../../platform-java/services/marketplace-service/src/main/java/com/grassland/marketplace/taskcatalog/TaskCatalogFundingRules.java#L16)、任务书 #90 | 当前工作基线和正在补齐的能力 |
 | C13 | [官方核验接入边界](../adr/D04-platform-verification-methods.md#L39)、[PRD 的核销假设](../产品/草场产品需求文档.md#L997) | 不能将适配骨架或核销动作当作充分真实性证明 |
 
 ## 13. 外部来源

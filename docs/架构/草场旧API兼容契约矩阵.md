@@ -60,7 +60,7 @@
 
 ## 4. 已退役或改变含义的旧契约
 
-- `POST /api/settings/analysis/models`、`POST /api/settings/analysis/verify-model`：任务书 [#88](../任务书/草场任务书-88-旧分析设置模型链路退役.md) 已退役，返回 404。
+- `POST /api/settings/analysis/models`、`POST /api/settings/analysis/verify-model`：任务书 #88 已退役，返回 404。
 - `GET/PUT /api/settings/homepage`：用户级热点设置已删除，热点配置在治理端统一管理。不要因 Edge 仍登记 `/api/settings` 前缀就认为该子路径存在。
 - `GET/PUT /api/settings/analysis`：仍存在，但只维护飞书导出凭据；旧 `features` 模型配置不再输出，更新时忽略。
 - 飞书密钥更新不能沿用“留空等于保留”的旧文字：缺省或掩码值表示保留，空字符串表示清空；具体以 [AnalysisSettingsService](../../platform-java/services/intelligence-service/src/main/java/com/grassland/intelligence/settings/AnalysisSettingsService.java) 与 Schema 校验为准。

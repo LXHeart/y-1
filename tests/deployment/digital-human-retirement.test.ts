@@ -44,7 +44,7 @@ describe('实时数字人客户端退役', () => {
     // 共享入口 spec 断言退役重定向语义，不再引用已消失的 nav-digital-human testid。
     expect(readFileSync('tests/e2e/hypit-entrypoints.spec.ts', 'utf8')).not.toContain('nav-digital-human')
   })
-  it('保留面登记：digital-human|digitalhuman（忽略大小写）恰为 35 处白名单，下划线迁移单独登记为 Flyway 保留史', () => {
+  it('保留面登记：digital-human|digitalhuman（忽略大小写）恰为当前保留白名单，下划线迁移单独登记为 Flyway 保留史', () => {
     // 机器校验口径定案（收口审计 2026-10-11）：忽略大小写的 digital-human|digitalhuman 不匹配下划线
     // 命名，命中集恰为下列 35 处有意保留 = 任务书 34 处保留面 + PersonalDataErasureDigitalHumanIT
     // （e315e8ad 新增的销户链擦除 IT，验证的是保留下来的 V88/V89 表数据可擦除）。
@@ -54,21 +54,7 @@ describe('实时数字人客户端退役', () => {
       // 退役契约锁定与示例夹具
       'contracts/digital-human.v1.json',
       'contracts/digital-human.v1.examples.json',
-      // 渲染对比原型小样（2026-10-05，自包含素材与双字体许可）
-      'docs/原型/digital-human-render-comparison.html',
-      'docs/原型/digital-human-render-comparison/README.md',
-      'docs/原型/digital-human-render-comparison/app.js',
-      'docs/原型/digital-human-render-comparison/index.html',
-      'docs/原型/digital-human-render-comparison/style.css',
-      'docs/原型/digital-human-render-comparison/timing.js',
-      'docs/原型/digital-human-render-comparison/assets/DISPLAY-LICENSE.txt',
-      'docs/原型/digital-human-render-comparison/assets/INTER-LICENSE.txt',
-      'docs/原型/digital-human-render-comparison/assets/display.woff2',
-      'docs/原型/digital-human-render-comparison/assets/inter.woff2',
-      'docs/原型/digital-human-render-comparison/assets/nailong.png',
-      'docs/原型/digital-human-render-comparison/assets/portrait.webm',
-      'docs/原型/digital-human-render-comparison/assets/source.json',
-      'docs/原型/digital-human-render-comparison/assets/speech-zh.wav',
+      // 渲染对比原型小样已随仓库瘦身移出主干（2026-12-23）；原文件可从备份 bundle 查阅
       // Java 侧保留测试：edge 路由封锁/SSE 透传、迁移升级兼容、销户链擦除
       'platform-java/services/edge-bff/src/test/java/com/grassland/edge/proxy/DigitalHumanRoutesTest.java',
       'platform-java/services/edge-bff/src/test/java/com/grassland/edge/proxy/DigitalHumanSseProxyIT.java',
