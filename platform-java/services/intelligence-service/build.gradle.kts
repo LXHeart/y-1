@@ -33,7 +33,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
     implementation(libs.r2dbc.postgresql)
     implementation("com.fasterxml.jackson.core:jackson-databind")
-    implementation("org.jsoup:jsoup:1.21.1")
+    implementation("org.jsoup:jsoup:1.24.1")
     // 任务书 #101 D12（C101-02）：CommonMark AST——原稿块解析（source spans → code point 区间）
     // 与后续确定性排版共用；固定版本，不做整工具链升级。
     implementation("org.commonmark:commonmark:0.24.0")
