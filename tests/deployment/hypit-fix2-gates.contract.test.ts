@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
 
 /**
  * C107F2-39（W224）：分层验收门禁契约——禁止漏跑和假全绿（F35）。
@@ -14,7 +15,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const ROOT = resolve(import.meta.dirname, '../..')
 const ALL_STAGE = resolve(ROOT, 'scripts/acceptance/stages/107-fix-2-all.sh')
-const TMP = resolve(ROOT, 'test-artifacts/task-107/fix2/C39/gates-fixture')
+const TMP_ROOT = mkdtempSync(join(tmpdir(), 'grassland-fix2-gates-'))
+const TMP = resolve(TMP_ROOT, 'gates-fixture')
 
 function layerResults(card: string, tcFound: string[], opts: {
   exitCode?: number
@@ -69,8 +71,7 @@ function runAllStage(): AllRun {
   }
 }
 
-beforeAll(() => { mkdirSync(TMP, { recursive: true }) })
-afterAll(() => { rmSync(TMP, { recursive: true, force: true }) })
+afterAll(() => { rmSync(TMP_ROOT, { recursive: true, force: true }) })
 
 describe('C107F2-39 分层验收门禁（TC-F2-39-01～04）', () => {
   it('TC-F2-39-01 删掉 e2e/recovery 证据 → 非零且逐项列缺项，不宣称全任务 VERIFIED', () => {

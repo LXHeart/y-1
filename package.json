@@ -1,5 +1,5 @@
 {
-  "name": "douyin-video-page",
+  "name": "grassland",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -20,6 +20,8 @@
     "lint": "eslint src tests scripts && node scripts/check-file-size.mjs && npm run contracts:check",
     "contracts:check": "node scripts/quality/check-task-contract.mjs && tsx scripts/quality/check-database-access.ts",
     "test": "vitest run --config vitest.config.ts",
+    "test:unit": "vitest run --config vitest.config.ts src",
+    "test:contract": "vitest run --config vitest.config.ts tests",
     "test:coverage": "vitest run --config vitest.config.ts --coverage",
     "coverage:changed": "tsx scripts/quality/check-changed-coverage.ts",
     "docs:status": "tsx scripts/quality/check-doc-status.ts",

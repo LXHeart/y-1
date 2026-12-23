@@ -116,11 +116,17 @@ const backendRules: Record<string, { validate: (obs: Record<string, any>) => boo
 }
 
 function runFixtures(dest: string): void {
-  execFileSync('node', [FIXTURES_SCRIPT, '--dest', dest, '--seed', SEED], { cwd: REPOSITORY_ROOT, stdio: 'pipe' })
+  // timeout 兜底防全量并行负载下悬挂；stdio pipe 使失败时 stderr 进异常消息可诊断。
+  execFileSync('node', [FIXTURES_SCRIPT, '--dest', dest, '--seed', SEED], { cwd: REPOSITORY_ROOT, stdio: 'pipe', timeout: 300_000 })
 }
 
+// spawn 密集契约：本文件多个用例冷启动子进程链（fixtures.mjs×2 + ffmpeg×4、嵌套
+// vitest 全实例、bash wrapper），空机秒级、全量门禁并行负载下可达数十秒——vitest
+// 默认 testTimeout 5s 会在负载下超时击杀（2026-10-12 vitest-full 三轮实录，JSON
+// 报告失败消息为 withTimeout 预置的 STACK_TRACE_ERROR 占位）。显式抬到与子进程
+// spawnSync timeout 同量级，断言零改动（同 lifecycle 契约 120s/300s 先例）。
 describe('TC-F2-01-01 反例可重建（seed=10702，hash 可重现，六类旧行为均有失败断言，不调用 Provider）', () => {
-  it('fixtures.mjs 两次运行产物 hash 逐字节一致且与实际文件相符', () => {
+  it('fixtures.mjs 两次运行产物 hash 逐字节一致且与实际文件相符', { timeout: 300_000 }, () => {
     const dirA = mkdtempSync(join(tmpdir(), 'fix2-c01-a-'))
     const dirB = mkdtempSync(join(tmpdir(), 'fix2-c01-b-'))
     runFixtures(dirA)
@@ -130,6 +136,9 @@ describe('TC-F2-01-01 反例可重建（seed=10702，hash 可重现，六类旧�
     expect(manifestA.seed).toBe(10702)
     expect(manifestA.providerCalls).toBe(0)
     expect(manifestA.networkAccess).toBe('none')
+    // video 路径先对齐再比 hash：两次运行若一次探测到 ffmpeg、一次回退占位（负载下
+    // 探测翻车），entries 必分歧——先给出可读根因而非费解的 hash diff。
+    expect(manifestA.videoEncoder, '两次运行 videoEncoder 路径分歧（ffmpeg 探测不稳定）').toBe(manifestB.videoEncoder)
     // hash 清单两次一致（manifest 固定时间戳）。
     expect(manifestA.entries.map((e: any) => [e.path, e.sha256])).toEqual(manifestB.entries.map((e: any) => [e.path, e.sha256]))
     // 清单 hash 与实际字节逐一相符（防清单自说自话）。
@@ -199,20 +208,22 @@ function runVerify(args: string[], env: Record<string, string> = {}, script: str
     cwd: REPOSITORY_ROOT,
     encoding: 'utf8',
     env: { ...process.env, ...env },
+    timeout: 300_000,
   })
 }
 
 describe('TC-F2-01-02 缺阶段拒绝（--stage e2e 未交付）', () => {
-  it('退出 2 / NOT_RUN，不打印 ALL-GREEN，results.json 不记 PASS', () => {
+  it('退出 2 / NOT_RUN，不打印 ALL-GREEN，results.json 不记 PASS', { timeout: 120_000 }, () => {
     const art = mkdtempSync(join(tmpdir(), 'fix2-c01-e2e-'))
     // C107F2-39 收口翻转 STAGE_E2E_IMPLEMENTED=1 后，「未交付」状态在临时副本上模拟
     // （flag 置 0），负例机制不变：缺阶段必须 exit 2 / NOT_RUN / 不记 PASS。副本同时
     // no-op 掉 local_stack_enter：本负例考察 stage 旗标门而非资源守卫，且真守卫会与
     // 并行执行的 c02（guard session --fresh）争 y1-hypit-fix2-e2e 锁（vitest 文件级
     // 并行，2026-10-01 实录互踩）。副本用毕即删。
-    const undelivered = resolve(REPOSITORY_ROOT, 'scripts/acceptance/.verify-107-fix-2.c01-tmp.sh')
+    const undelivered = join(art, 'verify-107-fix-2.sh')
     writeFileSync(undelivered,
       readFileSync(resolve(REPOSITORY_ROOT, VERIFY_SCRIPT), 'utf8')
+        .replace('REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"', `REPO_ROOT="${REPOSITORY_ROOT}"`)
         .replace('STAGE_E2E_IMPLEMENTED=1', 'STAGE_E2E_IMPLEMENTED=0')
         .replace('source "$REPO_ROOT/scripts/lib/local-stack.sh"',
           'source "$REPO_ROOT/scripts/lib/local-stack.sh"; local_stack_enter() { :; }'))
@@ -225,21 +236,36 @@ describe('TC-F2-01-02 缺阶段拒绝（--stage e2e 未交付）', () => {
       expect(results.exitCode).toBe(2)
       expect(results.notRun.length).toBeGreaterThan(0)
     } finally {
-      rmSync(undelivered, { force: true })
+      rmSync(art, { recursive: true, force: true })
     }
   })
 })
 
 describe('TC-F2-01-03 零用例拒绝（过滤器指向不存在的用例）', () => {
-  it('非零退出并指出零用例，results.json 不能记录 PASS', () => {
+  it('非零退出并指出零用例，results.json 不能记录 PASS', { timeout: 300_000 }, () => {
     const art = mkdtempSync(join(tmpdir(), 'fix2-c01-zero-'))
-    const r = runVerify(['--stage', 'card', '--card', 'C107F2-01', '--test-filter', 'TC-F2-ZZ-99-NONEXISTENT'], { FIX2_ART_BASE: art })
-    expect(r.status).toBe(3)
-    expect(r.stdout).toContain('零用例')
-    const results = JSON.parse(readFileSync(join(art, 'C107F2-01', 'results.json'), 'utf8'))
-    expect(results.exitCode).toBe(3)
-    expect(results.tests.executed).toBe(0)
-    expect(JSON.stringify(results)).not.toMatch(/"PASS"/)
+    // 与 TC-F2-01-02 同款隔离副本：no-op 掉 local_stack_enter。本负例考察的是零用例
+    // 过滤器拒绝（F35），不需要真实守卫入口；而 C107F2-01 走脚本默认分支会取真实
+    // HOME 单栈锁——全量门禁运行期间该锁可被外部会话/陈锁占用（共享开发机实录，
+    // 2026-10-12 vitest-full 两轮均败、单文件恒过），守卫 fail-closed exit 1 ≠ 期望 3。
+    // 副本用毕即删；守卫自身行为由 local-stack-guard.test.ts 38 例覆盖。
+    const isolated = join(art, 'verify-107-fix-2.sh')
+    writeFileSync(isolated,
+      readFileSync(resolve(REPOSITORY_ROOT, VERIFY_SCRIPT), 'utf8')
+        .replace('REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"', `REPO_ROOT="${REPOSITORY_ROOT}"`)
+        .replace('source "$REPO_ROOT/scripts/lib/local-stack.sh"',
+          'source "$REPO_ROOT/scripts/lib/local-stack.sh"; local_stack_enter() { :; }'))
+    try {
+      const r = runVerify(['--stage', 'card', '--card', 'C107F2-01', '--test-filter', 'TC-F2-ZZ-99-NONEXISTENT'], { FIX2_ART_BASE: art }, isolated)
+      expect(r.status, `期望 exit 3，实际 ${r.status}\nstdout:${r.stdout}\nstderr:${r.stderr}`).toBe(3)
+      expect(r.stdout).toContain('零用例')
+      const results = JSON.parse(readFileSync(join(art, 'C107F2-01', 'results.json'), 'utf8'))
+      expect(results.exitCode).toBe(3)
+      expect(results.tests.executed).toBe(0)
+      expect(JSON.stringify(results)).not.toMatch(/"PASS"/)
+    } finally {
+      rmSync(art, { recursive: true, force: true })
+    }
   })
 })
 
@@ -277,7 +303,7 @@ describe('TC-F2-01-04 来源与映射（35 组审计 finding→卡→TC/V 引用
     expect(shapes.size).toBe(6)
   })
 
-  it('验证入口脚本与 fixture 生成器真实在场可执行', () => {
+  it('验证入口脚本与 fixture 生成器真实在场可执行', { timeout: 120_000 }, () => {
     expect(existsSync(resolve(REPOSITORY_ROOT, VERIFY_SCRIPT))).toBe(true)
     expect(existsSync(resolve(REPOSITORY_ROOT, FIXTURES_SCRIPT))).toBe(true)
     expect(existsSync(resolve(REPOSITORY_ROOT, 'tests/fixtures/hypit-fix2/README.md'))).toBe(true)

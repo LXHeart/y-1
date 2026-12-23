@@ -6,8 +6,10 @@
 // 接入 npm run lint 末步；G1 须在五文件拆分完成后执行，避免拆分中被自己拦截。
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = new URL('..', import.meta.url).pathname
+// 用 fileURLToPath 解码路径，避免仓库路径含中文/空格时 percent-encoding 导致 ENOENT。
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SRC = join(ROOT, 'src')
 const VUE_LIMIT = 800
 const COMPOSABLE_WARN_LIMIT = 500
