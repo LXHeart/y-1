@@ -6,7 +6,7 @@ bouncycastle = "1.84"
 testcontainers = "1.21.3"
 aws-sdk = "2.31.5"
 temporal = "1.37.0"
-mockito = "5.23.0"
+mockito = "5.25.0"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
