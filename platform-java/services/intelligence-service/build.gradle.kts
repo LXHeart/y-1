@@ -38,7 +38,7 @@ dependencies {
     // 与后续确定性排版共用；固定版本，不做整工具链升级。
     implementation("org.commonmark:commonmark:0.24.0")
     implementation("org.commonmark:commonmark-ext-gfm-tables:0.24.0")
-    implementation("com.microsoft.playwright:playwright:1.55.0") {
+    implementation("com.microsoft.playwright:playwright:1.66.1") {
         exclude(group = "com.microsoft.playwright", module = "driver-bundle")
         exclude(group = "org.junit.jupiter")
         exclude(group = "org.opentest4j")
