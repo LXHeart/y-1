@@ -73,7 +73,7 @@ jobs:
       - run: npm run build
       - name: Upload Node coverage report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: node-coverage
           path: coverage/
@@ -117,7 +117,7 @@ jobs:
           :services:intelligence-service:bootJar
           --no-daemon --console=plain
       - name: Upload service jars for the Docker E2E job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: java-service-jars
           path: platform-java/services/*/build/libs/*.jar
@@ -165,7 +165,7 @@ jobs:
         run: npm run e2e:ci
       - name: Upload browser and Compose diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-artifacts-${{ github.run_id }}
           path: |
@@ -202,7 +202,7 @@ jobs:
         run: scripts/validate-image-security-evidence.sh
       - name: Upload image security evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: image-security-${{ github.run_id }}
           path: test-artifacts/image-security/
@@ -277,7 +277,7 @@ jobs:
         run: bash scripts/acceptance/ci-e2e-107.sh
       - name: Upload browser and Compose diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hypit-e2e-artifacts-${{ github.run_id }}
           path: |
@@ -308,7 +308,7 @@ jobs:
           echo "plus 107-fix-2 layered acceptance (local/e2e/recovery -> V-11 summary)."
       # 串行复用既有工具链/缓存；恢复样片与截图随 artifacts 上传（不含 token）。
       - run: HYPIT_FULL_E2E=1 FIX2_LAYERS=1 bash scripts/acceptance/verify-107-full.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: hypit-full-artifacts-${{ github.run_id }}
@@ -342,7 +342,7 @@ jobs:
           fi
           echo "hypit-live requested with budget secrets present."
       - run: bash scripts/acceptance/verify-107-live.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: hypit-live-artifacts-${{ github.run_id }}
