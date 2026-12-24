@@ -22,3 +22,17 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+
+  # platform-hypit/upstream 是冻结的第三方 vendor（完整性由 upstream-manifest.json 与
+  # CI hypit-contract 校验，不允许改动其依赖清单）。显式关闭这三个子目录的 uv 版本更新，
+  # 避免 Dependabot 再对 vendor 文件开无效 PR。
+  - package-ecosystem: uv
+    directories:
+      - /platform-hypit/upstream/services/whisperx
+      - /platform-hypit/upstream/services/yt-dlp
+      - /platform-hypit/upstream/services/image-opencv
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: '*'
