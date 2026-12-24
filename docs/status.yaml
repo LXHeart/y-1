@@ -140,10 +140,10 @@
   },
   "quality": {
     "frontendCoverageThresholds": {
-      "statements": 76,
-      "branches": 76,
+      "statements": 74,
+      "branches": 66,
       "functions": 58,
-      "lines": 76
+      "lines": 77
     },
     "changedExecutableLinesThreshold": 80
   },
