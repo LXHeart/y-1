@@ -24,8 +24,9 @@ updates:
     open-pull-requests-limit: 3
 
   # platform-hypit/upstream 是冻结的第三方 vendor（完整性由 upstream-manifest.json 与
-  # CI hypit-contract 校验，不允许改动其依赖清单）。显式关闭这三个子目录的 uv 版本更新，
-  # 避免 Dependabot 再对 vendor 文件开无效 PR。
+  # CI hypit-contract 校验，不允许改动其依赖清单）。这里显式声明三个 uv 目录的
+  # 更新范围，并用 exclude-paths 排除全部清单扫描，避免 Dependabot 再对 vendor 文件
+  # 开无效 PR；不使用 ignore: '*'——那会让安全更新任务以 all_versions_ignored 失败。
   - package-ecosystem: uv
     directories:
       - /platform-hypit/upstream/services/whisperx
@@ -34,5 +35,5 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 0
-    ignore:
-      - dependency-name: '*'
+    exclude-paths:
+      - '**'
