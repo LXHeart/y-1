@@ -60,6 +60,11 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
+      # TC-F3-13-03（W064/W068）契约测试调用真实 ffmpeg/ffprobe 生成确定媒体
+      # fixture 并核验字节；runner 基镜像不带 ffmpeg——不装则 W064 子进程 ENOENT
+      # 被门禁判为生成失败。与 Java/E2E job 的 ffmpeg 安装步骤同源。
+      - name: Install ffmpeg for media fixture contract tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npm run test:coverage
       - run: npm run coverage:changed
         env:

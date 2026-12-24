@@ -257,14 +257,24 @@ describe('107-fix-3 任务书结构（W048 规格契约）', () => {
   })
 })
 
+// runs 证据目录是 .gitignore 契约下的本地验收产物（test-artifacts 不入库）：
+// CI / 新克隆环境天然没有它，不能对「当前书表 VERIFIED 卡」做正向证据断言，
+// 也不能据此冒充本地验收通过——与 hypit-fix2-spec 的退化约定一致，此时只保留
+// 结构判定与反向注入机制（无证据的 VERIFIED 必被拒绝）。本地验收机（有 runs
+// 证据）仍执行完整正向判定。
+const RUNS_PRESENT = existsSync(RUNS_ROOT)
+
 describe('状态-证据一致（W048：不将未开始卡标绿；VERIFIED 必须有当前 run 证据）', () => {
   it('当前书表状态与 runs 证据一致；注入 VERIFIED 于无证据卡必须被拒绝', () => {
     const statuses = parseBookStatuses(book)
     const cardStages = cardStagesFromBook(book)
     const expectByStage = parseWrapperExpect(wrapper)
-    // 正向：真实书表判定（当前全部 NOT_STARTED → ok；一旦标 VERIFIED 必须有证据）。
-    const verdict = judgeStatusEvidence(statuses, cardStages, expectByStage)
-    expect(verdict.ok, `状态与证据不一致：${verdict.blocking.join(',')}`).toBe(true)
+    // 正向：真实书表判定（本地验收机：VERIFIED 卡必须有 runs 证据；无证据
+    // 目录的 CI/新克隆环境退化为只验证反向机制，不宣称正向一致）。
+    if (RUNS_PRESENT) {
+      const verdict = judgeStatusEvidence(statuses, cardStages, expectByStage)
+      expect(verdict.ok, `状态与证据不一致：${verdict.blocking.join(',')}`).toBe(true)
+    }
     // 反向：把「无证据」卡标成 VERIFIED → 必须拒绝并点名。C107F3-11 §13.3 修复
     // 静态负例的过期性：前序卡（01/07/08/10 等）的 stage 证据随实施真实累积后，
     // 把固定编号（如 '01'）标 VERIFIED 是「合法有证据」而非应被拒绝的注入——
@@ -302,10 +312,14 @@ describe('状态-证据一致（W048：不将未开始卡标绿；VERIFIED 必�
     expect(cardStages.get('13')).toEqual(['tooling', 'fixtures'])
     const st = statuses.get('13') ?? ''
     if (st === 'VERIFIED') {
-      const tooling = findStageEvidence('tooling', expectByStage.get('tooling') ?? [])
-      const fixtures = findStageEvidence('fixtures', expectByStage.get('fixtures') ?? [])
-      expect(tooling.ok, `tooling 证据缺失：${tooling.why ?? ''}`).toBe(true)
-      expect(fixtures.ok, `fixtures 证据缺失：${fixtures.why ?? ''}`).toBe(true)
+      // 证据目录仅在本地验收机存在（test-artifacts 被 .gitignore 排除，CI/新克隆
+      // 无此目录）；无目录环境不伪造证据、也不把「无证据」反判为失败。
+      if (RUNS_PRESENT) {
+        const tooling = findStageEvidence('tooling', expectByStage.get('tooling') ?? [])
+        const fixtures = findStageEvidence('fixtures', expectByStage.get('fixtures') ?? [])
+        expect(tooling.ok, `tooling 证据缺失：${tooling.why ?? ''}`).toBe(true)
+        expect(fixtures.ok, `fixtures 证据缺失：${fixtures.why ?? ''}`).toBe(true)
+      }
     } else {
       expect(STATUSES).toContain(st)
     }
