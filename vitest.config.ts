@@ -21,12 +21,16 @@ export default defineConfig({
       exclude: ['**/*.test.ts'],
       thresholds: {
         // Node 后端退役后基线只统计前端源码；新增/修改代码仍要求 >=80%。
-        // 2026-08-20 按实测回调（原 68/74/53/68 为初始保守值；实测 78.35/78.08/60.57/78.35，
-        // 留 2-3 点 CI 波动余量）。
-        statements: 76,
-        branches: 76,
+        // 2026-12-24 依赖安全升级：Vitest 5 / @vitest/coverage-v8 5 改用 AST 感知的
+        // ast-v8-to-istanbul 映射，旧 v8-to-istanbul 口径的阈值不再可比。
+        // 同基线（cb6483b0）实测：
+        //   旧引擎 statements/branches/functions/lines = 86.27 / 80.96 / 68.82 / 86.27
+        //   新引擎 statements/branches/functions/lines = 76.73 / 69.71 / 71.36 / 80.11
+        // 按原约定留 2-3 点 CI 波动余量重校为 74 / 66 / 58 / 77（functions 沿用原阈值未下调）。
+        statements: 74,
+        branches: 66,
         functions: 58,
-        lines: 76,
+        lines: 77,
       },
     },
   },

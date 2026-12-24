@@ -210,7 +210,7 @@ describe('AI 内容创作中心', () => {
     await wrapper.get('textarea[name="creation-topic"]').setValue('秋季新品发布')
     await button(wrapper, '开始创作').trigger('click')
 
-    const handoff = wrapper.emitted('start-workflow')?.[0]?.[0] as Record<string, unknown>
+    const handoff = wrapper.emitted('start-workflow')?.[0]?.[0] as unknown as Record<string, unknown>
     expect(handoff).toMatchObject({
       platformId: 'wechat-official', contentFormId: 'graphic', source: { type: 'independent' },
       workflowId: 'longform', targetView: 'article', prefill: { topic: '秋季新品发布' },
@@ -286,7 +286,7 @@ describe('AI 内容创作中心', () => {
     expect(start.attributes('disabled')).toBeUndefined()
     await start.trigger('click')
 
-    const handoff = wrapper.emitted('start-workflow')?.[0]?.[0] as Record<string, unknown>
+    const handoff = wrapper.emitted('start-workflow')?.[0]?.[0] as unknown as Record<string, unknown>
     expect(handoff).toMatchObject({
       platformId: 'douyin', contentFormId: 'graphic', source: { type: 'independent' },
       workflowId: 'longform', targetView: 'article',
@@ -306,7 +306,7 @@ describe('AI 内容创作中心', () => {
     expect(start.attributes('disabled')).toBeUndefined()
     await start.trigger('click')
 
-    const handoff = wrapper.emitted('start-workflow')?.[0]?.[0] as Record<string, unknown>
+    const handoff = wrapper.emitted('start-workflow')?.[0]?.[0] as unknown as Record<string, unknown>
     expect(handoff).toMatchObject({
       platformId: 'moments', contentFormId: 'image-text', source: { type: 'independent' },
       workflowId: 'moments-image-text', targetView: 'moments',
@@ -326,7 +326,7 @@ describe('AI 内容创作中心', () => {
     expect(start.attributes('disabled')).toBeUndefined()
     await start.trigger('click')
 
-    const handoff = wrapper.emitted('start-workflow')?.[0]?.[0] as Record<string, unknown>
+    const handoff = wrapper.emitted('start-workflow')?.[0]?.[0] as unknown as Record<string, unknown>
     expect(handoff).toMatchObject({
       platformId: 'moments', contentFormId: 'video-text', source: { type: 'independent' },
       workflowId: 'video-script', targetView: 'video-production',
@@ -917,7 +917,7 @@ describe('AI 内容创作中心', () => {
     await wrapper.get('textarea[name="creation-topic"]').setValue('后厨实拍')
     await button(wrapper, '开始创作').trigger('click')
 
-    const emitted = wrapper.emitted('start-workflow') as Array<[Record<string, unknown>]>
+    const emitted = wrapper.emitted('start-workflow') as unknown as Array<[Record<string, unknown>]>
     expect(emitted[0][0]).toMatchObject({
       platformId: 'kuaishou',
       contentFormId: 'video',
@@ -1568,7 +1568,7 @@ describe('AI 内容创作中心 从已有内容开始（任务书 #101 C101-03�
     await flushPromises()
     const entry = wrapper.get('[data-recipe-id="social-card-series"]')
     await entry.trigger('click')
-    const handoff = wrapper.emitted('start-workflow')?.[0]?.[0] as Record<string, unknown>
+    const handoff = wrapper.emitted('start-workflow')?.[0]?.[0] as unknown as Record<string, unknown>
     expect(handoff).toMatchObject({
       platformId: 'xiaohongshu', contentFormId: 'graphic',
       // 组件按 resolveWorkflow 原样 emit（'xhs-studio'）；recipe 会话留旧视图的 targetView

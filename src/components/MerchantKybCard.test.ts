@@ -46,9 +46,16 @@ function stubKybFetch(): ReturnType<typeof vi.fn> {
   return spy
 }
 
+type FetchImplementation = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+
+// vue-tsc 3 / Vitest 5 下 getMockImplementation() 的联合类型不可直接调用，这里收窄回 fetch 实现签名。
+function mockFetchImplementation(spy: ReturnType<typeof vi.fn>): FetchImplementation {
+  return spy.getMockImplementation() as unknown as FetchImplementation
+}
+
 function stubPendingKybFetch(): ReturnType<typeof vi.fn> {
   const spy = stubKybFetch()
-  const implementation = spy.getMockImplementation()!
+  const implementation = mockFetchImplementation(spy)
   spy.mockImplementation(async (...args: Parameters<typeof fetch>) => {
     const response = await implementation(...args) as Response
     const body = await response.json() as { success: boolean; data: unknown }
@@ -314,7 +321,7 @@ describe('MerchantKybCard 契约展示', () => {
 
   test('门店地址兼容对象回填并三级联动，电话格式错误时阻止保存', async () => {
     const spy = stubKybFetch()
-    const implementation = spy.getMockImplementation()!
+    const implementation = mockFetchImplementation(spy)
     spy.mockImplementation(async (...args: Parameters<typeof fetch>) => {
       const response = await implementation(...args) as Response
       const body = await response.json() as { success: boolean; data: unknown }
@@ -414,7 +421,7 @@ describe('MerchantKybCard 契约展示', () => {
 
   test('提交审核成功后表单立即锁定（本地状态随响应回写）', async () => {
     const spy = stubKybFetch()
-    const implementation = spy.getMockImplementation()!
+    const implementation = mockFetchImplementation(spy)
     spy.mockImplementation(async (url: string, init?: RequestInit) => {
       if (String(url).endsWith('/merchant-profile/submit') && init?.method === 'POST') {
         return successResponse({
@@ -422,7 +429,7 @@ describe('MerchantKybCard 契约展示', () => {
           submittedAt: '2026-09-10T00:00:00Z', reviewNote: null,
         })
       }
-      return implementation(url) as Response
+      return await implementation(url)
     })
     const wrapper = mount(MerchantKybCard, { props: { orgId: 'org-1' } })
     await flushPromises()
@@ -439,7 +446,7 @@ describe('MerchantKybCard 契约展示', () => {
 
   test('收款账户行内操作按状态门控：审核中与已通过不出删除按钮', async () => {
     const spy = stubKybFetch()
-    const implementation = spy.getMockImplementation()!
+    const implementation = mockFetchImplementation(spy)
     spy.mockImplementation(async (...args: Parameters<typeof fetch>) => {
       const response = await implementation(...args) as Response
       const body = await response.json() as { success: boolean; data: unknown }
@@ -475,7 +482,7 @@ describe('MerchantKybCard 契约展示', () => {
 
   test('主体 KYB 通过后仍允许维护权限补充证照', async () => {
     const spy = stubKybFetch()
-    const implementation = spy.getMockImplementation()!
+    const implementation = mockFetchImplementation(spy)
     spy.mockImplementation(async (...args: Parameters<typeof fetch>) => {
       const response = await implementation(...args) as Response
       const body = await response.json() as { success: boolean; data: unknown }

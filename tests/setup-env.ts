@@ -10,6 +10,16 @@ setActivePinia(createPinia())
 
 process.env.NODE_ENV = 'test'
 
+// happy-dom 21 不再提供 window.confirm / alert / prompt（默认 undefined）。
+// 业务代码按浏览器语义调用 window.confirm，测试用 vi.spyOn(window, 'confirm') 注入结果；
+// 在 DOM 测试环境下补回可被 spy 的默认实现（confirm 默认放行，取消路径由用例显式 mockReturnValue(false)）。
+if (typeof window !== 'undefined') {
+  const dialogHost = window as unknown as Record<string, unknown>
+  if (typeof dialogHost.confirm !== 'function') dialogHost.confirm = () => true
+  if (typeof dialogHost.alert !== 'function') dialogHost.alert = () => undefined
+  if (typeof dialogHost.prompt !== 'function') dialogHost.prompt = () => null
+}
+
 // 任务书 #107-4 C1074-31：warning 门禁。观察已知「掩盖测试质量」的 warning 家族
 // （Pinia R1004 / 组件外生命周期注册 / Fragment attrs / 卸载后写入），逐用例断言清零。
 // 观察者模式：原样转发原 console 方法，不吞输出、不 mock 行为；白名单为空集，

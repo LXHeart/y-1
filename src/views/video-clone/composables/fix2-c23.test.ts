@@ -62,7 +62,12 @@ function captureMessageListener(): MessagePump {
   };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+// captureMessageListener 用 vi.spyOn 包装 window.addEventListener；happy-dom 21 下若不在
+// 用例间还原，会与后一用例的 spy 叠加成递归导致栈溢出，因此每个用例结束都要 restore。
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe('C107F2-23 useHypitPreview 跨帧消息', () => {
   test('TC-F2-23-01 sandbox iframe、正确 source/session/nonce、origin=null（opaque）：接收 frame0/time0 显示 0', async () => {

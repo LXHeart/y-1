@@ -55,6 +55,7 @@ type CacheModule = typeof import('./account-private-cache')
 const tabA = new MemoryStorage()
 const tabB = new MemoryStorage()
 let realSession: Storage
+let realLocal: Storage
 
 async function loadTab(suffix: string): Promise<CacheModule> {
   return await import(`./account-private-cache?tab=${suffix}`) as CacheModule
@@ -76,6 +77,10 @@ const tombstoneOf = (accountId: string): string | null =>
   localStorage.getItem('grassland:apc:gen:' + JSON.stringify([accountId]))
 
 beforeEach(() => {
+  // happy-dom 21 的 Storage 是 Proxy，vi.spyOn(localStorage, ...) 无法被 mockRestore/restoreAllMocks
+  // 还原，会泄漏到后续用例；本文件本就以 MemoryStorage 模拟标签页，localStorage 同样换用普通对象实现。
+  realLocal = globalThis.localStorage
+  Object.defineProperty(globalThis, 'localStorage', { value: new MemoryStorage(), configurable: true, writable: true })
   localStorage.clear()
   tabA.clear()
   tabB.clear()
@@ -86,6 +91,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  Object.defineProperty(globalThis, 'localStorage', { value: realLocal, configurable: true, writable: true })
   Object.defineProperty(globalThis, 'sessionStorage', { value: realSession, configurable: true, writable: true })
   vi.unstubAllGlobals()
   vi.restoreAllMocks()

@@ -39,7 +39,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       # 任务书 #104 C104-06（W05/D05）：quality:lifecycle 的 Java 事件清单扫描器需要
       # JDK（编译器树 API）；沿用同仓 Gradle 侧已用 setup-java 配置，不为规则引入新依赖。
@@ -54,6 +54,9 @@ jobs:
       # 任务书 #103 C103-19（V12）：资源/事件生命周期接入门禁——新增持久资源/事件漏登记在此失败
       - run: npm run quality:lifecycle
       - run: ./scripts/validate-released-migrations.sh
+      # 安全门禁：high / critical 阻断；生产依赖（--omit=dev）当前为 0 漏洞。
+      # 剩余 5 个 moderate 全部来自 devDependency @vue/test-utils 的快照格式化链
+      # （js-beautify → editorconfig / glob / minimatch），不进入生产构建，待上游修复后自然清零。
       - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
@@ -130,7 +133,7 @@ jobs:
           docker buildx inspect --bootstrap
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - uses: actions/setup-java@v4
         with:
@@ -181,7 +184,7 @@ jobs:
           docker buildx inspect --bootstrap
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - name: Restore packaged Java services
         uses: actions/download-artifact@v4
@@ -215,7 +218,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - name: Upstream manifest verify (V01)
         run: bash scripts/acceptance/verify-107-upstream.sh
@@ -246,7 +249,7 @@ jobs:
           echo "hypit-e2e requested: 4 hypit specs x 3 engines on the isolated stack (real Node broker)."
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - uses: actions/setup-java@v4
         with:
