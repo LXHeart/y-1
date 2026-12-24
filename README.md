@@ -1,5 +1,7 @@
 # 草场 Grassland · 商家任务撮合 × AI 内容创作平台
 
+[![CI](https://github.com/LXHeart/y-1/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/LXHeart/y-1/actions/workflows/ci.yml)
+
 > 一句话：把「发任务 → 达人接单 → AI 生产内容 → 履约核验 → 双录账本结算」做成了一个可运行的多端系统。
 > 3 个前端应用 · 6 个 Java 微服务 · 1,190+ 次提交 · 684 个 Java 测试类 · 334 个 Vitest 测试文件。
 
