@@ -28,7 +28,7 @@ dependencies {
     implementation("com.fasterxml.jackson.core:jackson-databind")
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-database-postgresql")
-    implementation("org.postgresql:postgresql:42.7.12")
+    implementation("org.postgresql:postgresql:42.7.15")
 
     testImplementation(libs.spring.boot.test)
     testImplementation("org.wiremock:wiremock-standalone:3.9.2")
@@ -40,7 +40,7 @@ dependencies {
     testImplementation(libs.testcontainers.r2dbc)
     testImplementation(libs.testcontainers.kafka)
     testImplementation("org.testcontainers:junit-jupiter")
-    testImplementation("org.postgresql:postgresql:42.7.12")
+    testImplementation("org.postgresql:postgresql:42.7.15")
     // VerificationNotificationCrossKafkaIT：同 JVM 手动启动 identity 完整上下文做跨服务通知 e2e。
     // implementation 依赖不跨模块传递，identity 启动所需但本模块没有的库在此补齐（mail/crypto/bcrypt/bouncycastle）。
     testImplementation(project(":services:identity-service"))

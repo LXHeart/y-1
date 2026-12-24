@@ -28,7 +28,7 @@ dependencies {
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation(libs.r2dbc.postgresql)
-    implementation("org.postgresql:postgresql:42.7.12")
+    implementation("org.postgresql:postgresql:42.7.15")
 
     testImplementation(libs.spring.boot.test)
     testImplementation(libs.reactor.test)
@@ -37,7 +37,7 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.testcontainers.r2dbc)
     testImplementation("org.testcontainers:junit-jupiter")
-    testImplementation("org.postgresql:postgresql:42.7.12")
+    testImplementation("org.postgresql:postgresql:42.7.15")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

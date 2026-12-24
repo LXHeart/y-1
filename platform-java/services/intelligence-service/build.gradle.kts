@@ -46,7 +46,7 @@ dependencies {
     }
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-database-postgresql")
-    implementation("org.postgresql:postgresql:42.7.12")
+    implementation("org.postgresql:postgresql:42.7.15")
 
     testImplementation(libs.spring.boot.test)
     testImplementation(libs.reactor.test)
@@ -57,7 +57,7 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.testcontainers.r2dbc)
     testImplementation("org.testcontainers:junit-jupiter")
-    testImplementation("org.postgresql:postgresql:42.7.12")
+    testImplementation("org.postgresql:postgresql:42.7.15")
     testImplementation("org.wiremock:wiremock-standalone:3.9.2")
     // S3GeneratedImageStoreIT 直连 testcontainers MinIO 构造 S3ObjectStorageAdapter（仅测试）。
     testImplementation(platform(libs.aws.bom))

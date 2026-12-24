@@ -36,7 +36,7 @@ dependencies {
     implementation("com.fasterxml.jackson.core:jackson-databind")
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-database-postgresql")
-    implementation("org.postgresql:postgresql:42.7.12")
+    implementation("org.postgresql:postgresql:42.7.15")
 
     testImplementation(platform(libs.testcontainers.bom))
     testImplementation(libs.spring.boot.test)
@@ -45,7 +45,7 @@ dependencies {
     testImplementation(libs.testcontainers.r2dbc)
     testImplementation(libs.testcontainers.kafka)
     testImplementation("org.testcontainers:junit-jupiter")
-    testImplementation("org.postgresql:postgresql:42.7.12")
+    testImplementation("org.postgresql:postgresql:42.7.15")
     testImplementation("org.springframework.boot:spring-boot-test-autoconfigure")
     // GL-P1-NOTIFY-001：事务邮件 outbox 测试用 GreenMail（内存 SMTP），填 identity 邮件零测试的盲区。
     testImplementation("com.icegreen:greenmail-junit5:2.0.1")

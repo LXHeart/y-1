@@ -15,7 +15,7 @@ dependencies {
     implementation(project(":platform-database"))
     implementation("org.flywaydb:flyway-core")
     implementation("org.flywaydb:flyway-database-postgresql")
-    implementation("org.postgresql:postgresql:42.7.12")
+    implementation("org.postgresql:postgresql:42.7.15")
 
     testImplementation(libs.spring.boot.test)
     testImplementation(platform(libs.testcontainers.bom))
