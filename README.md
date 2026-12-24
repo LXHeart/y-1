@@ -37,6 +37,8 @@
 
 请求路径：浏览器 → Nginx（三入口静态托管 + `/api` 反代）→ Edge BFF（路由清单 / 身份断言 / 边界过滤）→ 领域服务（identity / marketplace / finance / intelligence / trust）→ PostgreSQL / Kafka / Temporal / MinIO；视频克隆的 Hypit 引擎通过独立 profile 接入。更多说明见 [项目架构详解](docs/架构/项目架构详解.md)。
 
+**Edge 部署契约（fail-closed）**：Nginx 只把 `/api` 反代到 Edge BFF，部署时 `API_UPSTREAM` 保持为 `edge-bff:8080`；Edge 按路由清单转发，未登记、方法不匹配或开关关闭的请求直接返回 404，不回退到其他后端。部署与回滚命令见[生产发布与灾备运行手册](docs/运维/生产发布与灾备运行手册.md)。
+
 ## 能力状态矩阵
 
 | 能力 | 状态 | 说明 |
